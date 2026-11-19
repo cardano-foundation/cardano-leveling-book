@@ -1,7 +1,7 @@
 # Cardano Leveling Book
 
-[![Tests](https://github.com/linconvidal/cardano-leveling-book/actions/workflows/validation.yml/badge.svg?branch=main)](https://github.com/linconvidal/cardano-leveling-book/actions/workflows/validation.yml)
-[![Deploy](https://github.com/linconvidal/cardano-leveling-book/actions/workflows/vercel.yml/badge.svg?branch=main)](https://github.com/linconvidal/cardano-leveling-book/actions/workflows/vercel.yml)
+[![Tests](https://github.com/cardano-foundation/cardano-leveling-book/actions/workflows/validation.yml/badge.svg?branch=main)](https://github.com/cardano-foundation/cardano-leveling-book/actions/workflows/validation.yml)
+[![Deploy](https://github.com/cardano-foundation/cardano-leveling-book/actions/workflows/vercel.yml/badge.svg?branch=main)](https://github.com/cardano-foundation/cardano-leveling-book/actions/workflows/vercel.yml)
 
 Learn Cardano fundamentals with lessons, runnable Python examples, and exercises.
 
@@ -20,7 +20,7 @@ Your work is saved in this browser, separately for each language and site addres
 Requires Python 3 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-git clone https://github.com/linconvidal/cardano-leveling-book.git
+git clone https://github.com/cardano-foundation/cardano-leveling-book.git
 cd cardano-leveling-book
 uv run build.py
 python3 -m http.server 4173 --bind 127.0.0.1
