@@ -203,7 +203,7 @@ def atomic_write(path, data, previous):
 def write_site(books):
     """Stage only configured books, never the repository or legacy exports."""
     require(any(name == 'index.html' for name, _, _ in books.values()),
-            'The Pages site must include a configured index.html')
+            'The site must include a configured index.html')
     site = ROOT / '_site'
     require(not site.exists() and not site.is_symlink(),
             '_site already exists; move it aside or use gio trash _site before rebuilding')

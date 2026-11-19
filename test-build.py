@@ -280,26 +280,6 @@ class BuildTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Sources changed'): build.main(['--site'])
             self.assertFalse((root / '_site').exists())
 
-    def test_pages_workflow_limits_publication(self):
-        workflow = yaml.load((build.ROOT / '.github/workflows/pages.yml').read_text(), Loader=yaml.BaseLoader)
-        self.assertEqual(workflow['on']['push']['branches'], ['main'])
-        self.assertEqual(workflow['on']['pull_request']['branches'], ['main'])
-        self.assertIn('workflow_dispatch', workflow['on'])
-        self.assertEqual(workflow['permissions'], {'contents': 'read'})
-        build_job, deploy = workflow['jobs']['build'], workflow['jobs']['deploy']
-        self.assertNotIn('permissions', build_job)
-        steps = build_job['steps']
-        commands = [step['run'] for step in steps if step.get('run', '').startswith('uv run ')]
-        self.assertEqual(commands, ['uv run test-build.py', 'uv run build.py --site',
-                                    'uv run test-learner-workspace.py --html _site/index.html'])
-        upload = next(step for step in steps if step.get('uses', '').startswith('actions/upload-pages-artifact@'))
-        self.assertEqual(upload['with']['path'], '_site')
-        self.assertEqual(deploy['needs'], 'build')
-        self.assertEqual(deploy['if'], "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'")
-        self.assertEqual(deploy['permissions'], {'pages': 'write', 'id-token': 'write'})
-        self.assertEqual(deploy['environment']['name'], 'github-pages')
-        self.assertEqual(deploy['concurrency']['cancel-in-progress'], 'false')
-
     @unittest.skipUnless(args.baseline, 'Pass --baseline ZIP to audit the original manuscript')
     def test_original_manuscript_preserved(self):
         with ZipFile(args.baseline) as archive: before = archive.read('index.html').decode()

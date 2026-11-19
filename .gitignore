@@ -3,3 +3,6 @@ __pycache__/
 .before-refactor-20260916.zip
 .before-curriculum-revision-*.zip
 _site/
+.vercel/
+.vercel
+.env*

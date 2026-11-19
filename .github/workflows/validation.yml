@@ -1,4 +1,4 @@
-name: Build and deploy booklet
+name: Validation
 
 on:
   pull_request:
@@ -41,31 +41,3 @@ jobs:
         run: uv run build.py --site
       - name: Check learner workspace in the generated artifact
         run: uv run test-learner-workspace.py --html _site/index.html
-      - name: Upload only the publication artifact
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        with:
-          path: _site
-
-  deploy:
-    # Pull requests and manual runs on other branches only build and test.
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Check Pages configuration
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-        with:
-          enablement: false
-      - name: Deploy the tested artifact
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
