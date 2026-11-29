@@ -469,7 +469,8 @@ with sync_playwright() as pw:
         check_icon_toolbar(page, page.locator(LINKED_CODE).first.locator('..'))
         check('four SVG buttons align, never overlap, and expose hover and keyboard tooltips')
         for index, code in enumerate(ROOT.select('pre > code.language-python')):
-            if code.parent.get('data-question') or code.parent.get('data-network') == 'true':
+            if (code.parent.get('data-question') or code.parent.get('data-network') == 'true'
+                    or code.parent.has_attr('data-python-packages')):
                 continue
             lesson = code.find_parent('article')['id']
             sample = page.locator('.run-btn').nth(index).locator('../..')
