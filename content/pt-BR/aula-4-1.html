@@ -1,0 +1,252 @@
+---
+title: Registrar uma declaração na transação
+map_title: Registrar uma declaração na transação
+summary: Datum e metadata em lugares diferentes; label, payload e o hash do anexo; o que a declaração publicada prova.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>distinguir o datum, que pertence à saída, da metadata, que acompanha a transação;</li>
+<li>criar metadata com PyCardano e observar o label, o payload e o hash do anexo;</li>
+<li>explicar como o hash do anexo liga a declaração ao corpo assinado;</li>
+<li>separar o que o ledger verifica do que a convenção do label decide;</li>
+<li>dizer o que uma declaração publicada prova e o que continua fora da rede.</li>
+</ol></div>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome o cálculo de hashes na <a href="#aula-1-4">Aula 1.4</a>. A estrutura da transação em CBOR é detalhada na <a href="#aula-6-1">Aula 6.1</a>; aqui basta saber que o corpo é o que a assinatura cobre.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Uma mensagem anexada à transação fica guardada onde, e o que ela prova depois?</p></div></div>
+
+<h3 id="aula-4-1-lugares">1. Duas informações parecidas, em lugares diferentes</h3>
+<p>Uma transação pode carregar dois tipos de informação além do pagamento, e eles não ficam no mesmo lugar. Confundir os dois muda o que você espera que a rede faça com o dado.</p>
+<p>O <strong>datum</strong> pertence a uma saída. Ele viaja dentro da eUTxO, ao lado do valor e da condição de gasto, e existe para ser lido por um script. Quando a saída é consumida, o datum que estava nela deixa de existir e outro pode ser criado na saída seguinte.</p>
+<p>A <strong>metadata</strong>, chamada tecnicamente de <em>auxiliary data</em>, acompanha a transação. Ela não tem saldo, não tem endereço e não participa do balanceamento entre entradas e saídas. É uma declaração anexada: o ledger confere que ela está no formato permitido e que corresponde ao hash registrado no corpo, e nada além disso.</p>
+<p>É comum tratar as duas coisas como “dados na blockchain”, e a conclusão parece razoável porque ambas acabam no mesmo histórico. A diferença aparece na hora de usar: um script pode recusar um gasto por causa do datum, e nenhuma metadata impede um gasto. Se o que você precisa é que uma informação não possa ser alterada nem apagada depois da inclusão, muitas vezes a metadata basta.</p>
+
+<h3 id="aula-4-1-label">2. Label, payload e o hash do anexo</h3>
+<p>Dentro do anexo, a metadata é um mapa: um <strong>label</strong> numérico aponta para um <strong>payload</strong>. O label diz a que tipo de conteúdo aquele bloco se refere; o payload traz o conteúdo, em estruturas que o CBOR aceita, como listas, mapas e textos.</p>
+<p>O corpo da transação guarda o hash do anexo no campo <code>auxiliary_data_hash</code>. O anexo em si viaja ao lado da transação, não dentro do corpo. A assinatura cobre o corpo, e o corpo compromete o anexo, então assinar a transação também compromete a declaração sem que ela precise estar no corpo.</p>
+<figure class="fig deck-figure" id="aula-4-1-estrutura">
+<style>
+#aula-4-1-estrutura .es-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-4-1-estrutura .k { font-family:var(--font-mono); font-size:10.5px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-4-1-estrutura .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-4-1-estrutura .m { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink); }
+#aula-4-1-estrutura .d { font-size:11px; fill:var(--ink-dim); }
+#aula-4-1-estrutura .mono { font-family:var(--font-mono); font-size:9.5px; fill:var(--ink-dim); }
+#aula-4-1-estrutura .panel { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-4-1-estrutura .panel-aux { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-4-1-estrutura .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-4-1-estrutura .box-soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-4-1-estrutura .field { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-4-1-estrutura .rel { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-4-1-estrutura .note { font-size:10.5px; fill:var(--ink-dim); }
+#aula-4-1-estrutura .foot { font-size:11px; fill:var(--ink); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Estrutura da transação com o campo auxiliary data">
+<svg class="es-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 452" role="img" aria-labelledby="es-title es-desc">
+<title id="es-title">A metadata fica no auxiliary data, ligada ao corpo pelo hash</title>
+<desc id="es-desc">À esquerda, a transação em CBOR tem três campos: corpo, conjunto de testemunhas e resultado dos scripts. O corpo traz o auxiliary_data_hash. À direita, o auxiliary data é opcional e contém a metadata, organizada como label mais payload. O hash do anexo entra no corpo; o anexo viaja ao lado dele. Embaixo, três notas: não é uma saída do ledger, é label mais payload, e é convenção da aplicação, não regra de negócio.</desc>
+<defs>
+<marker id="es-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="panel" x="8" y="8" width="560" height="330" rx="3"/>
+<text class="k" x="28" y="34">TRANSAÇÃO · ARRAY CBOR</text>
+<rect class="box" x="28" y="48" width="520" height="92" rx="3"/>
+<text class="m" x="42" y="70">transaction_body</text>
+<text class="mono" x="42" y="88">inputs · outputs · fee · intervalo de validade</text>
+<rect class="field" x="42" y="98" width="240" height="30" rx="2"/>
+<text class="mono" x="52" y="117" style="fill:var(--deck-orange-dark);font-weight:700">auxiliary_data_hash: 8f0c…7a31</text>
+<rect class="box" x="28" y="152" width="520" height="74" rx="3"/>
+<text class="m" x="42" y="174">witness_set</text>
+<text class="mono" x="42" y="194">verification keys · assinaturas · scripts</text>
+<text class="mono" x="42" y="212">cobre o corpo, não o anexo</text>
+<rect class="box" x="28" y="238" width="520" height="56" rx="3"/>
+<text class="m" x="42" y="260">is_valid</text>
+<text class="mono" x="42" y="278">resultado declarado para a execução dos scripts</text>
+<text class="note" x="28" y="320">O anexo viaja ao lado da transação, não dentro do corpo.</text>
+
+<rect class="panel-aux" x="588" y="8" width="544" height="330" rx="3"/>
+<text class="k" x="608" y="34">AUXILIARY DATA · OPCIONAL</text>
+<text class="t" x="608" y="58">METADATA</text>
+<rect class="box-soft" x="608" y="72" width="504" height="242" rx="3"/>
+<text class="mono" x="624" y="94">LABEL</text>
+<rect class="box" x="624" y="102" width="96" height="34" rx="2"/>
+<text class="m" x="648" y="124">674</text>
+<text class="mono" x="740" y="124">identifica o tipo de conteúdo</text>
+<text class="mono" x="624" y="164">ENCODING</text>
+<text class="d" x="624" y="182">CBOR map, aninhado do label para o payload</text>
+<text class="mono" x="624" y="212">PAYLOAD · chave msg</text>
+<rect class="box-soft" x="624" y="222" width="472" height="74" rx="2"/>
+<text class="mono" x="638" y="244">["Inspeção OK",</text>
+<text class="mono" x="638" y="262"> "Motor #1234",</text>
+<text class="mono" x="638" y="280"> "Lote A-456"]</text>
+
+<path class="rel" d="M532 113 H584" marker-end="url(#es-arrow)"/>
+<text class="note" x="608" y="326">O hash deste anexo é o valor gravado no auxiliary_data_hash do corpo.</text>
+
+<line x1="8" y1="366" x2="1132" y2="366" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="foot" x="16" y="390">Não é uma saída do ledger.</text>
+<text class="note" x="16" y="408">Sem saldo, endereço ou condição de gasto.</text>
+<text class="foot" x="392" y="390">É label mais payload.</text>
+<text class="note" x="392" y="408">674 mensagens, 721 ativos, o resto é da aplicação.</text>
+<text class="foot" x="768" y="390">É convenção, não regra.</text>
+<text class="note" x="768" y="408">O ledger confere bytes; a ferramenta interpreta.</text>
+</svg>
+</div>
+<figcaption>O corpo compromete o anexo pelo hash. O anexo carrega o texto que o corpo não carrega, e o significado do texto depende de quem o lê.</figcaption>
+</figure>
+<p>Essa ligação tem uma consequência prática. Se a mensagem mudar, o hash do anexo muda, o corpo muda e a assinatura anterior deixa de valer. Não existe editar uma declaração publicada: existe publicar outra transação com outra declaração, e as duas ficam no histórico.</p>
+
+<h3 id="aula-4-1-python">3. Criar metadata com PyCardano</h3>
+<p><code>Metadata</code> recebe um dicionário. As classes <code>AlonzoMetadata</code> e <code>AuxiliaryData</code> montam o anexo no formato usado pela transação. Execute o exemplo: ele mostra a mensagem, o anexo em CBOR escrito como hexadecimal e o hash do anexo.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="metadata-auxiliary-commitment" data-exercise-version="3"><code class="language-python">from pycardano import Metadata, AlonzoMetadata, AuxiliaryData
+
+mensagem = "Olá, Cardano!"
+dados = Metadata({1001: {"mensagem": mensagem}})
+anexo = AuxiliaryData(AlonzoMetadata(metadata=dados))
+
+print("mensagem:", dados[1001]["mensagem"])
+print("CBOR:", anexo.to_cbor_hex())
+print("hash:", anexo.hash().payload.hex())
+</code></pre>
+<p>Use mensagens curtas: cada texto de metadata pode ocupar até 64 bytes. Caracteres como <code>á</code> ocupam mais de um byte em UTF-8.</p>
+
+<div class="activity" data-progress-id="metadata-message-change-activity"><div class="box-label">Atividade 1: altere a mensagem</div>
+<p>Atende ao Objetivo 2. Execute o código acima. Troque <code>Olá, Cardano!</code> por <code>Olá, Ada!</code> e execute novamente. O que mudou no CBOR e no hash?</p>
+<p>Depois restaure a mensagem original e execute mais uma vez. Compare o resultado com o da primeira execução.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Alterar a mensagem muda os bytes do anexo e seu hash. Ao restaurar a mensagem original, o mesmo código produz novamente o CBOR e o hash iniciais. O cálculo depende dos dados, não do momento da execução, e é isso que permite comparar mais tarde.</p></div></details>
+</div>
+
+<h3 id="aula-4-1-interface">4. Do campo da interface ao bloco</h3>
+<p>Na prática, a declaração nasce na interface de um sistema e termina no histórico da rede, passando por quatro etapas. A biblioteca usada no backend muda a segunda etapa; as outras três continuam iguais.</p>
+<figure class="fig deck-figure" id="aula-4-1-fluxo">
+<style>
+#aula-4-1-fluxo .fl-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-4-1-fluxo .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-4-1-fluxo .t { font-size:12.5px; font-weight:700; fill:var(--ink); }
+#aula-4-1-fluxo .mono { font-family:var(--font-mono); font-size:8.5px; fill:var(--ink-dim); }
+#aula-4-1-fluxo .m { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink); }
+#aula-4-1-fluxo .d { font-size:9.5px; fill:var(--ink-dim); }
+#aula-4-1-fluxo .panel { fill:var(--paper); stroke:var(--rule); stroke-width:1.8; }
+#aula-4-1-fluxo .panel-wallet { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:1.8; }
+#aula-4-1-fluxo .box { fill:var(--paper); stroke:var(--ink); stroke-width:1.6; stroke-linejoin:round; }
+#aula-4-1-fluxo .claim { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:1.8; stroke-linejoin:round; }
+#aula-4-1-fluxo .blk { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:1.8; stroke-linejoin:round; }
+#aula-4-1-fluxo .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-4-1-fluxo .sig { fill:none; stroke:var(--deck-orange); stroke-width:2; stroke-linecap:round; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Quatro etapas do campo da interface ao bloco">
+<svg class="fl-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 300" role="img" aria-labelledby="fl-title fl-desc">
+<title id="fl-title">Do campo da interface ao bloco, em quatro etapas</title>
+<desc id="fl-desc">A interface coleta a declaração e produz JSON. O backend anexa a metadata com PyCardano e monta a transação sem assinatura. A wallet revisa entradas, taxa e troco e assina com a chave. A rede valida e inclui a transação no bloco, e o explorer mostra o label 674.</desc>
+<defs>
+<marker id="fl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+</defs>
+
+<rect class="panel" x="16" y="10" width="250" height="238" rx="3"/>
+<text class="k" x="32" y="32">1 · UI COLETA</text>
+<text class="t" x="32" y="54">O dashboard</text>
+<rect class="box" x="32" y="66" width="218" height="70" rx="2"/>
+<text class="m" x="44" y="86">Inspeção OK</text>
+<text class="mono" x="44" y="104">produto · lote · ator</text>
+<text class="mono" x="44" y="120">quem digitou: o operador</text>
+<text class="d" x="32" y="158">A declaração nasce aqui,</text>
+<text class="d" x="32" y="172">em texto que o backend</text>
+<text class="d" x="32" y="186">converte em JSON.</text>
+
+<rect class="panel" x="302" y="10" width="250" height="238" rx="3"/>
+<text class="k" x="318" y="32">2 · BACKEND ANEXA</text>
+<text class="t" x="318" y="54">PyCardano</text>
+<rect class="box" x="318" y="66" width="218" height="70" rx="2"/>
+<text class="mono" x="330" y="86">Metadata({674: {</text>
+<text class="mono" x="330" y="102">  "msg": [claim]}})</text>
+<text class="mono" x="330" y="122">build() → CBOR sem assinatura</text>
+<text class="d" x="318" y="158">A transação já está</text>
+<text class="d" x="318" y="172">montada e ainda não</text>
+<text class="d" x="318" y="186">tem assinatura.</text>
+
+<rect class="panel-wallet" x="588" y="10" width="250" height="238" rx="3"/>
+<text class="k" x="604" y="32">3 · WALLET REVISA</text>
+<text class="t" x="604" y="54">Eternl · Preprod</text>
+<rect class="box" x="604" y="66" width="218" height="70" rx="2"/>
+<text class="mono" x="616" y="86">eUTxOs · fee · troco</text>
+<text class="claim" x="616" y="96" width="120" height="26" rx="2"/>
+<text class="mono" x="622" y="113" style="fill:var(--deck-orange-dark);font-weight:700">674 · Inspeção OK</text>
+<text class="d" x="604" y="158">A chave não sai da wallet.</text>
+<text class="d" x="604" y="172">A pessoa vê o que assina,</text>
+<text class="d" x="604" y="186">inclusive a mensagem.</text>
+
+<rect class="panel" x="874" y="10" width="250" height="238" rx="3"/>
+<text class="k" x="890" y="32">4 · CARDANO CONFIRMA</text>
+<text class="t" x="890" y="54">O bloco</text>
+<rect class="blk" x="890" y="66" width="110" height="54" rx="2"/>
+<text class="mono" x="946" y="88" style="text-anchor:middle;fill:var(--deck-blue)">BLOCO</text>
+<text class="mono" x="946" y="106" style="text-anchor:middle;fill:var(--ink)">slot S</text>
+<rect class="claim" x="1006" y="78" width="104" height="34" rx="2"/>
+<text class="mono" x="1058" y="99" style="text-anchor:middle;fill:var(--deck-orange-dark)">674 no histórico</text>
+<text class="d" x="890" y="158">O explorer mostra</text>
+<text class="d" x="890" y="172">o label e os dados</text>
+<text class="d" x="890" y="186">crus. A garantia vem</text>
+<text class="d" x="890" y="200">da transação, não da tela.</text>
+
+<path class="flow" d="M270 130 H296" marker-end="url(#fl-arrow)"/>
+<path class="flow" d="M556 130 H582" marker-end="url(#fl-arrow)"/>
+<path class="flow" d="M842 130 H868" marker-end="url(#fl-arrow)"/>
+<text class="d" x="570" y="272" style="text-anchor:middle;font-size:10.5px">Mesmo objeto nas quatro etapas: declaração na interface, metadata na transação, autorização na wallet e inclusão no bloco.</text>
+</svg>
+</div>
+<figcaption>A biblioteca muda a etapa 2. As etapas 1, 3 e 4 continuam iguais, e o limite do que se prova também.</figcaption>
+</figure>
+<p>A etapa 3 é a que costuma surpreender. A wallet mostra a mensagem porque implementa a convenção do label, e mostra também as entradas, a taxa e o troco. Ela não guarda os fundos e não decide o conteúdo: revisa e autoriza com a chave, que não sai dali.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: o texto que muda depois</div>
+<p>Atende ao Objetivo 3. Uma empresa publica uma transação com a metadata <code>674: {"msg": ["Inspeção OK"]}</code>. Meses depois, o texto é corrigido no banco de dados da aplicação, e a equipe afirma que “o registro na blockchain agora mostra a versão corrigida”.</p>
+<form class="activity-quiz" id="quiz-aula-4-1-anexo" data-answer="answer-aula-4-1-anexo">
+<fieldset class="quiz-question"><legend>Qual avaliação da afirmação é correta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-4-1-anexo" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">O texto publicado não muda. Corrigir exige outra transação, porque o corpo assinado compromete o hash do anexo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-1-anexo" type="radio" value="b"/><span class="quiz-option-text">A wallet reassinou a transação antiga, e por isso o explorer passa a exibir o texto corrigido.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-1-anexo" type="radio" value="c"/><span class="quiz-option-text">A rede recalculou o hash do anexo quando o registro foi corrigido no banco.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-1-anexo" type="radio" value="d"/><span class="quiz-option-text">Não é possível concluir nada, porque o explorer pode mostrar a última versão gravada em qualquer lugar.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-4-1-anexo"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa A é a correta. O anexo é comprometido pelo <code>auxiliary_data_hash</code> no corpo, e o corpo é o que a assinatura cobre. Alterar o texto produziria outro hash de anexo, outro corpo e outra assinatura, o que na prática é uma transação nova. A opção B descreve uma operação que a wallet não faz: ela assina o que recebe, não corrige o passado. A opção C atribui ao protocolo uma atualização que ele não executa. A opção D transforma uma limitação de interface em impossibilidade: o explorer pode exibir o que quiser, e o registro publicado continua o mesmo.</p>
+</div></details>
+</div>
+
+<h3 id="aula-4-1-convencao">5. O que a convenção decide e o que o ledger decide</h3>
+<p>A <a href="https://cips.cardano.org/cip/CIP-0020" rel="noopener" target="_blank">CIP-20</a> define uma convenção para mensagens: o label é <code>674</code>, a chave é <code>msg</code> e o valor é uma lista de textos. Mesmo uma mensagem de uma linha usa uma lista. Cada texto deve ocupar no máximo 64 bytes em UTF-8. A <a href="https://cips.cardano.org/cip/CIP-0010" rel="noopener" target="_blank">CIP-10</a> mantém o registro de labels, e a <a href="https://cips.cardano.org/cip/CIP-0025" rel="noopener" target="_blank">CIP-25</a> usa o label <code>721</code> para metadata de apresentação de ativos.</p>
+<pre id="exemplo-cip20-mensagem"><code class="language-json">{
+  "674": {
+    "msg": ["Inspeção OK"]
+  }
+}</code></pre>
+<p>O ledger não sabe o que esses labels significam. Ele confere a estrutura permitida e o vínculo pelo hash. Quem interpreta o payload é a ferramenta: uma wallet que implementa a CIP-20 procura o label <code>674</code> e exibe a lista; outra pode mostrar apenas os bytes. Por isso a mesma transação aparece como mensagem em uma interface e como um mapa ilegível em outra, sem que nada esteja errado no registro.</p>
+<p>A faixa chamada <em>private use</em>, de 65536 a 131071, organiza o namespace para aplicações que não querem disputar labels. Ela não torna os dados privados. Depois da inclusão, qualquer pessoa pode copiar a mensagem sem passar pela sua interface, e escolher um label reservado não cria controle de acesso.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: compatibilidade de mensagem</div>
+<p>Atende ao Objetivo 4. Uma aplicação publica <code>674: {"msg": "Motor aprovado"}</code>; outra publica <code>674: {"msg": ["Motor aprovado"]}</code>. Qual estrutura segue a CIP-20? Se uma ferramenta não mostrar a primeira como mensagem, isso basta para concluir que a transação foi rejeitada?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A segunda segue a estrutura exigida: <code>msg</code> contém uma lista de textos. A primeira usa um texto diretamente. A falha de interpretação como CIP-20 não demonstra rejeição pelo ledger: uma convenção de apresentação e as regras de validade da transação são verificações diferentes. Para saber se houve inclusão, consulte o identificador na rede correta.</p></div></details>
+</div>
+
+<h3 id="aula-4-1-prova">6. O que a publicação prova</h3>
+<p>Depois que a transação entra no histórico, a rede sustenta quatro coisas sobre a declaração: qual chave assinou, quais bytes foram publicados, em que ponto do histórico eles entraram e que aquele registro existe em cópias mantidas por participantes independentes. Ela não sustenta a quinta, que é a que costuma importar: se o conteúdo é verdadeiro.</p>
+<p>É comum concluir que uma mensagem exibida com formatação bonita por uma wallet é uma declaração verificada, e a conclusão parece razoável porque a interface só mostra o que reconhece. O formato reconhecido diz que a estrutura é a esperada; não diz nada sobre a inspeção, o medidor ou a autoridade de quem assinou.</p>
+<p>Quando a declaração vem de um evento externo, esse limite tem nome: <strong>problema do oráculo</strong>. Um mercado de apostas decidiu em 2025 se uma roupa contava como terno para efeito de uma regra, e a disputa virou interpretação sobre o que o oráculo deveria ter considerado. Em abril de 2026, uma investigação suspeitou que sensores de temperatura de um aeroporto tenham sido aquecidos de propósito para mover uma aposta. Nos dois casos, a rede registrou fielmente uma decisão que foi tomada fora dela.</p>
+<p>Dizer que a confiança desapareceu é o erro mais comum. O que a publicação faz é mudar de lugar: a auditoria deixa de depender apenas do login no sistema do operador e ganha uma rota pública, enquanto o sistema de origem, a custódia da chave e a instituição que reconhece essa chave passam a sustentar o resto. Em um contexto industrial, essa é a parte que o metadado não resolve e que o processo precisa cobrir.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: o que a declaração sustenta</div>
+<p>Atende aos Objetivos 1 e 5. Um fornecedor publica uma transação com <code>674: {"msg": ["Lote 18 aprovado na inspeção"]}</code> e envia o explorador para você. A chave usada pertence a ele.</p>
+<ol><li>O que a publicação prova sobre a mensagem?</li><li>O que falta para aceitar a conclusão sobre o lote?</li><li>Se o fornecedor tivesse usado um label de uso privado em vez do 674, algo mudaria para você?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A publicação prova que aquela chave declarou aqueles bytes e que eles entraram no histórico naquele ponto. Falta a evidência da inspeção, o vínculo entre a chave e a competência para inspecionar o lote e a confirmação de que o laudo corresponde ao produto entregue. O label de uso privado não muda nada para você: ele organiza o namespace e não cria sigilo, então o texto continua legível e o problema continua o mesmo.</p></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>O datum pertence à saída e pode impedir um gasto; a metadata acompanha a transação e não impede nada.</li>
+<li>A metadata é um mapa de label para payload, e o corpo guarda o hash do anexo em <code>auxiliary_data_hash</code>.</li>
+<li>Alterar a mensagem muda o hash do anexo, o corpo e a assinatura. Não existe editar o que já foi publicado.</li>
+<li>O ledger confere formato e vínculo; o significado do payload é da convenção que a ferramenta implementa.</li>
+<li>A publicação sustenta a chave, os bytes, o ponto no histórico e a existência pública. A verdade do conteúdo continua fora.</li>
+</ul><p>Se você não conseguir explicar por que a wallet exibe a mensagem e o ledger não sabe o que ela significa, releia a seção 5 e refaça a Atividade 3.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-4-2">Aula 4.2: Publicar e verificar uma âncora</a>. Vamos usar esse mesmo anexo para comprometer um arquivo que fica fora da rede, e conferir depois se os bytes recebidos são os que foram publicados.</p></div>

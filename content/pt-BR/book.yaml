@@ -1,13 +1,58 @@
 language: pt-BR
-title: Guia de nivelamento técnico de Cardano
+title: Apostila de Ambientação Técnica na Cardano
 output: index.html
 modules:
-- id: '0'
-  title: Bytes, hashes, chaves e assinaturas
-  summary: Vamos partir de um arquivo para entender quais bytes um programa recebe e o que muda quando esses bytes são reescritos. A partir daí, calcularemos hashes e usaremos chaves para assinar mensagens, distinguindo o que cada verificação permite concluir e o que continua dependendo de outras evidências.
 - id: '1'
-  title: A rede Cardano e seu funcionamento
-  summary: Acompanharemos uma operação desde a aplicação que a prepara até a rede que a verifica e registra. Veremos como endereços e saídas identificam valores e autorizações, como construir e conferir transações e como ativos e scripts permitem representar mudanças de estado sem entregar todas as responsabilidades à blockchain.
+  title: Descentralização e fundamentos de blockchain
+  summary: Redes e coordenação; história e computação descentralizada; registros e confiança; bytes e hashes; funcionamento da blockchain.
 - id: '2'
-  title: Eventos, provas, escala e privacidade
-  summary: Um sistema pode preservar seus registros fora da blockchain e publicar referências que permitam verificá-los depois. Vamos construir esse caminho, do histórico de eventos à prova de um item, e avaliar o custo, a espera e a exposição dos dados. Também veremos quando a interação entre participantes justifica um Hydra Head.
+  title: Transações, rede e primeira carteira
+  summary: O caminho de uma transação; Criar e financiar uma carteira.
+- id: '3'
+  title: eUTxO e acesso ao ledger
+  summary: De onde vem o saldo; Ler o ledger pela API.
+- id: '4'
+  title: Âncoras e metadados
+  summary: Registrar uma declaração na transação; Publicar e verificar uma âncora.
+- id: '5'
+  title: Chaves, endereços e derivação
+  summary: Chaves e assinaturas digitais; Ler um endereço Cardano; Da frase de recuperação à chave de assinatura.
+- id: '6'
+  title: Wallet, CIP-30 e custódia
+  summary: O que a carteira assina; Quem guarda a chave e quem autoriza.
+- id: '7'
+  title: Native scripts e multisig
+  summary: Regras de assinaturas e tempo; Travar e liberar tADA com duas carteiras.
+- id: '8'
+  title: Do ativo contável ao token
+  summary: Definir a unidade, a elegibilidade e a dupla alocação.
+- id: '9'
+  title: Ativos nativos e emissão
+  summary: Identidade e quantidade; Emitir unidades.
+- id: '10'
+  title: Burn e aposentadoria
+  summary: Encerrar o ciclo contábil.
+- id: '11'
+  title: Metadados de ativos e seus limites
+  summary: Descrever um ativo; Informação publicada e condição exigida pelo script.
+- id: '12'
+  title: Regras de gasto com Plutus
+  summary: Quando assinaturas e prazo não bastam.
+- id: '13'
+  title: 'CIP-68: identidade fixa e estado mutável'
+  summary: Separar identidade, posse e estado; Consultar e atualizar o datum.
+- id: '14'
+  title: 'Contratos: implementação e ciclo de vida'
+  summary: Expressar e testar a regra em Aiken; Integrar, manter e migrar o contrato.
+- id: '15'
+  title: Provas de inclusão com Merkle Tree
+  summary: Demonstrar que um registro pertence a um lote; Ancorar a raiz e conferir a inclusão.
+- id: '16'
+  title: Escala e privacidade em soluções blockchain
+  summary: Escolher a frequência de publicação; Decidir o que pode ficar público.
+- id: '17'
+  title: 'DPP: dados do produto e arquitetura'
+  summary: Modelar o passaporte; Preservar eventos e versões; Comparar as duas formas de publicação.
+- id: '18'
+  title: 'Decidir a arquitetura: critérios e justificativa'
+  summary: Escolher e justificar uma arquitetura.

@@ -1,0 +1,259 @@
+---
+title: Encerrar o ciclo contábil
+map_title: Encerrar o ciclo contábil
+summary: Queimar unidades, calcular o saldo restante e separar o que a policy autoriza do que a metadata apenas declara.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>calcular o saldo depois de uma queima e explicar por que a rede só aceita destruir unidades que entram pelos inputs;</li>
+<li>distinguir o consumo de uma saída, uma transferência e uma queima;</li>
+<li>explicar o que a policy autoriza na queima e o que ela não consegue exigir;</li>
+<li>ligar a retirada à declaração de entrega e dizer o que permanece fora do protocolo.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a conservação de quantidades e as autorizações na <a href="#aula-9-2">Aula 9.2</a>. O exemplo desta aula mantém um único ativo, definido pela mesma policy e pelo mesmo asset name, com 8.400 unidades autorizadas fora do ledger.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Depois que uma entrega usa parte do saldo, como demonstrar que essas unidades deixaram de estar disponíveis?</p></div></div>
+
+<h3 id="aula-10-1-contabilidade">1. Uma contabilidade curta de EAC</h3>
+<p>Um certificado de atributo ambiental (EAC) tem unidade e critérios definidos por uma metodologia externa. Neste exemplo, uma decisão externa autoriza 8.400 unidades inteiras do ativo de nome UTF-8 <code>EAC-DEMO-VINTAGE-A</code>. Sob o mesmo policy ID e sem outras emissões, mint de <code>+8400</code> seguido de queimas de <code>-1250</code> e <code>-700</code> deixa 6.450 unidades.</p>
+<pre data-python-runner="true" data-exercise-id="eac-supply-arithmetic"><code class="language-python">supply = 0
+for mint in (8400, -1250, -700):
+    supply += mint
+    print("mint:", mint, "supply:", supply)
+</code></pre>
+<p>A saída é 8400, 7150 e 6450. A oferta que um explorador exibe é essa conta: o que entrou por mint menos o que saiu por queima. Transferir não entra no cálculo, porque a transferência move as mesmas unidades de endereço sem criar nem destruir nada.</p>
+<p>Para executar cada queima, a transação precisa trazer pelos inputs as unidades removidas e satisfazer a policy. A soma de três operações só demonstra a oferta global se o histórico de mint e burn estiver completo. O ledger não mede o benefício ambiental nem impede dupla contagem em outro sistema. Aqui, a queima é uma retirada contábil; o significado institucional dessa retirada é definido fora do protocolo.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: acompanhe a oferta</div>
+<p>Atende ao Objetivo 1. Uma aplicação emite 1.000 unidades de um ativo, queima 250, transfere 400 para outra carteira e depois queima mais 50.</p>
+<form class="activity-quiz" id="quiz-aula-10-1-supply" data-answer="answer-aula-10-1-supply">
+<fieldset class="quiz-question"><legend>Qual é a oferta do ativo no ledger ao final?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-10-1-supply" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">700 unidades.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-supply" type="radio" value="b"/><span class="quiz-option-text">300 unidades, porque a transferência de 400 também retira unidades da oferta.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-supply" type="radio" value="c"/><span class="quiz-option-text">750 unidades, porque apenas a primeira queima altera a oferta.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-supply" type="radio" value="d"/><span class="quiz-option-text">Não é possível responder sem conhecer as condições da policy.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-10-1-supply"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa A é a correta: <code>1000 - 250 - 50 = 700</code>. A transferência move 400 unidades para outro endereço e mantém a oferta intacta, então a opção B conta duas vezes a mesma saída. A opção C ignora a segunda queima. A opção D confunde autorização com aritmética: a policy decide se a mudança de oferta é permitida, não quanto o ativo vale depois dela.</p>
+</div></details>
+</div>
+
+<h3 id="aula-10-1-saidas">2. A saída inteira é consumida; parte do ativo é retirada</h3>
+<p>Uma saída contém as 8.400 unidades do exemplo. Para retirar 1.250, a transação consome essa saída inteira como input, registra <code>-1250</code> no campo mint e cria uma ou mais saídas com as 7.150 restantes. O consumo da UTxO e a diminuição da oferta são operações relacionadas, mas diferentes.</p>
+
+<figure class="fig deck-figure" id="aula-10-1-burn-fig">
+<style>
+#aula-10-1-burn-fig .bn { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-10-1-burn-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-10-1-burn-fig .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-10-1-burn-fig .m { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink-dim); }
+#aula-10-1-burn-fig .mi { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink); }
+#aula-10-1-burn-fig .big { font-size:19px; font-weight:700; fill:var(--ink); }
+#aula-10-1-burn-fig .box { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-10-1-burn-fig .tx { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-10-1-burn-fig .meta { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-dasharray:6 5; stroke-linejoin:round; }
+#aula-10-1-burn-fig .rule { stroke:var(--rule); stroke-width:1.5; }
+#aula-10-1-burn-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2.5; stroke-linecap:round; }
+#aula-10-1-burn-fig .foot { font-size:10.5px; fill:var(--ink-dim); }
+#aula-10-1-burn-fig .red { fill:var(--deck-red); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="A queima consome a saída inteira e registra a quantidade negativa em mint">
+<svg class="bn" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 360" role="img" aria-labelledby="bn-title bn-desc">
+<title id="bn-title">A queima consome a saída inteira e registra a quantidade negativa no campo mint</title>
+<desc id="bn-desc">Uma saída com 8.400 unidades entra como input inteiro. A transação registra -1250 no campo mint e cria uma saída com 7.150 unidades. A metadata com declaration_hash e delivery_reference_hash acompanha a transação, mas fica fora da regra validada pela policy.</desc>
+<defs>
+<marker id="bn-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+
+<rect class="box" x="20" y="76" width="216" height="152" rx="3"/>
+<text class="k" x="38" y="100">INPUT · SAÍDA CONSUMIDA</text>
+<text class="big" x="38" y="130">8.400 EAC</text>
+<text class="m" x="38" y="152" style="font-size:9.5px">policy_id.EAC-DEMO-VINTAGE-A</text>
+<text class="m" x="38" y="196">A saída inteira entra.</text>
+<text class="m" x="38" y="212">Não existe queima parcial.</text>
+
+<path class="flow" d="M244 152 H286" marker-end="url(#bn-arrow)"/>
+
+<rect class="tx" x="292" y="60" width="424" height="200" rx="3"/>
+<text class="k" x="312" y="84">TRANSAÇÃO</text>
+<line class="rule" x1="312" y1="94" x2="696" y2="94"/>
+<text class="m" x="312" y="116">inputs</text><text class="mi" x="600" y="116" text-anchor="end">8.400</text>
+<text class="m" x="312" y="140">mint</text><text class="mi red" x="600" y="140" text-anchor="end">-1.250</text>
+<text class="m" x="312" y="164">outputs</text><text class="mi" x="600" y="164" text-anchor="end">7.150</text>
+<line class="rule" x1="312" y1="178" x2="696" y2="178"/>
+<text class="m" x="312" y="200">witness da chave exigida pela policy</text>
+<text class="m" x="312" y="216">validade da transação</text>
+<text class="m" x="312" y="240">8.400 + (-1.250) = 7.150</text>
+
+<path class="flow" d="M724 152 H766" marker-end="url(#bn-arrow)"/>
+
+<rect class="box" x="772" y="76" width="216" height="152" rx="3"/>
+<text class="k" x="790" y="100">OUTPUT · SALDO RESTANTE</text>
+<text class="big" x="790" y="130">7.150 EAC</text>
+<text class="m" x="790" y="152" style="font-size:9.5px">policy_id.EAC-DEMO-VINTAGE-A</text>
+<text class="m" x="790" y="196">As 1.250 retiradas</text>
+<text class="m" x="790" y="212">não reaparecem aqui.</text>
+
+<rect class="meta" x="292" y="276" width="424" height="52" rx="3"/>
+<text class="k" x="312" y="298" style="fill:var(--deck-orange-dark)">METADATA · FORA DA REGRA</text>
+<text class="mi" x="312" y="316">declaration_hash · delivery_reference_hash</text>
+
+<text class="foot" x="20" y="344">A metadata acompanha a transação. A policy não a lê.</text>
+</svg>
+</div>
+<figcaption>A quantidade retirada não é um saldo que diminui na saída: ela sai da contabilidade. O que sobra precisa reaparecer em um novo output, e o que foi retirado só existe como registro negativo no campo mint.</figcaption>
+</figure>
+
+<div class="table-scroll"><table><thead><tr><th>Operação</th><th>Unidades nos inputs</th><th>Mint</th><th>Unidades nos outputs</th></tr></thead><tbody>
+<tr><td>Primeira retirada</td><td>8.400</td><td>−1.250</td><td>7.150</td></tr>
+<tr><td>Segunda retirada</td><td>7.150</td><td>−700</td><td>6.450</td></tr>
+</tbody></table></div>
+<p>Uma transferência também consome outputs antigos e cria novos, mas com mint igual a zero para esse ativo. Nesse caso, a quantidade continua existindo nos novos outputs. Já a queima reduz a quantidade total contabilizada. Escrever “aposentado” em metadata, sem a mudança de saldo correspondente, não produz esse efeito: a declaração fica registrada e as unidades continuam existindo.</p>
+<p>O cálculo mostrado considera apenas o ativo EAC. Uma transação real também precisa tratar o ADA dos inputs e outputs, a taxa, o troco e quaisquer outros ativos presentes. Selecionar uma UTxO que contém vários ativos não autoriza descartar silenciosamente os que não aparecem na tela do exercício.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: qual das duas versões retira as unidades</div>
+<p>Atende ao Objetivo 2. Depois da primeira queima, há 7.150 unidades disponíveis. A aplicação quer aposentar 700 e apresenta duas versões da transação. A primeira mantém um output com 7.150 unidades e publica na metadata a frase “700 aposentadas”. A segunda registra <code>-700</code> em mint e cria um output com 6.450.</p>
+<form class="activity-quiz" id="quiz-aula-10-1-burn" data-answer="answer-aula-10-1-burn">
+<fieldset class="quiz-question"><legend>Qual versão reduz a oferta do ativo?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-10-1-burn" type="radio" value="a"/><span class="quiz-option-text">A primeira, porque a metadata declara a aposentadoria e fica registrada no histórico.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-burn" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A segunda, porque o campo mint negativo retira as 700 unidades e o output conserva apenas as 6.450 restantes.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-burn" type="radio" value="c"/><span class="quiz-option-text">As duas, porque ambas declaram a mesma retirada e a diferença está só na apresentação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-burn" type="radio" value="d"/><span class="quiz-option-text">Nenhuma, porque falta o consentimento do destinatário das unidades.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-10-1-burn"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta: <code>7150 - 700 = 6450</code>. A segunda versão expressa a queima e precisa ainda satisfazer a policy, o gasto dos inputs e as demais regras da transação. A primeira conserva a quantidade e publica uma declaração sem retirar nada, que é o erro que a opção A repete. A opção C trata duas operações diferentes como sinônimos. A opção D inventa uma permissão que o ledger não exige: quem gasta a saída é quem autoriza a queima, e o destinatário anterior não participa.</p>
+</div></details>
+</div>
+
+<h3 id="aula-10-1-ter">3. Para destruir, é preciso ter</h3>
+<p>O ledger não aceita uma quantidade negativa que não tenha lastro. A conta da aula 9.2 continua valendo: quantidade nos inputs mais mint é igual a quantidade nos outputs. Se a carteira reúne 400 unidades e a transação pede <code>-800</code>, a conta não fecha e a transação é rejeitada, por mais correta que esteja a assinatura.</p>
+<p>Daí a regra prática: você só destrói o que controla. O token pertence ao endereço porque está na saída, e para queimá-lo essa saída precisa entrar na transação com a condição de gasto satisfeita. Não existe queima de unidade alheia, nem queima parcial de uma saída: o input entra inteiro, e o que não foi retirado reaparece nos outputs.</p>
+<p>Foi o que aconteceu em uma das turmas. As unidades do exercício tinham sido enviadas para uma segunda carteira e a queima foi montada a partir da primeira. A policy estava certa, a quantidade existia na empresa e a transação não fechava a conta, porque o ledger não enxerga o saldo da empresa: enxerga as saídas que cada transação consome.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: a queima que não fecha</div>
+<p>Atende ao Objetivo 1. Uma empresa emitiu 1.000 unidades para a carteira A e depois transferiu 600 para a carteira B. A equipe monta uma queima de 800 a partir da carteira A, com a chave exigida e a policy satisfeita.</p>
+<form class="activity-quiz" id="quiz-aula-10-1-lastro" data-answer="answer-aula-10-1-lastro">
+<fieldset class="quiz-question"><legend>O que acontece com essa transação?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-10-1-lastro" type="radio" value="a"/><span class="quiz-option-text">É aceita, porque a empresa ainda tem 1.000 unidades somando as duas carteiras.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-lastro" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">É rejeitada, porque os inputs da carteira A somam 400 e a conta entre inputs, mint e outputs não fecha.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-lastro" type="radio" value="c"/><span class="quiz-option-text">É aceita e a rede retira 400, deixando o restante na carteira B.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-lastro" type="radio" value="d"/><span class="quiz-option-text">A policy reduz a quantidade para 400, porque ela controla a oferta do ativo.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-10-1-lastro"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A carteira A tem 400 unidades, e <code>400 - 800</code> não fecha com nenhum conjunto de outputs não negativos. A opção A soma saldos que a transação não alcança: a rede verifica as saídas que aquele corpo consome, não o patrimônio da empresa. A opção C supõe uma queima parcial que não existe. A opção D atribui à policy uma função de ajuste: ela autoriza ou recusa a quantidade proposta, e não calcula outra.</p>
+</div></details>
+</div>
+
+<h3 id="aula-10-1-policy">4. A retirada também precisa de autorização</h3>
+<p>A queima exige que a minting policy aceite a quantidade negativa. As condições de gasto dos inputs precisam ser satisfeitas também. Ter unidades suficientes em uma saída não substitui a autorização da policy para alterar a oferta.</p>
+<p>Essa distinção importa quando há um prazo. Uma policy nativa que só aceita transações antes de determinado slot pode impedir tanto novas emissões quanto queimas posteriores. É o desenho comum de um token único: a policy fecha a emissão depois de um slot e, com isso, fecha também a destruição daquele token. Fechar a janela de emissão sem considerar o fim do ciclo pode deixar unidades que já não podem ser retiradas.</p>
+<p>Quando emissão e retirada exigem regras diferentes, essa diferença precisa ser expressa por um desenho que consiga verificá-la. Algumas aplicações tratam a aposentadoria por outros mecanismos, como um estado que impede novas alocações ou o bloqueio das unidades sob uma regra sem saída de uso comum. Nesse caso, a oferta contábil pode continuar existindo. O significado de “aposentado” deve ser definido pelo processo, e a verificação precisa corresponder ao mecanismo realmente usado.</p>
+
+<h3 id="aula-10-1-metadata">5. A policy não lê a metadata</h3>
+<p>A aula 9.2 mostrou que a policy nativa não examina documentos. Na queima, essa limitação tem uma consequência prática. A transação de retirada costuma carregar <code>declaration_hash</code> e <code>delivery_reference_hash</code> na metadata. Indexadores, carteiras e painéis leem esses campos, e é por eles que um auditor chega aos documentos. A policy não chega: ela vê o campo mint, as testemunhas e o intervalo de validade.</p>
+
+<figure class="fig deck-figure" id="aula-10-1-limite-fig">
+<style>
+#aula-10-1-limite-fig .lm { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-10-1-limite-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-10-1-limite-fig .m { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--ink-dim); }
+#aula-10-1-limite-fig .b { font-size:11px; fill:var(--ink); }
+#aula-10-1-limite-fig .txb { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-10-1-limite-fig .seen { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-10-1-limite-fig .aux { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-dasharray:6 5; stroke-linejoin:round; }
+#aula-10-1-limite-fig .app { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-10-1-limite-fig .rule { stroke:var(--rule); stroke-width:1.5; }
+#aula-10-1-limite-fig .bracket { fill:none; stroke:var(--ink-dim); stroke-width:1.5; stroke-linecap:round; }
+#aula-10-1-limite-fig .foot { font-size:10.5px; fill:var(--ink-dim); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O que a policy nativa lê, o que a aplicação lê e o que nunca entra na rede">
+<svg class="lm" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 330" role="img" aria-labelledby="lm-title lm-desc">
+<title id="lm-title">O que a policy nativa lê, o que a aplicação lê e o que nunca entra na rede</title>
+<desc id="lm-desc">A transação reúne um corpo com inputs, outputs, campo mint, testemunhas e validade e um bloco de auxiliary data com os hashes da declaração e da entrega. A policy lê o campo mint, as testemunhas e a validade. Indexadores, carteiras e auditoria leem a metadata. Os documentos originais, a metodologia, o assurance e a autoridade de quem declarou nunca entram na rede.</desc>
+<rect class="txb" x="16" y="44" width="536" height="248" rx="3"/>
+<text class="k" x="36" y="68">TRANSAÇÃO</text>
+<line class="rule" x1="36" y1="78" x2="532" y2="78"/>
+<text class="m" x="36" y="100">inputs · outputs</text>
+<text class="m" x="36" y="122">mint · quantidade negativa</text>
+<text class="m" x="36" y="144">witnesses · validade</text>
+<line class="rule" x1="36" y1="158" x2="532" y2="158"/>
+<rect class="aux" x="36" y="172" width="496" height="100" rx="3"/>
+<text class="k" x="52" y="194" style="fill:var(--deck-orange-dark)">AUXILIARY DATA · METADATA</text>
+<text class="m" x="52" y="216" style="font-size:9px">declaration_hash · delivery_reference_hash</text>
+<text class="m" x="52" y="236" style="font-size:9px">version · unit · decimals</text>
+<text class="m" x="52" y="258" style="font-size:9px">a policy não alcança este bloco</text>
+
+<path class="bracket" d="M556 84 H566 M566 84 V150 M566 150 H556"/>
+<rect class="seen" x="586" y="64" width="240" height="106" rx="3"/>
+<text class="k" x="602" y="86">A POLICY LÊ</text>
+<text class="b" x="602" y="108">campo mint</text>
+<text class="b" x="602" y="128">testemunhas exigidas</text>
+<text class="b" x="602" y="148">intervalo de validade</text>
+
+<path class="bracket" d="M556 190 H566 M566 190 V256 M566 256 H556"/>
+<rect class="app" x="586" y="180" width="240" height="98" rx="3"/>
+<text class="k" x="602" y="202" style="fill:var(--deck-orange-dark)">A APLICAÇÃO LÊ</text>
+<text class="b" x="602" y="224">indexadores e carteiras</text>
+<text class="b" x="602" y="244">painéis e auditoria</text>
+<text class="m" x="602" y="262">os hashes localizam documentos</text>
+
+<rect x="846" y="64" width="218" height="214" rx="3" fill="none" stroke="var(--rule)" stroke-width="1.5"/>
+<text class="k" x="862" y="86">NUNCA ENTRA NA REDE</text>
+<text class="b" x="862" y="110">documentos originais</text>
+<text class="b" x="862" y="130">metodologia e assurance</text>
+<text class="b" x="862" y="150">autoridade de quem</text>
+<text class="b" x="862" y="168">declarou a entrega</text>
+<line class="rule" x1="862" y1="184" x2="1048" y2="184"/>
+<text class="b" x="862" y="206">A rede guarda a</text>
+<text class="b" x="862" y="224">referência e o histórico,</text>
+<text class="b" x="862" y="242">não a avaliação.</text>
+
+<text class="foot" x="16" y="316">Se a regra precisa exigir que delivery_reference_hash corresponda à entrega, native script não é suficiente.</text>
+</svg>
+</div>
+<figcaption>A mesma transação é lida de dois lugares. A policy alcança o campo mint e as testemunhas; a aplicação alcança a metadata. O que depende de documento e autoridade não é alcançado por nenhuma das duas.</figcaption>
+</figure>
+
+<p>Isso significa que nada na rede impede uma queima de 700 unidades que declare a entrega errada, ou que declare uma entrega que não aconteceu. A ligação entre o débito e a entrega é auditável, e não obrigatória. A metadata informa; ela não condiciona.</p>
+<p>O auditor deve conseguir percorrer o caminho nos dois sentidos: partir da declaração e localizar o débito, ou partir do débito e obter a evidência pertinente. A quantidade retirada vem do ledger; a correspondência com uma entrega, a validade da metodologia e a competência de quem aprovou continuam dependendo do processo externo.</p>
+<p>Se o processo precisa que a retirada só aconteça com a referência correta, a regra tem que examinar esse dado. Native script não examina, e por isso essa exigência pertence às regras de gasto com Plutus. Mesmo lá, o que a regra consegue verificar é o dado apresentado na transação, não a entrega que ele descreve.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: o que a policy alcança</div>
+<p>Atende ao Objetivo 3. A equipe registra <code>declaration_hash</code> e <code>delivery_reference_hash</code> na metadata da queima e conclui que a policy agora exige a correspondência entre a retirada e a entrega.</p>
+<form class="activity-quiz" id="quiz-aula-10-1-metadata" data-answer="answer-aula-10-1-metadata">
+<fieldset class="quiz-question"><legend>O que a policy efetivamente verifica nessa transação?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-10-1-metadata" type="radio" value="a"/><span class="quiz-option-text">Que os hashes publicados correspondem aos documentos apresentados depois pelo fornecedor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-metadata" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que o campo mint é negativo, que as testemunhas exigidas assinam e que a validade está dentro da janela; a metadata fica fora da validação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-metadata" type="radio" value="c"/><span class="quiz-option-text">Que a entrega existe e foi assinada pela autoridade competente para aquele escopo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-10-1-metadata" type="radio" value="d"/><span class="quiz-option-text">Nada, porque uma policy nativa não verifica condição alguma além de assinaturas.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-10-1-metadata"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A policy examina o campo mint, as testemunhas e a validade, que estão no corpo da transação. A opção A descreve o trabalho do auditor, não o da regra: comparar hashes com documentos é uma tarefa externa, feita depois e por outra ferramenta. A opção C transfere para a rede uma conclusão sobre o mundo. A opção D exagera o limite: a policy nativa verifica condições reais, só não verifica o conteúdo da metadata.</p>
+</div></details>
+</div>
+
+<h3 id="aula-10-1-sintese">6. O ledger fecha a conta, não verifica a fábrica</h3>
+<p>O ciclo tem três momentos que o ledger registra: a emissão, a transferência e a retirada. Em cada um, ele verifica autorização, quantidade e conservação. O que ele entrega ao final é uma conta fechada: a oferta pode ser reconstruída a partir do histórico, o saldo de cada endereço é a soma das saídas não gastas e cada retirada tem uma posição no tempo.</p>
+<p>O que ele não verifica é o fato industrial. Se o cimento foi produzido, se o CO₂ foi capturado, se o armazenamento geológico aconteceu, se a entrega ocorreu: nada disso chega ao protocolo, a não ser como declaração assinada por alguém. A rede preserva o compromisso e o histórico; a avaliação da evidência continua com quem tem os documentos e a competência para julgá-los.</p>
+<p>Se o vínculo apontar para a entrega errada, a correção deve preservar o histórico do erro. Não basta trocar um arquivo na mesma URL e continuar exibindo a publicação antiga como se nada tivesse mudado. Uma eventual emissão compensatória seria uma nova operação, sujeita à policy e às regras do negócio; ela não apaga a queima anterior.</p>
+
+<div class="activity"><div class="box-label">Atividade 5: percorra o registro nos dois sentidos</div>
+<p>Atende ao Objetivo 4. Uma queima de 700 unidades foi incluída na rede com <code>declaration_hash</code> e <code>delivery_reference_hash</code> na metadata. Um auditor recebe apenas o identificador da transação.</p>
+<ol><li>O que ele consegue concluir com o registro público?</li><li>O que ele precisa pedir a quem operou o sistema?</li><li>O que mudaria se a regra tivesse que exigir a referência correta, e o que continuaria fora do alcance dela?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Com o registro, ele conclui que a transação foi autorizada pelas chaves exigidas, que retirou 700 unidades daquele ativo, quanto restou, em que ponto do histórico ela entrou e que aqueles dois hashes foram publicados junto. Precisa pedir os documentos correspondentes, a declaração de entrega, a metodologia e a identificação de quem tinha competência para assinar, e recalcular os hashes para comparar. Se a regra tivesse que exigir a referência correta, ela precisaria examinar um dado que native script não lê, o que leva a uma regra com Plutus. Mesmo assim, a regra verificaria o dado apresentado, e não a entrega que ele descreve.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Mint e burn alteram a oferta sob a policy; transferência apenas redistribui unidades. A aritmética do EAC não comprova o benefício externo.</li>
+<li>A saída é consumida inteira: as unidades não retiradas precisam reaparecer nos outputs, e o que foi retirado existe apenas como registro negativo.</li>
+<li>Só se destrói o que está nos inputs. O ledger verifica a conservação daquela transação, não o saldo da empresa.</li>
+<li>Um prazo da policy pode impedir a queima, por isso a retirada deve ser planejada junto da emissão.</li>
+<li>A policy lê o campo mint, as testemunhas e a validade. Os hashes da declaração e da entrega ficam na metadata, que a regra não alcança.</li>
+<li>A trilha do débito precisa ser ligada aos documentos e à autoridade que sustentam a alocação, e essa ligação é auditável, não obrigatória.</li>
+</ul><p>Se você não conseguir explicar por que uma transação com a assinatura correta ainda pode ser rejeitada numa queima, releia a seção 3 e refaça a Atividade 3.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-11-1">Aula 11.1: Descrever um ativo</a>. Vamos ver como nome, imagem e demais informações de apresentação chegam à carteira.</p></div>

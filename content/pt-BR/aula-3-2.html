@@ -1,0 +1,107 @@
+---
+title: Ler o ledger pela API
+map_title: Ler o ledger pela API
+summary: 'Blockfrost, a resposta da API e a leitura dos UTxOs com Python.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar o que um projeto Blockfrost autoriza e o que ele não autoriza;</li>
+<li>distinguir a resposta do provedor da estrutura que o ledger mantém;</li>
+<li>consultar os UTxOs de um endereço e ler referência, valor e datum;</li>
+<li>diagnosticar uma falha de acesso pela resposta obtida.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>A <a href="#aula-3-1">Aula 3.1</a> mostrou o objeto que a carteira consulta. Agora você vai buscar esse objeto em uma API e ler os campos que ela devolve.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como transformar a resposta de uma API na lista de UTxOs que a carteira usa?</p></div></div>
+
+<h3 id="aula-3-2-acesso">1. O acesso ao ledger é um serviço</h3>
+<p>Consultar o ledger por um nó próprio é possível, e a aula 1.5 mostrou o custo disso. Para a maior parte das aplicações, o caminho é um provedor de API: alguém opera o nó e o indexador, e entrega consultas em HTTP. Blockfrost, Koios e Maestro fazem esse papel, e o workshop usa o primeiro.</p>
+<p>O acesso começa em uma conta no provedor. Você cria um projeto e escolhe a rede naquele momento. O projeto devolve uma chave, chamada <code>project_id</code>, que acompanha cada requisição. É essa chave que responde à pergunta “quem está consultando”, e é ela que precisa estar no cabeçalho do pedido.</p>
+<pre><code class="language-text">curl -H "project_id: SUA_CHAVE" \
+  "https://cardano-preprod.blockfrost.io/api/v0/addresses/addr_test1.../utxos"</code></pre>
+<p>Se a resposta vier com uma lista de UTxOs em JSON, o caminho até a rede de teste está aberto: a URL, a rede e a chave combinam. Qualquer outra resposta é informação, e a seção 4 trata de como lê-la.</p>
+<p>Vale separar o que a chave é do que ela não é. Ela autoriza consultas e submissões dentro daquele projeto e daquela rede. Ela não identifica uma pessoa, não dá acesso a fundos e não substitui a frase de recuperação da carteira. Perder a chave custa uma nova chave; perder a frase de recuperação custa a carteira.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: o que a chave autoriza</div>
+<p>Atende ao Objetivo 1. Um colega encontrou uma chave de projeto em um repositório público e a usou para consultar o saldo do próprio endereço na rede de teste.</p>
+<form class="activity-quiz" id="quiz-aula-3-2-chave" data-answer="answer-aula-3-2-chave">
+<fieldset class="quiz-question"><legend>O que a posse dessa chave permite a quem a encontrou?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-3-2-chave" type="radio" value="a"/><span class="quiz-option-text">Gastar o saldo do endereço do colega, porque a chave identifica o dono da carteira.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-3-2-chave" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Consultar e submeter operações no projeto, e nada além disso, porque a autorização de gasto depende da chave da carteira.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-3-2-chave" type="radio" value="c"/><span class="quiz-option-text">Recuperar a frase de recuperação da carteira, porque o projeto guarda as chaves dos usuários.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-3-2-chave" type="radio" value="d"/><span class="quiz-option-text">Nada, porque uma chave de projeto só funciona no computador em que foi criada.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-3-2-chave"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A chave dá acesso ao projeto, o que inclui gastar a cota de requisições e submeter transações que alguém assinou. Ela não autoriza gasto, porque a autorização está na assinatura feita com a chave da carteira. As opções A e C supõem que o provedor custodie a carteira, e ele não custodia. A opção D erra o alcance: a chave vale em qualquer máquina, e é por isso que chave em repositório público é um problema.</p>
+</div></details>
+</div>
+
+<h3 id="aula-3-2-resposta">2. A resposta da API não é o ledger</h3>
+<p>Ao consultar as saídas de um endereço, o provedor devolve uma lista de objetos com referência, endereço, valor, bloco e datum. É o mesmo objeto da aula 3.1, com nomes escolhidos pelo provedor.</p>
+<p>Essa lista não é a estrutura que o ledger guarda. O provedor enriquece a resposta: acrescenta o número do bloco, decodifica campos e escolhe nomes que a aplicação entenda. A estrutura canônica é a que a transação carrega serializada, e ela aparece quando você abre uma transação no formato do protocolo, não na resposta da API.</p>
+<p>A distinção parece acadêmica até o dia em que a aplicação depende de um campo que só existe no provedor. Quem programa contra a resposta da ferramenta fica preso à ferramenta; quem programa contra o que o protocolo garante pode trocar de provedor. Na prática, as duas informações são úteis: a resposta pronta para consultar e a estrutura exata para verificar.</p>
+
+<h3 id="aula-3-2-utxos">3. Ler os UTxOs de um endereço</h3>
+<p>O endpoint de UTxOs devolve uma lista. Cada item traz a referência <code>tx_hash</code> e o <code>output_index</code>, o <code>amount</code> com lovelace e ativos, e o datum quando existe, em <code>data_hash</code> ou <code>inline_datum</code>. A identidade da saída é o par <code>tx_hash#output_index</code>; o saldo do endereço é a soma dos valores, não um campo do endereço.</p>
+<p>O código abaixo usa o contexto Blockfrost do PyCardano para buscar as UTxOs do endereço. Ele está incompleto de propósito: troque <code>PROJECT_ID</code> pela sua chave de projeto e <code>ADDRESS</code> pelo endereço da sua wallet. Com os dois preenchidos, a saída é a lista de UTxOs; sem eles, a chamada devolve erro.</p>
+<pre data-python-runner="true" data-network="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="blockfrost-utxo-read" data-exercise-version="3"><code class="language-python">from pycardano import BlockFrostChainContext
+
+PROJECT_ID = "preprod..."  # troque pela sua chave de projeto
+ADDRESS = "addr_test1..."  # troque pelo endereço da sua wallet
+
+context = BlockFrostChainContext(
+    project_id=PROJECT_ID,
+    base_url="https://cardano-preprod.blockfrost.io/api/v0",
+)
+utxos = context.utxos(ADDRESS)
+print(utxos)
+</code></pre>
+<p>A saída é a lista de objetos <code>UTxO</code> do endereço. Cada item traz a referência <code>tx_id#index</code>, o endereço, o <code>Value</code> e o datum, quando existe. Lista vazia significa que o endereço não tem saídas; erro significa chave, endereço ou rede. O valor é em lovelace: 1 tADA equivale a 1 000 000 de lovelace.</p>
+<p>O contexto faz a chamada ao provedor e devolve os objetos já decodificados. A identidade e o valor são os do ledger; o provedor apenas os apresenta. A Aula 3.1 mostrou a estrutura; aqui você viu a mesma estrutura chegando pela API.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: qual saída financia o pagamento</div>
+<p>Atende ao Objetivo 3. Um endereço tem duas UTxOs, uma de 7 tADA e outra de 4 tADA. Uma pessoa quer pagar 5 tADA para outra carteira, e a carteira vai escolher as entradas.</p>
+<form class="activity-quiz" id="quiz-aula-3-2-utxo" data-answer="answer-aula-3-2-utxo">
+<fieldset class="quiz-question"><legend>Qual UTxO, sozinha, cobre o pagamento de 5 tADA?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-3-2-utxo" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">A de 7 tADA; ela é consumida inteira e o restante volta como troco, depois da taxa.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-3-2-utxo" type="radio" value="b"/><span class="quiz-option-text">A de 4 tADA; ela é consumida inteira e o restante fica na carteira.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-3-2-utxo" type="radio" value="c"/><span class="quiz-option-text">As duas, porque a carteira soma 11 tADA e envia 5 tADA do saldo total.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-3-2-utxo" type="radio" value="d"/><span class="quiz-option-text">Nenhuma; é preciso uma saída de exatamente 5 tADA para pagar sem troco.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-3-2-utxo"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa A é a correta. A saída de 7 tADA cobre os 5 tADA e a taxa; a transação consome a saída inteira e cria uma saída de pagamento e outra de troco. A saída de 4 tADA sozinha não cobre o valor. A carteira pode escolher mais de uma entrada quando o pagamento exige, mas o protocolo não soma saldos: a transação referencia saídas inteiras, e cada uma só pode ser gasta uma vez.</p>
+</div></details>
+</div>
+
+<h3 id="aula-3-2-falha">4. Quando a consulta falha</h3>
+<p>A resposta diz onde olhar. Antes de mexer em qualquer coisa, leia o que voltou e compare com a causa correspondente.</p>
+<div class="table-scroll"><table><thead><tr><th>Resposta</th><th>O que costuma significar</th><th>O que fazer</th></tr></thead><tbody>
+<tr><td>HTTP 200 com JSON</td><td>Rede, endereço, projeto e chave combinam.</td><td>Seguir para a leitura dos UTxOs.</td></tr>
+<tr><td>HTTP 401 ou 403</td><td>Projeto e URL apontam para redes diferentes, ou o cabeçalho não leva o <code>project_id</code>.</td><td>Conferir a rede do projeto e o cabeçalho antes de trocar a chave.</td></tr>
+<tr><td>Nenhuma resposta</td><td>Em geral, o comando foi copiado incompleto ou a conexão está bloqueada.</td><td>Conferir os caracteres da linha e a saída de rede da máquina.</td></tr>
+<tr><td>Lista vazia</td><td>A consulta funcionou, e o endereço não tem UTxOs disponíveis.</td><td>Conferir se o endereço é o mesmo que recebeu o valor e se a rede é a correta.</td></tr>
+<tr><td>JSON com dados de outra rede</td><td>A URL responde, e o projeto é de outra rede.</td><td>Trocar projeto ou URL até que os dois apontem para a mesma rede.</td></tr>
+</tbody></table></div>
+<p>O erro 401 ou 403 é o mais instrutivo, porque não fala de chave inválida. Ele fala de combinação: um projeto de mainnet consultado por uma URL de teste devolve o mesmo código que uma chave ausente. Por isso a ordem de investigação é rede, depois URL, depois cabeçalho, e só então a chave.</p>
+<p>O caso sem resposta é o oposto. Não há nada de errado com a chave, e o comando nem chegou ao provedor. Antes de reinstalar ferramenta, confira se a linha foi colada inteira. Uma lista vazia também não é falha de acesso: ela pode significar que o endereço ainda não recebeu nada.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: diagnostique antes de mudar</div>
+<p>Atende ao Objetivo 4. Uma pessoa relata que o comando de verificação “parou de funcionar” e já trocou a chave duas vezes. A resposta é <code>HTTP 401 ou 403</code> em todas as tentativas.</p>
+<p>Que informação você pede antes de sugerir qualquer mudança, e por que trocar a chave não resolveu?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Peça a URL usada e a rede do projeto. O 401 ou 403 indica que os dois não combinam, e trocar a chave mantém a incompatibilidade intacta. Se a URL é de preprod e o projeto foi criado em mainnet, nenhuma chave de preprod fará a consulta passar. Confira também o nome do cabeçalho, porque <code>project_id</code> ausente produz o mesmo código. Só depois disso faz sentido falar em chave revogada.</p></div></details>
+</div>
+
+<h3 id="aula-3-2-conclusao">5. O que a resposta permite concluir</h3>
+<p>A resposta da API é uma leitura conveniente do estado. Ela permite localizar as saídas de um endereço, somar o valor e escolher as entradas de uma transação. O que ela não faz é substituir a estrutura que o protocolo verifica: a transação referencia a saída inteira por <code>tx_hash#output_index</code>, e o ledger confere o valor, a condição de gasto e a conservação.</p>
+<p>É por isso que a mesma UTxO pode ser lida em provedores diferentes: a referência e o valor estão no ledger; o nome do campo e a decoração mudam. Quando a aplicação depende de um campo que só um provedor oferece, ela troca a portabilidade por conveniência.</p>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>O projeto Blockfrost autoriza consultas e submissões naquela rede, e a chave não autoriza gasto.</li>
+<li>A resposta do provedor é uma visão enriquecida; a estrutura canônica é a que o protocolo serializa.</li>
+<li>O endpoint de UTxOs devolve referência, valor e datum; o saldo é a soma das saídas, não um campo do endereço.</li>
+<li>A transação consome a saída inteira e cria pagamento e troco; a carteira escolhe as entradas.</li>
+<li>Projeto e URL precisam apontar para a mesma rede. O 401 ou 403 fala dessa combinação antes de falar de chave.</li>
+</ul><p>Se você não conseguir explicar por que a resposta da API não é o ledger, releia a seção 2 e refaça a Atividade 2. Se o 401 ainda parecer falta de chave, releia a seção 4 e refaça a Atividade 3.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-4-1">Aula 4.1: Registrar uma declaração na transação</a>. Com a leitura do ledger respondendo, vamos anexar uma declaração a uma transação e verificar o que ela prova.</p></div>

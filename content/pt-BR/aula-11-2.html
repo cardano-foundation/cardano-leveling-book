@@ -1,0 +1,188 @@
+---
+title: Informação publicada e condição exigida pelo script
+map_title: Informação publicada e condição exigida pelo script
+summary: 'Distinguir uma declaração consultável de uma condição verificada durante a validação da transação, e o que a rede exige de fato.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar por que a policy não lê a metadata e o que ela verifica de fato;</li>
+<li>distinguir a alteração dos bytes de uma declaração falsa;</li>
+<li>indicar onde o dado precisa estar para que uma regra consiga examiná-lo;</li>
+<li>reconhecer a evidência externa que continua necessária mesmo quando a condição é executável.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a ligação entre metadata e corpo da transação na <a href="#aula-4-1">Aula 4.1</a>, as regras nativas do <a href="#modulo-7">módulo 7</a> e a emissão e o burn nos módulos <a href="#modulo-9">9</a> e <a href="#modulo-10">10</a>.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se a metadata diz que uma emissão foi aprovada, qual regra faz a rede exigir essa aprovação?</p></div></div>
+
+<h3 id="aula-11-2-declaracao">1. A aprovação que está na transação</h3>
+<p>Uma aplicação prepara a emissão de um lote e anexa três campos à transação: <code>aprovado: true</code>, o identificador de um relatório e o hash desse relatório. Depois da inclusão, o explorer mostra os campos, e um auditor consegue obter o relatório por outro canal e recalcular o hash.</p>
+<p>Falta uma pergunta, e ela decide o desenho da aplicação: a transação seria recusada se a aprovação estivesse ausente, ou se o hash apontasse para outro documento?</p>
+<p>Na maior parte dos casos que aparecem em projeto, a resposta é não. O campo é exibido e não é exigido. Vale entender por que, porque a razão não é uma falha da rede: é a posição da metadata dentro da transação.</p>
+
+<h3 id="aula-11-2-fronteira">2. A policy não lê a metadata</h3>
+<p>Uma transação tem duas partes bem separadas. O corpo carrega o que a regra examina: inputs, outputs, o campo de emissão, a taxa, as assinaturas exigidas e o intervalo de validade. A metadata é um anexo. Ela não é uma saída, não tem endereço nem condição de gasto, e entra no pacote apenas como label mais payload.</p>
+<p>O corpo guarda o hash desse anexo. É esse hash que compromete os bytes da metadata: se alguém alterar um campo depois da assinatura, a conferência falha. O que a rede verifica é que os bytes do anexo são os que o corpo comprometeu. Nenhuma regra examina o que esses bytes significam.</p>
+<figure class="fig deck-figure" id="aula-11-2-fronteira-fig">
+<style>
+#aula-11-2-fronteira-fig .fr-scene { display:block; width:100%; min-width:680px; height:auto; font-family:var(--font-sans); }
+#aula-11-2-fronteira-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-11-2-fronteira-fig .mk { font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.08em; text-anchor:middle; }
+#aula-11-2-fronteira-fig .p { font-size:9.5px; fill:var(--ink); }
+#aula-11-2-fronteira-fig .mono { font-family:var(--font-mono); font-size:8.5px; fill:var(--ink-dim); }
+#aula-11-2-fronteira-fig .body { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-11-2-fronteira-fig .aux { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-11-2-fronteira-fig .rule { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-11-2-fronteira-fig .line { stroke:var(--ink-dim); stroke-width:1.2; stroke-linecap:round; }
+#aula-11-2-fronteira-fig .boundary { stroke:var(--deck-orange); stroke-width:2; stroke-dasharray:7 6; }
+#aula-11-2-fronteira-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2.2; stroke-linecap:round; }
+#aula-11-2-fronteira-fig .blocked { fill:none; stroke:var(--deck-orange); stroke-width:2; stroke-dasharray:6 5; stroke-linecap:round; }
+#aula-11-2-fronteira-fig .x { stroke:var(--deck-red); stroke-width:2.5; stroke-linecap:round; }
+#aula-11-2-fronteira-fig .alabel { font-family:var(--font-mono); font-size:8px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-11-2-fronteira-fig .alabel-o { font-family:var(--font-mono); font-size:8px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-11-2-fronteira-fig .foot { font-size:10.5px; fill:var(--ink); text-anchor:middle; font-weight:700; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O corpo da transação atravessa a fronteira da regra; a metadata auxiliar não atravessa">
+<svg class="fr-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 310" role="img" aria-labelledby="fr-title fr-desc">
+<title id="fr-title">O que atravessa a fronteira da regra</title>
+<desc id="fr-desc">À esquerda, a transação tem dois compartimentos: o corpo, com inputs, outputs, mint, fee e o hash da metadata auxiliar, e a metadata auxiliar, com o label da aplicação e os hashes das evidências. Uma seta azul leva o corpo até a regra, atravessando a fronteira. A metadata auxiliar para na fronteira, marcada com um X. À direita ficam o native script, que verifica assinaturas e intervalo de validade, e o validador Plutus, que recebe datum, redeemer e contexto e não recebe a metadata.</desc>
+<defs>
+<marker id="fr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+
+<text class="k" x="24" y="24">TRANSAÇÃO</text>
+<rect class="body" x="24" y="36" width="250" height="128" rx="3"/>
+<text class="mk" x="149" y="58" style="fill:var(--deck-blue)">CORPO</text>
+<line class="line" x1="38" y1="66" x2="260" y2="66"/>
+<text class="mono" x="38" y="86">inputs · outputs</text>
+<text class="mono" x="38" y="104">mint · fee</text>
+<text class="mono" x="160" y="104" style="fill:var(--ink);font-weight:700">signatories</text>
+<text class="mono" x="38" y="122">intervalo de validade</text>
+<text class="mono" x="38" y="146" style="fill:var(--ink);font-weight:700">auxiliary_data_hash</text>
+
+<rect class="aux" x="24" y="176" width="250" height="70" rx="3"/>
+<text class="mk" x="149" y="198" style="fill:var(--deck-orange-dark)">AUXILIARY DATA</text>
+<text class="mono" x="38" y="218">721 · label da aplicação</text>
+<text class="mono" x="38" y="234">hashes das evidências</text>
+
+<line class="boundary" x1="500" y1="52" x2="500" y2="250"/>
+<text class="k" x="500" y="22" style="text-anchor:middle">FRONTEIRA DA REGRA</text>
+
+<path class="flow" d="M278 100 H492" marker-end="url(#fr-arrow)"/>
+<text class="alabel" x="386" y="90">compromete os bytes</text>
+
+<path class="blocked" d="M278 211 H492"/>
+<line class="x" x1="493" y1="203" x2="507" y2="219"/>
+<line class="x" x1="507" y1="203" x2="493" y2="219"/>
+<text class="alabel-o" x="368" y="201">não atravessa</text>
+
+<text class="k" x="876" y="24" style="text-anchor:end">A REGRA</text>
+<rect class="rule" x="536" y="36" width="340" height="80" rx="3"/>
+<text class="mk" x="706" y="58" style="fill:var(--ink)">NATIVE SCRIPT</text>
+<text class="p" x="550" y="80">assinaturas exigidas</text>
+<text class="p" x="550" y="98">intervalo de validade</text>
+<text class="mono" x="862" y="98" style="text-anchor:end">chaves + tempo</text>
+
+<rect class="rule" x="536" y="128" width="340" height="80" rx="3"/>
+<text class="mk" x="706" y="150" style="fill:var(--ink)">VALIDADOR PLUTUS</text>
+<text class="p" x="550" y="172">datum · redeemer · contexto</text>
+<text class="mono" x="862" y="172" style="text-anchor:end;fill:var(--deck-red)">sem metadata</text>
+<text class="p" x="550" y="192" style="fill:var(--ink-dim)">o script examina a transação, não o anexo</text>
+
+<text class="foot" x="450" y="286">A aplicação lê. A regra não.</text>
+</svg>
+</div>
+<figcaption>O corpo atravessa a fronteira e é o que a regra examina. A metadata auxiliar fica fora: o hash no corpo compromete os bytes, mas nenhuma regra compara o conteúdo.</figcaption>
+</figure>
+<p>É comum concluir que, como a metadata está dentro da transação e a transação foi validada, a metadata também foi validada. A conclusão parece razoável justamente porque o anexo participa do pacote assinado. Ela falha em um ponto: participar do pacote não é o mesmo que ser examinado por uma condição. A assinatura protege a integridade dos bytes e não julga o conteúdo.</p>
+<p>Um native script verifica assinaturas e intervalo de validade. Ele não lê o texto “aprovado” nem escolhe qual relatório pertence ao período. Se as condições dele forem satisfeitas, o conteúdo da declaração não acrescenta restrição nenhuma. As demais verificações do ledger, como conservação de valor e formato dos dados, continuam valendo, e nenhuma delas olha para o significado.</p>
+<p>Isso produz um resultado que surpreende em auditoria: é possível publicar uma afirmação incorreta em uma transação tecnicamente válida. A validação garante as propriedades que as regras verificam, não as leituras que uma aplicação ou um auditor atribui aos campos.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: o que faria a emissão falhar</div>
+<p>Atende ao Objetivo 1. Uma emissão usa um native script que exige a assinatura de uma chave e um intervalo de validade. A transação está dentro do intervalo e leva, na metadata, <code>aprovado: true</code> e o hash do relatório.</p>
+<form class="activity-quiz" id="quiz-aula-11-2-policy" data-answer="answer-aula-11-2-policy">
+<fieldset class="quiz-question"><legend>Qual alteração faria a transação ser recusada pela regra de emissão?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-11-2-policy" type="radio" value="a"/><span class="quiz-option-text">Remover o campo <code>aprovado: true</code> e manter os demais campos da metadata.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-2-policy" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Retirar a assinatura da chave que o script exige.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-2-policy" type="radio" value="c"/><span class="quiz-option-text">Trocar o hash do relatório por outro documento qualquer.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-2-policy" type="radio" value="d"/><span class="quiz-option-text">Renomear o campo <code>aprovado</code> para <code>approved</code>.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-11-2-policy"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A condição do script é assinatura mais validade, e retirar a assinatura exigida faz a verificação falhar. A opção A remove um campo que nenhuma regra examina. A opção C mantém o pacote internamente consistente, porque o hash do anexo continua correspondendo ao corpo, ainda que o valor esteja errado quanto ao mundo. A opção D muda apenas um nome de campo, e o script não lê nomes de campo.</p>
+</div></details>
+</div>
+
+<h3 id="aula-11-2-integridade">3. Alteração dos bytes e declaração falsa</h3>
+<p>Esses dois problemas costumam ser tratados como um só, e a diferença entre eles decide que tipo de conferência você precisa montar.</p>
+<p>Alteração de bytes é o caso em que alguém mexe no anexo ou no corpo depois da assinatura. Se a metadata muda, ela deixa de corresponder ao hash que está no corpo. Se o hash no corpo muda, o corpo inteiro muda e as assinaturas anteriores deixam de servir. Nos dois casos, existe uma verificação criptográfica que aponta a inconsistência.</p>
+<p>Declaração falsa é outra coisa. O emissor escreve um hash que não corresponde ao relatório e assina. O anexo e o corpo ficam consistentes entre si, e a assinatura é válida. Para recusar esse conteúdo, alguma regra precisa conhecer o valor esperado e compará-lo com o apresentado, ou exigir uma aprovação verificável de quem responde por essa informação. Sem isso, a declaração entra no histórico com toda a aparência de estar correta.</p>
+<div class="table-scroll"><table><thead><tr><th>Situação</th><th>Qual verificação é necessária?</th></tr></thead><tbody>
+<tr><td>O anexo foi alterado sem atualizar o corpo.</td><td>Conferir a correspondência entre a metadata e seu hash no corpo.</td></tr>
+<tr><td>O corpo foi alterado depois das assinaturas.</td><td>Conferir as witnesses contra o hash do novo corpo.</td></tr>
+<tr><td>Uma chave autorizada assinou uma declaração falsa.</td><td>Avaliar a afirmação, a competência do emissor e a evidência; a verificação criptográfica isolada não resolve.</td></tr>
+<tr><td>A regra deveria limitar uma quantidade, mas só exige duas chaves.</td><td>Implementar a condição de quantidade em uma regra capaz de examinar os dados pertinentes.</td></tr>
+</tbody></table></div>
+<p>Os dois dicionários abaixo têm os mesmos campos. Mudar <code>aprovado</code> muda o hash, mas a policy não lê nenhum dos dois.</p>
+<pre data-python-runner="true"><code class="language-python">import hashlib, json
+
+a = {"aprovado": True, "relatorio": "R-42"}
+b = {"aprovado": False, "relatorio": "R-42"}
+
+print(hashlib.sha256(json.dumps(a).encode()).hexdigest()[:16])
+print(hashlib.sha256(json.dumps(b).encode()).hexdigest()[:16])
+</code></pre>
+<p>O SHA-256 acima é uma demonstração de bytes; no ledger, o compromisso é o hash da <em>auxiliary data</em> codificada, não o SHA-256 deste JSON.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: o hash que não corresponde ao relatório</div>
+<p>Atende ao Objetivo 2. Uma emissão foi assinada pela chave exigida. Meses depois, o auditor descobre que o <code>evidence_root</code> publicado não corresponde ao relatório apresentado. O pacote está íntegro: o hash da metadata no corpo corresponde ao anexo, e as assinaturas conferem com o corpo.</p>
+<form class="activity-quiz" id="quiz-aula-11-2-integridade" data-answer="answer-aula-11-2-integridade">
+<fieldset class="quiz-question"><legend>Qual afirmação descreve a verificação necessária?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-11-2-integridade" type="radio" value="a"/><span class="quiz-option-text">O ledger deveria ter recusado a transação, porque o hash não corresponde ao relatório.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-2-integridade" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A conferência é externa: comparar o hash publicado com o relatório e apurar quem podia publicá-lo, porque o vínculo criptográfico interno está intacto.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-2-integridade" type="radio" value="c"/><span class="quiz-option-text">A wallet deveria ter recusado assinar, porque valida o conteúdo da metadata antes de enviar.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-2-integridade" type="radio" value="d"/><span class="quiz-option-text">A policy compara o hash publicado com o esperado e recusa a emissão quando eles diferem.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-11-2-integridade"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O que falhou não foi a integridade do pacote: o anexo corresponde ao hash do corpo e as assinaturas correspondem ao corpo. O que falhou foi a correspondência entre o valor publicado e o documento, e essa comparação acontece fora da rede. A opção A atribui ao ledger uma verificação de conteúdo que ele não faz. A opção C supõe que a wallet valida o significado dos campos, quando ela assina bytes. A opção D supõe que a policy lê a metadata, que é exatamente o que ela não faz.</p>
+</div></details>
+</div>
+
+<h3 id="aula-11-2-visibilidade">4. Onde o dado precisa estar</h3>
+<p>Se a condição precisa ser verificável, o dado tem de chegar até a regra. A metadata não chega. Informações que a regra deve examinar precisam entrar por estruturas visíveis na transação: o datum associado a uma saída, o redeemer que declara a ação pedida e o contexto que permite examinar a transação candidata.</p>
+<p>O datum acompanha o estado de uma saída. O redeemer informa o que se pretende fazer com ele. O contexto entrega à regra a transação proposta, com inputs, outputs e assinaturas. Um validador Plutus decide a partir dessas peças. Trocar um native script por Plutus, sem mudar onde o dado é fornecido, não torna a metadata acessível: o contexto de um validador também não inclui a metadata da transação.</p>
+<p>Colocar o dado na estrutura certa resolve metade do problema. A outra metade é a origem. Se qualquer endereço pode criar uma saída com <code>aprovado: true</code>, encontrar essa frase em um datum não demonstra aprovação do revisor esperado. A aplicação precisa definir como o estado autorizado se identifica, quem pode criá-lo ou atualizá-lo e o que a regra deve preservar ao consumi-lo.</p>
+<p>Um exemplo mostra o que isso significa na prática. Uma regra pode exigir que o próximo estado mantenha o identificador do registro, aumente a versão em uma unidade e apresente a assinatura da chave autorizada. Ela compara os efeitos propostos com as condições do estado anterior. A garantia vem dessas verificações combinadas; escrever “versão aprovada” no novo registro não substitui nenhuma delas.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: o datum que qualquer um cria</div>
+<p>Atende ao Objetivo 3. Para tornar a aprovação verificável, um participante propõe criar uma saída com um datum que contém <code>aprovado: true</code> e escrever uma regra que libere a reserva quando encontrar esse campo. No desenho dele, qualquer endereço pode criar essa saída.</p>
+<p>Por que isso ainda não basta, e o que a regra precisa conferir além do conteúdo do datum?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Porque o conteúdo sozinho não identifica quem o produziu: qualquer pessoa pode criar uma saída com a mesma frase, e a regra aceitaria todas. Além do conteúdo, a regra precisa verificar a origem da saída, por uma credencial de script ou por uma assinatura exigida na transação. Precisa também fixar qual registro está sendo aprovado e o que deve ser preservado ao consumir o estado, como o identificador e a versão. Sem essas três coisas, o desenho troca uma declaração consultável por outra declaração executável, sem ganho de garantia.</p></div></details>
+</div>
+
+<h3 id="aula-11-2-evento-externo">5. O evento externo ainda precisa chegar</h3>
+<p>Uma empresa quer liberar um pagamento quando uma inspeção aprovar um lote. A rede não observa o lote nem executa o ensaio. Alguém precisa medir, produzir o resultado e publicá-lo na representação que a aplicação aceita. Uma integração que fornece dados externos para regras on-chain costuma ser chamada de <strong>oracle</strong>.</p>
+<p>Essa integração pode ser uma API, uma organização que assina declarações, ou as duas coisas. A API é um canal de entrega. A aplicação ainda precisa decidir quais emissores aceita, como identifica o lote e o ensaio, qual é a validade do resultado e como trata uma correção. Uma resposta assinada preserva a responsabilidade de quem forneceu a informação e não torna verdadeira uma medição incorreta.</p>
+<p>Ao desenhar a regra de pagamento, separe o que pode ser conferido na transação do que precisa ser estabelecido antes dela. Exigir uma chave conhecida, um registro identificado e uma validade determinada reduz ambiguidades técnicas. Avaliar o método de inspeção e a competência do laboratório continua sendo trabalho do processo de negócio.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: o que a assinatura da API prova</div>
+<p>Atende ao Objetivo 4. A regra agora exige uma saída de aprovação criada por uma chave do laboratório. O laboratório entrega uma API que assina o resultado do ensaio e publica a transação. Em um lote reprovado, a API publica <code>aprovado: true</code> por erro de configuração.</p>
+<p>O que a assinatura da API prova, o que ela não prova e o que a aplicação precisa fazer para lidar com esse caso?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A assinatura prova qual chave declarou aquilo e que a mensagem não foi alterada depois. Ela não prova que a medição foi feita, que o equipamento estava calibrado nem que quem detém a chave seguiu o procedimento. A rede confirma que a chave autorizada declarou a aprovação, e isso é tudo. Para lidar com o erro, a aplicação precisa prever revogação ou correção: uma nova declaração que substitua a anterior, com registro de quem a emitiu e por quê. Sem esse caminho, a primeira declaração continua sendo a única que a regra reconhece.</p></div></details>
+</div>
+<div class="activity"><div class="box-label">Atividade 5: três propostas para a mesma reserva</div>
+<p>Atende aos Objetivos 1, 3 e 4. Uma reserva deve liberar uma unidade de teste somente depois de uma aprovação. Três propostas chegam à mesa:</p>
+<ol><li>acrescentar <code>aprovado: true</code> à metadata, mantendo um native script que exige apenas a chave do operador;</li>
+<li>usar Plutus, mas deixar o único registro da aprovação na mesma metadata;</li>
+<li>definir um estado de aprovação identificável, controlar quem pode produzi-lo e escrever uma regra que confira esse estado e os efeitos da liberação.</li></ol>
+<p>Qual proposta pode sustentar a condição, e o que ela ainda não prova sobre a inspeção?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A terceira pode sustentar a condição, desde que a identificação do estado, a autorização de quem o produz e a regra estejam implementadas. A primeira publica uma declaração sem exigir seu significado. A segunda muda a linguagem da regra e mantém o dado fora do alcance dela, porque o contexto do validador não inclui a metadata. Mesmo na terceira, a rede não prova que o lote foi inspecionado corretamente: a captura do fato, o método e a responsabilidade do laboratório permanecem externos.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>O vínculo criptográfico protege os bytes autorizados; ele não confirma a verdade da declaração.</li>
+<li>A policy verifica assinaturas e validade, e o validador examina datum, redeemer e contexto. A metadata não chega a nenhum dos dois.</li>
+<li>Alteração de bytes e declaração falsa exigem verificações diferentes, e a segunda costuma acontecer fora da rede.</li>
+<li>Uma condição precisa de dados visíveis à regra, origem identificável e verificações explícitas.</li>
+<li>A integração com eventos externos exige definir emissores, evidências, validade e tratamento de correções.</li>
+</ul><p>Se você não conseguir explicar por que uma transação válida pode carregar uma declaração falsa, releia a seção 3 e refaça a Atividade 2.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-12-1">Aula 12.1: Quando assinaturas e prazo não bastam</a>. Vamos abrir uma tentativa de gasto e localizar o estado anterior, a ação pedida e os efeitos que a regra deve conferir.</p></div>

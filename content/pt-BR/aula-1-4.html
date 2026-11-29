@@ -1,69 +1,365 @@
 ---
-title: CIPs, governança e parâmetros da rede
-short_title: CIPs, governança e parâmetros
-map_title: Governança e parâmetros
-summary: Entender como propostas técnicas e governança se relacionam com os parâmetros usados pelas aplicações.
+title: Dos dados aos bytes e ao hash
+map_title: Dos dados aos bytes e ao hash
+summary: Representação, codificação, comparação e limites da verificação.
 ---
 
 <div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Distinguir o papel de uma CIP do processo que coloca uma mudança em vigor na rede.</li>
-<li>Reconhecer os participantes da governança e sua relação com alterações de parâmetros.</li>
-<li>Explicar por que a construção de uma transação depende dos parâmetros vigentes.</li>
+<li>Codificar texto em UTF-8 e representar seus bytes em hexadecimal ou base64.</li>
+<li>Distinguir uma cópia exata de um arquivo de outra escrita dos mesmos dados.</li>
+<li>Calcular o SHA-256 de uma mensagem codificada em UTF-8.</li>
+<li>Comparar hashes e explicar o efeito de uma alteração na mensagem.</li>
+<li>Reconhecer os limites dessa comparação, incluindo colisões e a origem da referência.</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a distinção entre aplicação e protocolo, apresentada na Aula 1.1, e o conceito de epoch da Aula 1.3.</p>
-<div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como uma mudança discutida no ecossistema passa a afetar as transações que uma aplicação pode enviar?</p></div></div>
 
-<h3 id="aula-1-4-s1">1. CIPs: combinar como as ferramentas funcionam</h3>
-<p>Uma carteira e uma aplicação desenvolvidas por equipes diferentes precisam concordar sobre formatos e interfaces. As <strong>Cardano Improvement Proposals</strong>, ou CIPs, documentam propostas, padrões e convenções para esse trabalho conjunto. Também registram discussões sobre mudanças no protocolo.</p>
-<p>A <a href="https://cips.cardano.org/cip/CIP-0019">CIP-19</a>, por exemplo, descreve a estrutura dos endereços que estudaremos na próxima aula. A <a href="https://cips.cardano.org/cip/CIP-0030">CIP-30</a> padroniza a comunicação entre uma aplicação e uma carteira no navegador. Nesse segundo caso, carteiras e aplicações implementam a interface; isso não exige que cada chamada seja decidida por uma votação da rede.</p>
-<p>O processo de elaboração e revisão está descrito na <a href="https://cips.cardano.org/cip/CIP-0001">CIP-1</a>. O status de uma CIP informa sua situação nesse processo. Publicar o documento não instala software, não garante que toda ferramenta o implemente e não altera automaticamente as regras aplicadas pelos nós.</p>
+<div class="prereq"><div class="box-label">Antes de começar</div>
+<p>Para acompanhar esta aula, você precisa saber ler pequenos trechos de Python: reconhecer variáveis, textos, dicionários e chamadas de funções como <code>print()</code>.</p>
+<p>Você executará os exemplos na própria apostila, pelo botão <strong>Executar</strong>. Não é necessário instalar Python.</p>
+<div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que precisa ser igual para que dois arquivos sejam cópias exatas?</p></div>
+</div>
 
-<h3 id="aula-1-4-s2">2. O que a governança decide</h3>
-<p>As escolhas que afetam toda a rede exigem mecanismos de decisão comuns. A <strong>governança on-chain</strong> registra ações e votos para decisões previstas no protocolo, como alterar parâmetros, iniciar uma atualização de protocolo ou autorizar uma retirada da tesouraria.</p>
-<p>O modelo descrito na <a href="https://cips.cardano.org/cip/CIP-1694">CIP-1694</a> reúne três grupos com funções distintas:</p>
-<ul>
-<li><strong>DReps</strong> são representantes aos quais detentores de ADA podem delegar poder de voto. Eles votam nas ações em que esse grupo participa.</li>
-<li><strong>Operadores de stake pools (SPOs)</strong> participam de decisões previstas para esse grupo, incluindo atualizações de protocolo e mudanças de parâmetros relevantes para a segurança.</li>
-<li>O <strong>comitê constitucional</strong> avalia a conformidade das ações com a Constituição da Cardano nas decisões em que sua aprovação é exigida.</li>
-</ul>
-<p>Os grupos participantes e os limiares de aprovação dependem do tipo de ação. Delegar poder de voto a um DRep não transfere ADA para ele nem lhe entrega as chaves que autorizam pagamentos.</p>
-<p>Uma CIP pode fundamentar tecnicamente uma mudança. A ação de governança, seus votos e sua entrada em vigor são acontecimentos distintos do processo editorial desse documento.</p>
+<div class="prereq"><div class="box-label">Antes de começar</div>
+<p>Para acompanhar esta aula, você precisa saber converter texto em bytes UTF-8 e reconhecer a representação hexadecimal, como vimos na seção sobre bytes.</p>
+<div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que a comparação de hashes permite concluir sobre os dados?</p></div>
+</div>
 
-<h3 id="aula-1-4-s3">3. Parâmetros que chegam à aplicação</h3>
-<p>O protocolo usa parâmetros para definir limites e custos. Eles afetam diretamente o trabalho de quem constrói transações:</p>
-<ul>
-<li>O tamanho máximo de uma transação limita quantos bytes ela pode ocupar.</li>
-<li>Os coeficientes de taxa participam do cálculo de quanto a transação precisa pagar.</li>
-<li>Os limites de execução restringem os recursos que scripts podem consumir.</li>
-</ul>
-<p>O tamanho máximo de um bloco também é um parâmetro. Aumentá-lo pode permitir mais dados por bloco, mas exige mais dos nós na transmissão e no processamento. Essa escolha afeta operadores e aplicações, não apenas a tela de um produto.</p>
-<p>Alterar um parâmetro já previsto no protocolo é diferente de introduzir uma regra nova que o software ainda não conhece. Uma atualização de protocolo pode exigir novas versões dos nós e uma transição coordenada, como um hard fork.</p>
+<h3 id="aula-0-1-s1">1. O registro e o arquivo</h3>
+<p>Registros digitais ajudam a documentar o que foi feito. O resultado de um teste, por exemplo, pode ser apresentado como evidência em uma auditoria. Para avaliar essa evidência, precisamos considerar também de onde o registro veio e o que aconteceu com ele até chegar às nossas mãos.</p>
+<p>O auditor recebe esse registro em um arquivo JSON gerado por um equipamento. Antes de chegar às suas mãos, porém, o arquivo passou por outra aplicação, que importou os dados e gerou uma nova exportação. Ela pode ter preservado todos os valores e ainda assim mudado a ordem dos campos e os espaços. O auditor precisa distinguir uma cópia exata do arquivo original de uma nova representação dos mesmos dados.</p>
+<p>Suponha que o equipamento tenha gerado este registro em JSON, um formato de texto que organiza os dados em campos e valores:</p>
+<pre><code class="language-json">{
+  "registro": "T-0142",
+  "equipamento": "EQ-17",
+  "instante": "2026-09-10T14:30:00-03:00",
+  "resultado": "falha de comunicação"
+}</code></pre>
+<p>Para recuperar esses campos, a aplicação lê uma sequência de <strong>bytes</strong> gravada no arquivo. Cada byte reúne oito bits, que podem valer 0 ou 1, permitindo 256 valores diferentes. Uma <strong>codificação</strong> define como o texto é escrito nessa sequência. Tanto os valores do registro quanto as aspas, os espaços e as quebras de linha precisam ser codificados.</p>
+<p>Em Python, o tipo <code>str</code> representa texto Unicode. Unicode atribui códigos numéricos aos caracteres: <code>e</code> recebe <code>101</code>, e <code>é</code> recebe <code>233</code>. Esses identificadores são chamados de <strong>pontos de código</strong>. UTF-8 define como representá-los em bytes. A operação <code>encode("utf-8")</code> produz esses bytes; <code>decode("utf-8")</code> recupera o texto.</p>
+<pre data-python-runner="true" data-exercise-id="utf8-encode-decode"><code class="language-python">dados = "é".encode("utf-8")
+print(dados)
+print(dados.decode("utf-8"))
+</code></pre>
+<p>Um caractere pode ocupar mais de um byte. A palavra <code>café</code>, por exemplo, tem quatro caracteres, mas ocupa cinco bytes em UTF-8: o <code>é</code> ocupa dois. Por isso, contar letras e espaços na tela não é o mesmo que medir o tamanho do arquivo.</p>
+<figure class="fig"><svg aria-label="Quatro caracteres de café e seus cinco bytes em UTF-8" role="img" viewBox="0 0 640 240"><text class="dim" x="20" y="52">texto</text><text class="dim" x="20" y="122">pontos de código</text><text class="dim" x="20" y="192">bytes UTF-8</text><rect x="182" y="30" width="36" height="32" fill="var(--paper)" stroke="var(--ink)"/><text x="200" y="51" text-anchor="middle">c</text><rect x="167" y="104" width="66" height="28" fill="var(--paper)" stroke="var(--ink)"/><text class="mono" x="200" y="123" text-anchor="middle">U+0063</text><path d="M200 62V100 M197 94L200 100L203 94" fill="none" stroke="var(--ink)"/><path d="M200 132L200.0 173" fill="none" stroke="var(--ink)"/><rect x="182.0" y="176" width="36" height="26" fill="var(--tint)" stroke="var(--ink)"/><text class="mono" x="200.0" y="194" text-anchor="middle">63</text><rect x="272" y="30" width="36" height="32" fill="var(--paper)" stroke="var(--ink)"/><text x="290" y="51" text-anchor="middle">a</text><rect x="257" y="104" width="66" height="28" fill="var(--paper)" stroke="var(--ink)"/><text class="mono" x="290" y="123" text-anchor="middle">U+0061</text><path d="M290 62V100 M287 94L290 100L293 94" fill="none" stroke="var(--ink)"/><path d="M290 132L290.0 173" fill="none" stroke="var(--ink)"/><rect x="272.0" y="176" width="36" height="26" fill="var(--tint)" stroke="var(--ink)"/><text class="mono" x="290.0" y="194" text-anchor="middle">61</text><rect x="362" y="30" width="36" height="32" fill="var(--paper)" stroke="var(--ink)"/><text x="380" y="51" text-anchor="middle">f</text><rect x="347" y="104" width="66" height="28" fill="var(--paper)" stroke="var(--ink)"/><text class="mono" x="380" y="123" text-anchor="middle">U+0066</text><path d="M380 62V100 M377 94L380 100L383 94" fill="none" stroke="var(--ink)"/><path d="M380 132L380.0 173" fill="none" stroke="var(--ink)"/><rect x="362.0" y="176" width="36" height="26" fill="var(--tint)" stroke="var(--ink)"/><text class="mono" x="380.0" y="194" text-anchor="middle">66</text><rect x="452" y="30" width="36" height="32" fill="var(--paper)" stroke="var(--ink)"/><text x="470" y="51" text-anchor="middle">é</text><rect x="437" y="104" width="66" height="28" fill="var(--paper)" stroke="var(--ink)"/><text class="mono" x="470" y="123" text-anchor="middle">U+00E9</text><path d="M470 62V100 M467 94L470 100L473 94" fill="none" stroke="var(--ink)"/><path d="M470 132L448.0 173" fill="none" stroke="var(--ink)"/><rect x="430.0" y="176" width="36" height="26" fill="var(--tint)" stroke="var(--ink)"/><text class="mono" x="448.0" y="194" text-anchor="middle">c3</text><path d="M470 132L492.0 173" fill="none" stroke="var(--ink)"/><rect x="474.0" y="176" width="36" height="26" fill="var(--tint)" stroke="var(--ink)"/><text class="mono" x="492.0" y="194" text-anchor="middle">a9</text><text class="dim" x="345" y="228" text-anchor="middle">4 caracteres, 5 bytes</text></svg><figcaption>Os valores dos bytes estão escritos em hexadecimal.</figcaption></figure>
 
-<h3 id="aula-1-4-s4">4. Da aprovação ao valor vigente</h3>
-<p>Uma ação <strong>ratificada</strong> cumpriu as condições de aprovação. Seu efeito acontece quando ela <strong>entra em vigor</strong>, conforme as regras do protocolo. Atualizações de parâmetros são aplicadas na transição entre epochs; receber votos favoráveis não muda imediatamente o limite que um nó usa para verificar uma transação.</p>
-<p>Suponha que uma mudança aumente o tamanho máximo permitido. Uma transação que ultrapassa o limite atual não passa a ser aceita apenas porque a mudança foi anunciada ou aprovada. Até a entrada em vigor, o limite anterior continua sendo aplicado.</p>
-<p>Ao construir uma transação, a aplicação obtém os parâmetros vigentes da rede pretendida por um nó ou serviço de acesso. Não deve usar um valor copiado de uma proposta como se ele já fosse a configuração da rede. Se a preparação atravessar uma mudança de epoch, é preciso conferir novamente os parâmetros antes de concluir ou submeter a transação. Uma mudança no corpo pode exigir novas assinaturas.</p>
+<h3 id="aula-0-1-s2">2. Hexadecimal e base64</h3>
+<p>Para examinar os bytes do arquivo, podemos escrevê-los em <strong>hexadecimal</strong>: dois dígitos por byte, usando <code>0-9</code> e <code>a-f</code>. Os cinco bytes de <code>café</code> ficam <code>63 61 66 c3 a9</code>. Os pares <code>c3 a9</code> correspondem ao <code>é</code>.</p>
+<p><strong>Base64</strong> também permite transportar bytes em campos de texto. Nessa representação, os mesmos cinco bytes ficam <code>Y2Fmw6k=</code>. Decodificar o hexadecimal <code>636166c3a9</code> ou essa base64 recupera a mesma sequência. Nenhuma das duas formas impede a leitura nem verifica se o conteúdo foi alterado.</p>
+<pre data-python-runner="true" data-exercise-id="hex-base64-roundtrip"><code class="language-python">import base64
 
-<div class="activity"><div class="box-label">Atividade: use o limite vigente</div>
-<p>Uma ação que aumenta o tamanho máximo de transação foi ratificada, mas ainda não entrou em vigor. A aplicação está prestes a enviar uma transação que ultrapassa o limite atual e cabe no novo.</p>
-<form class="activity-quiz" id="quiz-aula-1-4-a1" data-answer="answer-aula-1-4-a1">
-<fieldset class="quiz-question"><legend>Qual conduta respeita as regras da rede?</legend><div class="quiz-options">
-<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="a"/><span class="quiz-option-text">Enviar agora, pois a ratificação já substituiu o limite anterior.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="b"/><span class="quiz-option-text">Enviar por outro provedor, que poderá antecipar o novo limite.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">Respeitar o limite vigente e só usar o novo depois de confirmar sua entrada em vigor.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="d"/><span class="quiz-option-text">Atualizar apenas a biblioteca da aplicação para que os nós aceitem o novo limite.</span><span class="quiz-verdict"></span></label>
+dados = "café".encode("utf-8")
+hexadecimal = dados.hex()
+em_base64 = base64.b64encode(dados).decode("utf-8")
+
+print(hexadecimal, bytes.fromhex(hexadecimal).decode("utf-8"), sep="\t")
+print(em_base64, base64.b64decode(em_base64).decode("utf-8"), sep="\t")
+</code></pre>
+
+<h3 id="aula-0-1-s3">3. Os mesmos dados, bytes diferentes</h3>
+<p>Na importação do registro, a aplicação recupera os campos e valores do JSON. Ao exportá-los, produz um novo texto, que pode ter outra formatação. Essa transformação é uma forma de <strong>serialização</strong>.</p>
+<style>
+#aula-1-4 .record-route { width: 100%; text-align: left; }
+#aula-1-4 .rf-flow { display: grid; grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr); gap: 16px; align-items: start; }
+#aula-1-4 .rf-document { position: relative; min-height: 208px; padding: 28px 20px 24px; }
+#aula-1-4 .rf-page { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#aula-1-4 .rf-outline { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+#aula-1-4 .rf-title { position: relative; margin: 0 0 24px; padding-right: 14px; color: var(--ink-dim); font: 600 14px/1.3 var(--font-sans); }
+#aula-1-4 .rf-json { position: relative; display: block; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: 13px/1.8 var(--font-mono); white-space: pre; }
+#aula-1-4 .rf-value { font-weight: 700; }
+#aula-1-4 .rf-transfer { align-self: start; padding-top: 32px; text-align: center; }
+#aula-1-4 .rf-transfer svg { display: block; width: 100%; }
+#aula-1-4 .rf-transfer .rf-app-label { font-family: var(--font-sans); font-size: 20px; font-weight: 600; fill: var(--ink); }
+#aula-1-4 .rf-link { fill: none; stroke: var(--ink-dim); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#aula-1-4 .rf-vertical { display: none; }
+#aula-1-4 .rf-action { display: block; color: var(--ink-dim); font: 14px/1.4 var(--font-sans); }
+#aula-1-4 .rf-recipient { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; color: var(--ink-dim); font: 14px/1.4 var(--font-sans); }
+#aula-1-4 .rf-recipient svg { flex: 0 0 30px; width: 30px; height: 34px; }
+#aula-1-4 .record-route figcaption { margin-top: 20px; }
+@media (max-width: 720px) {
+  #aula-1-4 .rf-flow { grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 350px; margin: 0 auto; }
+  #aula-1-4 .rf-document { min-height: 196px; }
+  #aula-1-4 .rf-transfer { width: 136px; justify-self: center; padding-top: 0; }
+  #aula-1-4 .rf-horizontal { display: none; }
+  #aula-1-4 .rf-vertical { display: inline; }
+  #aula-1-4 .rf-action { margin: 0 0 10px; }
+}
+@media print {
+  #aula-1-4 .record-route { break-inside: avoid; }
+  #aula-1-4 .rf-flow { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); gap: 12px; max-width: none; }
+  #aula-1-4 .rf-document { min-height: 180px; padding: 24px 16px; }
+  #aula-1-4 .rf-title { margin-bottom: 18px; }
+  #aula-1-4 .rf-json { font-size: 12px; }
+  #aula-1-4 .rf-transfer { width: auto; padding-top: 26px; }
+  #aula-1-4 .rf-horizontal { display: inline; }
+  #aula-1-4 .rf-vertical { display: none; }
+}
+</style>
+<!-- Adapted from cardano-workshop-visual-language: objects/document.svg, objects/system.svg, objects/actor.svg. -->
+<figure class="fig record-route" id="fig-aula-0-1-reexportacao" aria-labelledby="caption-aula-0-1-reexportacao">
+<div class="rf-flow">
+  <div class="rf-document">
+    <svg class="rf-page" viewBox="0 0 320 224" preserveAspectRatio="none" aria-hidden="true"><path class="rf-outline" d="M1 1 H283 L319 37 V223 H1 Z M283 1 V37 H319"/></svg>
+    <div class="rf-title">Original do equipamento</div>
+    <code class="rf-json">{
+  "registro": <span class="rf-value">"T-0142"</span>,
+  "equipamento": <span class="rf-value">"EQ-17"</span>
+}</code>
+  </div>
+  <div class="rf-transfer">
+    <svg viewBox="0 0 160 140" role="img" aria-label="Aplicação intermediária">
+      <path class="rf-link rf-horizontal" d="M0 68 H23 M17 63 L23 68 L17 73 M137 68 H159 M153 63 L159 68 L153 73"/>
+      <path class="rf-link rf-vertical" d="M80 1 V23 M75 17 L80 23 L85 17 M80 113 V139 M75 133 L80 139 L85 133"/>
+      <rect class="rf-outline" x="24" y="24" width="112" height="88" rx="4"/>
+      <path class="rf-outline" d="M24 47 H136"/>
+      <circle cx="37" cy="35" r="3" fill="#0084ff"/>
+      <text class="rf-app-label" x="80" y="83" text-anchor="middle">Aplicação</text>
+    </svg>
+    <span class="rf-action">importa e exporta</span>
+  </div>
+  <div>
+    <div class="rf-document">
+      <svg class="rf-page" viewBox="0 0 320 224" preserveAspectRatio="none" aria-hidden="true"><path class="rf-outline" d="M1 1 H283 L319 37 V223 H1 Z M283 1 V37 H319"/></svg>
+      <div class="rf-title">Arquivo reexportado</div>
+      <code class="rf-json">{"equipamento":<span class="rf-value">"EQ-17"</span>,
+"registro":<span class="rf-value">"T-0142"</span>}</code>
+    </div>
+    <div class="rf-recipient">
+      <svg viewBox="80 40 160 170" aria-hidden="true"><circle cx="160" cy="78" r="32" fill="var(--paper)" stroke="var(--ink)" stroke-width="6"/><path d="M92 190 C104 129 216 129 228 190 M160 110 V177" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Entregue ao auditor</span>
+    </div>
+  </div>
+</div>
+<figcaption id="caption-aula-0-1-reexportacao">Neste recorte do registro, os campos e valores são os mesmos. A ordem e o espaçamento mudaram, produzindo outros bytes.</figcaption>
+</figure>
+<p>Os acentos também podem ter representações diferentes. Unicode permite escrever <code>é</code> como um único ponto de código ou como <code>e</code> seguido de um acento agudo combinante. As duas formas podem parecer iguais na tela e produzir bytes diferentes. A <strong>normalização Unicode</strong> permite convertê-las para uma forma comum.</p>
+<p>Uma reexportação pode mudar apenas a formatação ou também alterar os valores registrados. O arquivo recebido, sozinho, não revela o que mudou. Para conferir sua preservação, o auditor precisa de uma referência do registro original.</p>
+<div class="activity">
+<div class="box-label">Atividade 1: interprete a comparação</div>
+<p>O arquivo reexportado tem o mesmo tamanho em bytes do original. O auditor também confirmou que os dois JSONs contêm os mesmos campos e valores.</p>
+<form class="activity-quiz" data-answer="answer-aula-0-1-a1" id="quiz-aula-0-1-a1">
+<fieldset class="quiz-question"><legend>Qual alteração poderia passar despercebida nessas duas conferências?</legend><div class="quiz-options">
+<label class="quiz-option"><input data-correct="false" name="aula-0-1-a1" type="radio" value="a"/><span class="quiz-option-text">Acrescentar uma quebra de linha ao final do arquivo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input data-correct="false" name="aula-0-1-a1" type="radio" value="b"/><span class="quiz-option-text">Remover o campo <code>instante</code>.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input data-correct="true" name="aula-0-1-a1" type="radio" value="c"/><span class="quiz-option-text">Trocar a ordem dos campos <code>registro</code> e <code>equipamento</code>.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input data-correct="false" name="aula-0-1-a1" type="radio" value="d"/><span class="quiz-option-text">Alterar o valor de <code>resultado</code>.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-0-1-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>Trocar a ordem dos campos mantém o tamanho e os dados, mas muda a sequência de bytes. Portanto, essas duas conferências não comprovam que o arquivo seja uma cópia exata.</p>
+</div></details>
+</div>
+
+<div class="activity" id="code-question-aula-0-1-c1" data-progress-id="utf8-byte-roundtrip-activity">
+<div class="box-label">Atividade 2: recupere a mensagem</div>
+<p>Execute o código para ver a mensagem preparada para envio em base64. Depois, altere a linha de <code>mensagem_recuperada</code> para que a saída volte a mostrar o texto original, com seus acentos. Use <strong>Validar solução</strong> para conferir o resultado.</p>
+<pre data-python-runner="true" data-exercise-id="utf8-byte-roundtrip" data-exercise-version="5" data-validator="utf8-byte-roundtrip-tests"><code class="language-python">import base64
+
+mensagem_original = "falha de comunicação"
+mensagem_em_bytes = mensagem_original.encode("utf-8")
+mensagem_em_base64 = base64.b64encode(mensagem_em_bytes).decode("utf-8")
+mensagem_recuperada = mensagem_em_base64
+
+print(mensagem_recuperada)
+</code></pre>
+<details class="answer" id="answer-aula-0-1-a2"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>Desfazer a base64 recupera os bytes da mensagem. Se a saída aparecer com <code>b'...'</code> e sequências como <code>\xc3\xa7</code>, o conteúdo já foi recuperado, mas ainda está sendo exibido como bytes. Interpretar essa sequência em UTF-8 devolve o texto legível, incluindo os acentos.</p>
+</div></details>
+</div>
+<script type="application/json" id="utf8-byte-roundtrip-tests">
+{
+  "version": 1,
+  "tests": [
+    {
+      "name": "Envio da mensagem em base64",
+      "code": "import base64 as referencia_base64\nesperado = 'falha de comunicação'\nassert mensagem_original == esperado, 'Conserve a mensagem fornecida no enunciado.'\nassert isinstance(mensagem_em_base64, str), 'O envio deve conter a representação base64 como texto.'\nassert referencia_base64.b64decode(mensagem_em_base64, validate=True) == esperado.encode('utf-8'), 'A base64 deve representar os bytes UTF-8 da mensagem original.'"
+    },
+    {
+      "name": "Mensagem original recuperada",
+      "code": "assert isinstance(mensagem_recuperada, str), 'A base64 foi decodificada em bytes. Converta esses bytes para texto UTF-8.'\nassert mensagem_recuperada == 'falha de comunicação', 'O texto recuperado deve ser idêntico à mensagem original, incluindo os acentos.'"
+    }
+  ]
+}
+</script>
+
+<h3 id="aula-0-2-s1">4. Referências baseadas no conteúdo</h3>
+<p>Programas podem precisar reconhecer conteúdos repetidos ou detectar alterações nos dados. Uma forma de apoiar essas tarefas é calcular uma referência a partir dos próprios bytes do conteúdo, em vez de depender apenas de nomes ou identificadores atribuídos a ele.</p>
+<p>Uma <strong>função hash</strong> realiza esse cálculo. Ela transforma uma sequência de bytes em um valor de tamanho fixo, chamado <strong>hash</strong>.</p>
+<p>Usaremos <strong>SHA-256</strong>, uma função hash criptográfica. Seu hash tem 256 bits, ou 32 bytes, que podem ser escritos com 64 caracteres hexadecimais.</p>
+<style id="aula-0-2-hash-figures-styles">
+/* Geometry adapted from cardano-workshop-visual-language:
+   assets/svg/scenes/credential-hash.svg and assets/svg/objects/anchor.svg.
+   Lesson-specific compositions; no Cardano credential or publication semantics. */
+#aula-1-4 .hash-fig { width:100%; max-width:100%; margin:28px 0 34px; break-inside:avoid; font-family:var(--font-sans); }
+#aula-1-4 .hf-flow { display:grid; grid-template-columns:minmax(0,1fr) 128px minmax(0,1fr); gap:12px; align-items:center; padding:8px 0; }
+#aula-1-4 .hf-input { min-width:0; text-align:center; }
+#aula-1-4 .hf-input code { padding:0; background:none; color:var(--ink); font:16px/1.6 var(--font-mono); overflow-wrap:normal; }
+#aula-1-4 .hf-count { display:block; margin-top:6px; color:var(--ink-dim); font:14px/1.4 var(--font-sans); }
+#aula-1-4 .hf-operation { display:block; width:128px; height:auto; }
+#aula-1-4 .hf-wire { fill:none; stroke:var(--sp-info); stroke-width:2.5; stroke-linecap:round; }
+#aula-1-4 .hf-arrowhead { fill:var(--sp-info); }
+#aula-1-4 .hf-function { fill:var(--paper); stroke:var(--sp-info); stroke-width:3; }
+#aula-1-4 svg text.hf-function-label { font:600 26px var(--font-sans); fill:var(--ink); }
+#aula-1-4 .hf-output { min-width:0; text-align:center; }
+#aula-1-4 .hf-flow .hf-input, #aula-1-4 .hf-flow .hf-output { position:relative; min-height:66px; display:flex; align-items:center; justify-content:center; }
+#aula-1-4 .hf-flow .hf-chip { box-sizing:border-box; width:100%; font-size:16px; line-height:1.5; }
+#aula-1-4 .hf-flow .hf-count { position:absolute; top:100%; left:0; right:0; margin-top:2px; }
+#aula-1-4 .hf-chip { border:2px solid var(--sp-warning); border-radius:999px; background:color-mix(in srgb,var(--sp-warning) 7%,var(--paper)); padding:15px 20px; }
+#aula-1-4 .hf-short { color:var(--ink); font:16px/1.5 var(--font-mono); white-space:nowrap; }
+#aula-1-4 .hf-diff { display:grid; gap:20px; padding:12px 0; }
+#aula-1-4 .hf-diff-row { display:grid; grid-template-columns:minmax(0,1fr) 24px minmax(310px,1.5fr); gap:12px; align-items:center; }
+#aula-1-4 .hf-diff-row .hf-input { text-align:left; }
+#aula-1-4 .hf-small-arrow { width:24px; height:20px; }
+#aula-1-4 .hf-digest { padding:0; background:none; color:var(--ink); font:14px/1.9 var(--font-mono); letter-spacing:0; }
+#aula-1-4 .hf-digest-line { display:block; white-space:nowrap; }
+#aula-1-4 .hf-mark { color:var(--ink); padding:0; background:color-mix(in srgb,var(--sp-info) 16%,var(--paper)); text-decoration:underline; text-decoration-color:var(--sp-info); text-underline-offset:3px; text-decoration-thickness:1.5px; }
+#aula-1-4 .hf-collision { display:block; width:100%; max-width:540px; margin:0 auto; }
+#aula-1-4 svg text.hf-input-label { font:26px var(--font-sans); fill:var(--ink); }
+#aula-1-4 svg text.hf-relation-label { font:24px var(--font-sans); fill:var(--ink-dim); }
+#aula-1-4 svg text.hf-result-label { font:600 40px var(--font-mono); fill:var(--ink); }
+#aula-1-4 .hf-collision .hf-pill { fill:color-mix(in srgb,var(--sp-warning) 7%,var(--paper)); stroke:var(--sp-warning); stroke-width:3; }
+@media (max-width:600px) {
+  #aula-1-4 .hf-flow { grid-template-columns:minmax(0,1fr) 82px minmax(0,1.1fr); gap:4px; padding-bottom:20px; }
+  #aula-1-4 .hf-flow .hf-chip { font-size:12px; }
+  #aula-1-4 .hf-operation { width:82px; }
+  #aula-1-4 .hf-input code { font-size:13px; }
+  #aula-1-4 .hf-chip { padding:12px 8px; }
+  #aula-1-4 .hf-short { font-size:12px; }
+  #aula-1-4 .hf-count { font-size:13px; }
+  #aula-1-4 .hf-diff { gap:24px; }
+  #aula-1-4 .hf-diff-row { grid-template-columns:minmax(0,1fr); gap:6px; justify-items:center; }
+  #aula-1-4 .hf-diff-row .hf-input { text-align:center; }
+  #aula-1-4 .hf-diff-row .hf-input code { font-size:15px; }
+  #aula-1-4 .hf-small-arrow { transform:rotate(90deg); }
+  #aula-1-4 .hf-diff-row .hf-chip { box-sizing:border-box; width:100%; max-width:360px; padding:14px 22px; }
+  #aula-1-4 .hf-digest { font-size:13px; }
+}
+@media (max-width:360px) {
+  #aula-1-4 .hf-digest { font-size:12px; }
+}
+@media print {
+  #aula-1-4 .hash-fig { width:100%; break-inside:avoid; }
+  #aula-1-4 .hf-mark { text-decoration:underline; }
+}
+</style>
+<figure class="fig hash-fig" id="fig-aula-0-2-tamanho" aria-labelledby="caption-aula-0-2-tamanho">
+<div class="hf-flow">
+<div class="hf-input"><code>café</code><span class="hf-count">5 bytes</span></div>
+<svg class="hf-operation" viewBox="0 0 176 144" role="img" aria-label="Calcular SHA-256" xmlns="http://www.w3.org/2000/svg">
+<path class="hf-wire" d="M1 72H30 M145 72H173"/><path class="hf-arrowhead" d="M24 67L31 72L24 77Z M167 67L174 72L167 77Z"/>
+<circle class="hf-function" cx="88" cy="72" r="52"/><text class="hf-function-label" x="88" y="80" text-anchor="middle">SHA-256</text>
+</svg>
+<div class="hf-output"><div class="hf-chip" data-digest="850f7dc43910ff890f8879c0ed26fe697c93a067ad93a7d50f466a7028a9bf4e"><span class="hf-short">850f…bf4e</span></div><span class="hf-count">32 bytes</span></div>
+</div>
+<div class="hf-flow">
+<div class="hf-input"><code>falha de comunicação</code><span class="hf-count">22 bytes</span></div>
+<svg class="hf-operation" viewBox="0 0 176 144" role="img" aria-label="Calcular SHA-256" xmlns="http://www.w3.org/2000/svg">
+<path class="hf-wire" d="M1 72H30 M145 72H173"/><path class="hf-arrowhead" d="M24 67L31 72L24 77Z M167 67L174 72L167 77Z"/>
+<circle class="hf-function" cx="88" cy="72" r="52"/><text class="hf-function-label" x="88" y="80" text-anchor="middle">SHA-256</text>
+</svg>
+<div class="hf-output"><div class="hf-chip" data-digest="d3b2d6009b1e4b0a06d8c7f213afcacce38aec7d16a8cc6866100b4c92457a67"><span class="hf-short">d3b2…7a67</span></div><span class="hf-count">32 bytes</span></div>
+</div>
+<figcaption id="caption-aula-0-2-tamanho">Mensagens em UTF-8 de tamanhos diferentes geram hashes de 32 bytes. Os hashes estão abreviados na figura.</figcaption>
+</figure>
+<p>Para observar o cálculo, use a mensagem <code>falha de comunicação</code>. O exemplo troca apenas <code>f</code> por <code>F</code> e mostra cada mensagem acompanhada de seu hash.</p>
+<pre data-python-runner="true" data-exercise-id="sha256-message-comparison"><code class="language-python">import hashlib
+
+mensagem_original = "falha de comunicação"
+mensagem_alterada = "Falha de comunicação"
+
+mensagem_original_em_bytes = mensagem_original.encode("utf-8")
+mensagem_alterada_em_bytes = mensagem_alterada.encode("utf-8")
+hash_original = hashlib.sha256(mensagem_original_em_bytes).hexdigest()
+hash_alterado = hashlib.sha256(mensagem_alterada_em_bytes).hexdigest()
+
+print(mensagem_original, hash_original, sep="\t")
+print(mensagem_alterada, hash_alterado, sep="\t")
+</code></pre>
+<p>A função <code>hashlib.sha256</code> calcula o hash dos bytes, e <code>hexdigest()</code> escreve esse resultado em hexadecimal. A saída mostra dois hashes diferentes, ambos com 64 caracteres. Experimente outra alteração em <code>mensagem_alterada</code> e execute novamente.</p>
+<figure class="fig hash-fig" id="fig-aula-0-2-alteracao" aria-labelledby="caption-aula-0-2-alteracao">
+<div class="hf-diff">
+<div class="hf-diff-row">
+<div class="hf-input"><code><mark class="hf-mark">f</mark>alha de comunicação</code></div>
+<svg class="hf-small-arrow" viewBox="0 0 24 20" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path class="hf-wire" d="M1 10H21"/><path class="hf-arrowhead" d="M16 5L23 10L16 15Z"/></svg>
+<div class="hf-chip" data-digest="d3b2d6009b1e4b0a06d8c7f213afcacce38aec7d16a8cc6866100b4c92457a67"><code class="hf-digest"><span class="hf-digest-line"><mark class="hf-mark">d3b</mark>2<mark class="hf-mark">d6009b1e4b0a06d8c7f213afcacc</mark></span><span class="hf-digest-line"><mark class="hf-mark">e38aec7d16a8cc68661</mark>00<mark class="hf-mark">b4c92457a67</mark></span></code></div>
+</div>
+<div class="hf-diff-row">
+<div class="hf-input"><code><mark class="hf-mark">F</mark>alha de comunicação</code></div>
+<svg class="hf-small-arrow" viewBox="0 0 24 20" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path class="hf-wire" d="M1 10H21"/><path class="hf-arrowhead" d="M16 5L23 10L16 15Z"/></svg>
+<div class="hf-chip" data-digest="a7c21cccec0718c76999e1e77093840bb67b4d3ebcb28bf670a00eab3890448d"><code class="hf-digest"><span class="hf-digest-line"><mark class="hf-mark">a7c</mark>2<mark class="hf-mark">1cccec0718c76999e1e77093840b</mark></span><span class="hf-digest-line"><mark class="hf-mark">b67b4d3ebcb28bf670a</mark>00<mark class="hf-mark">eab3890448d</mark></span></code></div>
+</div>
+</div>
+<figcaption id="caption-aula-0-2-alteracao">As diferenças estão sublinhadas. Neste par, uma letra mudou na mensagem e 61 das 64 posições hexadecimais mudaram no hash. Os dois hashes continuam com 32 bytes.</figcaption>
+</figure>
+<p>Se você repetir o cálculo sem alterar as mensagens, os hashes se repetirão. Com os mesmos bytes e o mesmo algoritmo, o resultado é sempre o mesmo. Essa propriedade é chamada <strong>determinismo</strong>.</p>
+<p>No par observado, uma pequena alteração na entrada mudou grande parte do hash. Esse comportamento é chamado de <strong>efeito avalanche</strong>.</p>
+
+<h3 id="aula-0-2-s2">5. O que a comparação permite concluir</h3>
+<p>Usando o mesmo algoritmo, hashes diferentes demonstram que os bytes são diferentes. O hash não aponta o caractere modificado, não mede a semelhança entre os conteúdos e não informa se a alteração foi autorizada. Para localizar uma diferença, é preciso comparar os conteúdos.</p>
+<h4 id="aula-0-2-colisoes">Quando os hashes coincidem</h4>
+<p>Duas entradas diferentes podem produzir o mesmo hash. Essa coincidência é chamada de <strong>colisão</strong>. Por isso, hashes iguais não são uma garantia matemática de bytes iguais.</p>
+<figure class="fig hash-fig" id="fig-aula-0-2-colisao" aria-labelledby="caption-aula-0-2-colisao">
+<!-- Conceptual collision, not a claimed SHA-256 collision for concrete messages.
+     Separate function circles avoid implying concatenation of the two inputs. -->
+<svg class="hf-collision" viewBox="0 0 600 280" role="img" aria-label="Esquema de colisão: entradas distintas A e B passam separadamente pelo mesmo algoritmo e produzem um mesmo hash H." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="hf-colisao-seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="hf-arrowhead" d="M0 0L8 4L0 8Z"/></marker></defs>
+<text class="hf-input-label" x="75" y="73" text-anchor="middle">Entrada A</text>
+<text class="hf-input-label" x="75" y="223" text-anchor="middle">Entrada B</text>
+<text class="hf-relation-label" x="75" y="148" text-anchor="middle">A ≠ B</text>
+<path class="hf-wire" d="M148 65H196" marker-end="url(#hf-colisao-seta)"/>
+<path class="hf-wire" d="M148 215H196" marker-end="url(#hf-colisao-seta)"/>
+<circle class="hf-function" cx="260" cy="65" r="55"/><circle class="hf-function" cx="260" cy="215" r="55"/>
+<text class="hf-function-label" x="260" y="73" text-anchor="middle">SHA-256</text>
+<text class="hf-function-label" x="260" y="223" text-anchor="middle">SHA-256</text>
+<path class="hf-wire" d="M318 65C375 65 375 121 424 132" marker-end="url(#hf-colisao-seta)"/>
+<path class="hf-wire" d="M318 215C375 215 375 159 424 148" marker-end="url(#hf-colisao-seta)"/>
+<rect class="hf-pill" x="435" y="100" width="160" height="80" rx="40"/>
+<text class="hf-relation-label" x="515" y="86" text-anchor="middle">mesmo hash</text>
+<text class="hf-result-label" x="515" y="153" text-anchor="middle">H</text>
+</svg>
+<figcaption id="caption-aula-0-2-colisao">Esquema de uma colisão: cada entrada é processada separadamente, pelo mesmo algoritmo, e os resultados coincidem.</figcaption>
+</figure>
+<p>Colisões existem porque há mais entradas possíveis do que hashes de 256 bits. Uma função hash criptográfica segura, como o SHA-256, é projetada para tornar impraticável encontrá-las. Na prática, a igualdade dos hashes é tratada como forte evidência de igualdade dos bytes.</p>
+
+<h3 id="aula-0-2-s3">6. A referência corresponde a quais bytes?</h3>
+<p>Um hash é uma referência aos bytes usados no cálculo. Se o objetivo é conferir uma cópia exata, preservar apenas os campos e valores de um arquivo não basta.</p>
+<h4 id="aula-0-2-exemplo-registro">Conferir um registro de teste</h4>
+<p>Considere um equipamento que gera um arquivo JSON com o resultado de um teste. Antes de ser usado como evidência em uma auditoria, esse arquivo passa por uma aplicação que importa e reexporta seus dados.</p>
+<p>O equipamento calcula o SHA-256 do arquivo original, antes da reexportação. O auditor calcula o SHA-256 da versão recebida e compara os resultados. Uma nova escrita pode preservar os campos e valores e ainda produzir um hash diferente, porque os bytes mudaram. Essa conferência testa a preservação dos bytes, não apenas dos dados lidos. É uma verificação de <strong>integridade</strong>.</p>
+
+<h3 id="aula-0-2-s4">7. Preservar a referência</h3>
+<p>Para detectar mudanças em relação a uma versão anterior, é preciso ter uma referência preservada dessa versão. Se alguém substituir tanto o conteúdo quanto o hash guardado, a comparação poderá coincidir sem revelar a substituição.</p>
+<p>Por isso, importa saber de onde veio o hash de referência e como ele foi protegido. O cálculo, sozinho, não identifica quem produziu o conteúdo: qualquer pessoa com os bytes pode calcular o mesmo hash.</p>
+
+<h3 id="aula-0-2-s5">8. Hash não é sigilo</h3>
+<p>Um hash não é uma codificação reversível como a base64. Não há uma operação de decodificação que recupere o conteúdo original a partir dele. Isso, porém, não impede testar possibilidades.</p>
+<p>Se você souber que um texto é uma das duas mensagens do exemplo, poderá calcular os dois hashes e descobrir qual corresponde ao hash observado. Não foi necessário inverter o cálculo, apenas comparar resultados. Publicar um hash pode, portanto, revelar informação sobre um conteúdo previsível.</p>
+
+<div class="activity" id="atividade-aula-0-2-a2"><div class="box-label">Atividade 3: compare antes de descartar</div>
+<p>Um programa encontrou dois arquivos com o mesmo SHA-256 e pretende manter apenas uma cópia. A regra é não descartar nenhum arquivo cujos bytes sejam diferentes dos que serão mantidos.</p>
+<form class="activity-quiz" id="quiz-aula-0-2-a2" data-answer="answer-aula-0-2-a2">
+<fieldset class="quiz-question"><legend>Qual conferência atende a essa regra?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-0-2-a2" type="radio" value="a"/><span class="quiz-option-text">Conferir se o tamanho dos dois arquivos também é igual.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-2-a2" type="radio" value="b"/><span class="quiz-option-text">Repetir o cálculo do SHA-256 para os dois arquivos.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-2-a2" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">Comparar diretamente os bytes dos dois arquivos.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-2-a2" type="radio" value="d"/><span class="quiz-option-text">Calcular também um hash com outro algoritmo.</span><span class="quiz-verdict"></span></label>
 </div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
 <div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
 </form>
-<details class="answer" id="answer-aula-1-4-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
-<p>A alternativa C é a correta. A aprovação permite que a ação avance no processo, mas não antecipa seu efeito. A aplicação pode preparar uma transação que respeite o limite atual ou esperar a mudança e confirmar os parâmetros então vigentes. Trocar de provedor ou atualizar uma biblioteca não altera a regra aplicada pelos nós.</p>
+<details class="answer" id="answer-aula-0-2-a2"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa C é a correta. O hash ajuda a encontrar possíveis cópias; a comparação direta confirma se todos os bytes são iguais antes de descartar uma delas. Arquivos diferentes podem ter o mesmo tamanho. Repetir o SHA-256 reproduz o resultado. Outro hash criptográfico seguro pode reduzir o risco de coincidência, mas não substitui a comparação exata exigida neste caso.</p>
 </div></details>
 </div>
 
 <div class="closing"><h3>O que aprendemos</h3><ul>
-<li>CIPs documentam propostas e padrões que ajudam ferramentas e participantes a trabalhar de forma compatível.</li>
-<li>A governança envolve DReps, operadores de stake pools e comitê constitucional, com participação e condições definidas por tipo de ação.</li>
-<li>Parâmetros da rede afetam o tamanho, os custos e os limites de execução das transações.</li>
-<li>Ratificação e entrada em vigor são etapas diferentes. A aplicação precisa trabalhar com os valores vigentes.</li>
-</ul></div>
-<div class="bridge"><h3>Próxima aula</h3><p>A participação associada ao stake e a autorização de pagamentos têm funções distintas. Na próxima aula, veremos como os endereços Shelley combinam credenciais de pagamento, stake e identificação de rede.</p></div>
+<li>Unicode identifica caracteres por pontos de código. UTF-8 os codifica em bytes, e um caractere pode ocupar mais de um byte.</li>
+<li>Hexadecimal e base64 representam bytes como texto e permitem recuperá-los. Não oferecem sigilo nem verificam alterações.</li>
+<li>Importar e reexportar um JSON pode preservar os dados e mudar os bytes. Uma cópia exata precisa preservar todos os bytes do original.</li>
+<li>Um hash é calculado a partir dos bytes. Com a mesma entrada e o mesmo algoritmo, o resultado se repete.</li>
+<li>Hashes diferentes indicam bytes diferentes. Hashes iguais são forte evidência de igualdade, mas colisões são possíveis.</li>
+<li>Uma verificação de integridade depende de saber quais bytes foram usados e de preservar a referência.</li>
+<li>Hash não identifica o autor nem protege conteúdos previsíveis contra tentativas de adivinhação.</li>
+</ul>
+</div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-1-5">Aula 1.5: Como uma blockchain organiza registros</a></p></div>

@@ -1,0 +1,172 @@
+---
+title: Integrar, manter e migrar o contrato
+map_title: Integrar, manter e migrar o contrato
+summary: Distinguir manutenção da aplicação, atualização de nós e migração do estado protegido por um script.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>identificar as responsabilidades que continuam fora do validador;</li>
+<li>explicar por que uma nova versão do script precisa de um caminho autorizado pela versão antiga para receber o estado;</li>
+<li>reconhecer o que a ausência de um padrão de proxy muda no planejamento de um contrato;</li>
+<li>distinguir determinismo da execução, compatibilidade entre implementações e coordenação de uma resposta a incidentes.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome os efeitos de um gasto na <a href="#aula-12-1">Aula 12.1</a> e a atualização do datum na <a href="#aula-13-2">Aula 13.2</a>. Para acompanhar a discussão de manutenção, basta distinguir a regra que protege uma saída do programa que constrói a transação.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se descobrirmos uma falha depois de bloquear valor em um script, quem pode corrigir o sistema e como o estado chega à versão corrigida?</p></div></div>
+
+<h3 id="aula-14-2-sistema">1. A regra precisa de uma aplicação ao redor</h3>
+<p>Uma reserva compartilhada pode exigir duas assinaturas, um destino autorizado e um limite de gasto. O validador confere essas condições sobre uma transação candidata. Para que a operação aconteça, alguém ainda precisa consultar as saídas disponíveis, montar o pacote, apresentar seus efeitos aos responsáveis, coletar assinaturas e acompanhar a inclusão.</p>
+<p>Também existe trabalho depois da inclusão. A aplicação precisa guardar a ligação entre a operação e a solicitação que a motivou, fornecer uma consulta compreensível e preservar os documentos usados na aprovação. Se um fornecedor sai do ar, o script pode continuar protegendo o saldo enquanto os usuários ficam sem a interface que usavam. Uma arquitetura recuperável permite reconstruir a operação a partir de formatos documentados e do estado público, com as autorizações necessárias.</p>
+<div class="table-scroll"><table><thead><tr><th>Parte do sistema</th><th>Responsabilidade concreta</th></tr></thead><tbody>
+<tr><td>Validador</td><td>Conferir a tentativa de gasto segundo a regra instalada.</td></tr>
+<tr><td>Builder e interface</td><td>Consultar estado atual, construir a transação e permitir sua revisão.</td></tr>
+<tr><td>Signers</td><td>Proteger as chaves e autorizar o corpo correto.</td></tr>
+<tr><td>Operação e governança</td><td>Definir papéis, responder a falhas, aprovar mudanças e manter evidências disponíveis.</td></tr>
+</tbody></table></div>
+
+<h3 id="aula-14-2-identidade">2. A organização continua quando a chave muda</h3>
+<p>Uma chave pode deixar de ser usada porque a pessoa responsável saiu da equipe, o dispositivo foi perdido ou há suspeita de comprometimento. As transações históricas continuam mostrando as assinaturas que foram apresentadas. Para explicar por que aquelas assinaturas representavam uma organização, é preciso preservar o vínculo entre chave, papel, escopo e período.</p>
+<p>Declarar uma chave revogada em um cadastro externo não muda automaticamente um native script que ainda aceita essa chave. O mecanismo de autorização precisa ser atualizado por uma rota que a regra vigente permita. Dependendo do desenho, isso pode exigir mover o saldo para outro script ou atualizar um estado de autorização protegido por um validador. A recuperação deve ser planejada antes de uma perda, porque uma chave perdida não consegue autorizar a própria substituição.</p>
+<p>Uma política de duas entre três chaves pode tolerar a indisponibilidade de uma delas. Ainda assim, importa saber se as três estão em dispositivos separados, sob controles independentes e com responsáveis acessíveis. Três arquivos no mesmo servidor podem desaparecer juntos. O limiar criptográfico e a organização dos responsáveis precisam ser avaliados em conjunto.</p>
+
+<h3 id="aula-14-2-ciclo">3. O ciclo de vida e a migração do estado</h3>
+<p>O ciclo de manutenção começa antes de o código existir e continua depois de ele estar em produção. Ele tem cinco passos, e o último devolve o primeiro.</p>
+<figure class="fig deck-figure" id="aula-14-2-ciclo-fig">
+<style>
+#aula-14-2-ciclo-fig .lc-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-14-2-ciclo-fig .k { font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-14-2-ciclo-fig .t { font-size:12.5px; font-weight:700; fill:var(--ink); }
+#aula-14-2-ciclo-fig .lbl { font-size:10px; fill:var(--ink-dim); }
+#aula-14-2-ciclo-fig .m { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--ink); }
+#aula-14-2-ciclo-fig .md { font-family:var(--font-mono); font-size:9px; font-weight:650; fill:var(--ink-dim); }
+#aula-14-2-ciclo-fig .step { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-14-2-ciclo-fig .v1 { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-14-2-ciclo-fig .v2 { fill:var(--deck-teal-fill); stroke:var(--deck-teal); stroke-width:2; }
+#aula-14-2-ciclo-fig .tx { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-14-2-ciclo-fig .arrow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-14-2-ciclo-fig .loop { fill:none; stroke:var(--rule); stroke-width:1.5; stroke-dasharray:6 6; stroke-linecap:round; }
+#aula-14-2-ciclo-fig .warn { font-size:10px; fill:var(--deck-red); }
+#aula-14-2-ciclo-fig .foot { font-size:11px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Ciclo de manutenção do contrato e migração entre dois endereços de script">
+<svg class="lc-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 470" role="img" aria-labelledby="lc-title lc-desc">
+<title id="lc-title">Ciclo de manutenção e migração entre endereços de script</title>
+<desc id="lc-desc">Cinco passos em ciclo: observar, reunir evidência, decidir escopo, construir e testar, auditar, voltando à observação. Abaixo, a saída protegida por V1 é consumida por uma transação de migração autorizada pela regra de V1 e recriada no endereço de V2, com datum na versão 2. Sem rota de saída em V1, o estado fica imobilizado.</desc>
+<defs>
+<marker id="lc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="lc-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--rule)"/></marker>
+</defs>
+
+<rect class="step" x="5" y="10" width="205" height="104" rx="3"/>
+<text class="k" x="21" y="34">PASSO 1</text>
+<text class="t" x="21" y="58">Observar</text>
+<text class="lbl" x="21" y="80">defeito, custo</text>
+<text class="lbl" x="21" y="96">ou regra nova</text>
+
+<rect class="step" x="230" y="10" width="205" height="104" rx="3"/>
+<text class="k" x="246" y="34">PASSO 2</text>
+<text class="t" x="246" y="58">Reunir evidência</text>
+<text class="lbl" x="246" y="80">impacto e</text>
+<text class="lbl" x="246" y="96">estado afetado</text>
+
+<rect class="step" x="455" y="10" width="205" height="104" rx="3"/>
+<text class="k" x="471" y="34">PASSO 3</text>
+<text class="t" x="471" y="58">Decidir</text>
+<text class="lbl" x="471" y="80">escopo e janela,</text>
+<text class="lbl" x="471" y="96">com governança</text>
+
+<rect class="step" x="680" y="10" width="205" height="104" rx="3"/>
+<text class="k" x="696" y="34">PASSO 4</text>
+<text class="t" x="696" y="58">Construir e testar</text>
+<text class="lbl" x="696" y="80">compilar, testar,</text>
+<text class="lbl" x="696" y="96">medir consumo</text>
+
+<rect class="step" x="905" y="10" width="205" height="104" rx="3"/>
+<text class="k" x="921" y="34">PASSO 5</text>
+<text class="t" x="921" y="58">Auditar</text>
+<text class="lbl" x="921" y="80">código e plano</text>
+<text class="lbl" x="921" y="96">de migração</text>
+
+<path class="loop" d="M1007 118 V150 H107 V120" marker-end="url(#lc-loop)"/>
+<text class="md" x="557" y="166" text-anchor="middle">volta à observação</text>
+
+<rect class="v1" x="5" y="200" width="330" height="150" rx="3"/>
+<text class="k" x="21" y="224">SCRIPT ADDRESS V1</text>
+<text class="m" x="21" y="248">aaa1</text>
+<text class="md" x="21" y="276">RESERVA#0 · ativa</text>
+<text class="md" x="21" y="298">datum.version = 1</text>
+<text class="md" x="21" y="320">regra que autoriza a saída</text>
+
+<path class="arrow" d="M339 275 H384" marker-end="url(#lc-arrow)"/>
+
+<rect class="tx" x="390" y="200" width="350" height="150" rx="3"/>
+<text class="k" x="406" y="224">TRANSAÇÃO DE MIGRAÇÃO</text>
+<text class="md" x="406" y="252">consome a saída de V1</text>
+<text class="md" x="406" y="274">redeemer = Migrate</text>
+<text class="md" x="406" y="296">cria a saída em V2</text>
+<text class="lbl" x="406" y="324">aceita pela regra que ainda protege V1</text>
+
+<path class="arrow" d="M744 275 H789" marker-end="url(#lc-arrow)"/>
+
+<rect class="v2" x="795" y="200" width="340" height="150" rx="3"/>
+<text class="k" x="811" y="224">SCRIPT ADDRESS V2</text>
+<text class="m" x="811" y="248">bbb2</text>
+<text class="md" x="811" y="276">RESERVA-V2#0 · ativa</text>
+<text class="md" x="811" y="298">datum.version = 2</text>
+<text class="md" x="811" y="320">nova regra, novo endereço</text>
+
+<text class="warn" x="5" y="378">Sem rota de saída em V1, a correção não alcança o estado.</text>
+<text class="foot" x="570" y="420">A rota de saída de V1 é decidida quando V1 é escrito, não quando o defeito aparece.</text>
+</svg>
+</div>
+<figcaption>O ciclo recomeça a cada mudança de regra. A migração é a única passagem entre as duas versões, e quem a autoriza é o script antigo, porque é ele que ainda protege a saída.</figcaption>
+</figure>
+<p>Observar o que acontece, reunir evidência do impacto, decidir escopo e janela com quem responde pela mudança, construir e testar a nova versão, auditar código e plano de migração. O passo que costuma faltar é o último, porque auditar o código não é o mesmo que auditar o caminho pelo qual o estado vai sair da versão antiga.</p>
+<p>Na Cardano não existe um padrão de proxy para scripts, como existe em redes de conta. Não há um contrato que aponte para a implementação vigente e permita trocá-la mantendo o endereço. Cada script tem o endereço que o seu hash define, e mudar o código muda o endereço. Quem publica um script precisa construir, junto com ele, a infraestrutura para migrar depois o estado que ficou preso ali.</p>
+<p>Isso também explica por que reaproveitar o contrato de outra organização é mais difícil do que parece. O código pode estar disponível e ainda assim faltar o caminho de saída que aquela organização planejou para o próprio estado.</p>
+<p>Publicar V2 ou apontar a interface para outro endereço não transfere os outputs protegidos por V1. Toda mudança de estado acontece por transação, inclusive a mudança de contrato: a migração consome a saída antiga, aceita pela regra que hoje a protege, e cria a saída nova. Quem autoriza é V1, porque é V1 que ainda controla o estado.</p>
+<p>Considere o registro REC-0042, que já usamos nas aulas anteriores. Uma migração precisa preservar o identificador que distingue esse estado e estabelecer como seu datum será interpretado em V2. O builder propõe o consumo em V1 e a criação em V2; o validador antigo precisa aceitar essa saída. A nova versão não pode conceder a si mesma autoridade sobre uma saída que ainda pertence à antiga.</p>
+<p>Uma rota de migração excessivamente aberta também cria risco. Se qualquer assinante puder mover todo o estado para qualquer script, a autorização pode permitir abandonar as restrições originais. Defina quais destinos são aceitos, quem autoriza e como conferir que valores e identificadores foram preservados.</p>
+<p>Teste o caminho normal, as tentativas inválidas e a migração, com auditoria e monitoramento proporcionais ao risco. Se V1 não permite uma saída adequada, não se pode acrescentar retroativamente essa permissão só publicando outro script; o estado pode ficar imobilizado.</p>
+<p>Atualizar uma descrição, trocar um responsável e substituir o código são operações diferentes, mesmo que a interface use o mesmo botão “Atualizar”. Só a terceira muda o endereço e exige migração.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: a rota que move o estado</div>
+<p>Atende aos Objetivos 2 e 3. A reserva REC-0042 está protegida por V1, cuja regra aceita um gasto apenas para o endereço de V2 e exige duas assinaturas. A equipe publicou V2 e precisa levar o estado para lá.</p>
+<form class="activity-quiz" id="quiz-aula-14-2-migracao" data-answer="answer-aula-14-2-migracao">
+<fieldset class="quiz-question"><legend>Qual procedimento transfere o estado para V2?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-14-2-migracao" type="radio" value="a"/><span class="quiz-option-text">Apontar a interface para o endereço de V2, porque o novo endereço passa a ser o oficial.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-2-migracao" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Enviar uma transação que consome a saída de V1, com as duas assinaturas exigidas, e cria a saída em V2 com datum na versão 2.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-2-migracao" type="radio" value="c"/><span class="quiz-option-text">Atualizar os nós para uma versão do software que trate o endereço de V1 como V2.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-2-migracao" type="radio" value="d"/><span class="quiz-option-text">Publicar um native script que autorize qualquer destino em nome de V1.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-14-2-migracao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta, porque só uma transação aceita pela regra vigente consome a saída antiga e cria a nova. A opção A muda o que a interface mostra e deixa o estado onde estava. A opção C tenta resolver no software dos nós um problema que pertence à regra do script: a validação da transação continua sendo a de V1. A opção D não substitui a regra de V1, porque a autoridade sobre a saída está na credencial que a protege, e um script publicado depois não altera isso.</p>
+</div></details>
+</div>
+
+<h3 id="aula-14-2-incidente-2025">4. Quando implementações divergem: novembro de 2025</h3>
+<p>Em 21 de novembro de 2025, Cardano passou por uma partição de cadeia após uma transação malformada ser tratada de maneiras diferentes por versões de uma biblioteca. O comportamento foi observado primeiro em testnet. Uma correção foi disponibilizada, mas uma transação malformada também chegou à mainnet quando parte dos nós ainda não havia aplicado a correção.</p>
+<p>Alguns nós aceitaram a transação e outros a rejeitaram. Dois históricos passaram a ser estendidos em paralelo. A produção de blocos continuou, mas isso não significou operação normal para as aplicações: explorers exibiram informações conflitantes, confirmações demoraram mais e exchanges suspenderam temporariamente depósitos e retiradas.</p>
+<p>Engenheiros e operadores de stake pools coordenaram diagnóstico, correção e atualização dos nós. À medida que os operadores aplicaram a correção, a cadeia canônica sem a transação malformada ganhou participação e a rede convergiu novamente. O relato da Cardano Foundation registra aproximadamente 14 horas até a resolução. Esse tempo descreve aquele episódio; não é um prazo garantido para incidentes futuros.</p>
+<p>O problema estava na validação realizada pela infraestrutura da rede. Ele não foi uma migração de um contrato da aplicação nem uma votação para alterar seu datum. A recuperação envolveu duas tarefas relacionadas: pessoas distribuíram e adotaram a correção; os nós aplicaram a validação e a seleção de cadeia. Convergir para um histórico comum não significa somar todos os registros dos dois ramos.</p>
+<p>Esse caso ajuda a delimitar o determinismo. Uma avaliação usa código, entradas e regras de execução definidos. Implementações diferentes que tratam um caso de borda de formas diferentes não satisfazem a premissa de executar a mesma regra. E uma regra determinística ainda pode implementar uma condição errada. Testes, revisão e procedimentos de atualização são necessários justamente porque escrever código não garante que a intenção foi expressa corretamente.</p>
+
+<h3 id="aula-14-2-operacao">5. O que a aplicação faz durante uma divergência</h3>
+<p>Imagine uma operação que libera um documento depois de observar um pagamento. Se duas fontes mostram estados diferentes, liberar o documento com base na primeira resposta pode antecipar uma conclusão que a aplicação ainda não consegue sustentar. Registre a rede, o identificador da transação, a fonte consultada e a observação feita. A política operacional deve definir quando suspender a liberação e quais evidências permitem retomá-la.</p>
+<p>Depois de uma recuperação, consulte novamente a inclusão e as saídas relevantes antes de tentar repetir a operação. Uma resposta ausente, um timeout ou uma visão divergente não demonstram, isoladamente, que a transação nunca aconteceu. Repetir uma solicitação comercial como uma nova transação pode duplicar o efeito pretendido, mesmo quando o ledger impede gastar o mesmo input duas vezes.</p>
+<p>O plano de manutenção precisa, portanto, cobrir mais que a compilação de V2: como detectar divergências, quem pode interromper ações da aplicação, como comunicar o estado aos usuários e como reconciliar resultados antes de reabrir o fluxo. Esses controles devem respeitar as autorizações on-chain existentes; uma equipe operacional não ganha poder para gastar uma saída apenas por anunciar uma emergência.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: escolha a camada da mudança</div>
+<p>Atende ao Objetivo 1. Classifique as ações a seguir como alteração de apresentação, atualização da infraestrutura ou migração de estado. Depois indique qual delas depende de uma autorização de gasto de V1.</p>
+<ol><li>Trocar o texto de uma tela para mostrar “aguardando confirmação”.</li><li>Atualizar o software de um nó para corrigir a validação de uma transação malformada.</li><li>Consumir a saída REC-0042 protegida por V1 e criar a sucessora protegida por V2.</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A primeira ação muda a apresentação e a decisão operacional da aplicação. A segunda atualiza a implementação da infraestrutura. A terceira migra o estado e precisa ser aceita pela regra de V1. Nenhuma das duas primeiras, por si só, autoriza o gasto da saída. Para a terceira, confira destino, identificador, valores e transformação do datum, além das assinaturas ou condições exigidas.</p></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Uma aplicação depende de regras, signers, serviços de consulta e responsáveis por decisões operacionais.</li>
+<li>Rotação de chaves e migração exigem caminhos compatíveis com a autorização vigente.</li>
+<li>Migrar estado exige uma transação aceita pelo script que atualmente o protege.</li>
+<li>Produzir blocos, observar uma transação e ter uma visão operacional confiável são condições diferentes durante um incidente.</li>
+<li>Sem padrão de proxy, trocar a regra exige migrar o estado, e a rota de saída é decidida quando a versão atual é escrita.</li>
+</ul><p>Se você não conseguir explicar por que publicar V2 não move o estado, releia a seção 3 e refaça a Atividade 1.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-15-1">Aula 15.1: Demonstrar que um registro pertence a um lote</a>. A aplicação também precisa permitir verificações de muitos registros sem publicar ou entregar todo o conjunto a cada consulta.</p></div>

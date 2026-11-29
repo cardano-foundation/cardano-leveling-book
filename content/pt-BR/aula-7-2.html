@@ -1,0 +1,215 @@
+---
+title: Travar e liberar tADA com duas carteiras
+map_title: Travar e liberar tADA com duas carteiras
+summary: 'Corpo compartilhado, witnesses e envio em uma regra 2 de 2, com o script viajando na transação.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>derivar o endereço de um script 2 de 2 e explicar por que ele não tem chave privada;</li>
+<li>descrever a ordem entre travar, montar o corpo, coletar witnesses e liberar;</li>
+<li>diagnosticar por que uma tentativa de gasto falha, a partir do corpo e das testemunhas apresentadas.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>A <a href="#aula-7-1">Aula 7.1</a> apresentou as primitivas e o que a regra verifica. Retome corpo, witnesses e intervalo de validade na <a href="#aula-6-1">Aula 6.1</a>, e a coleta de assinaturas na <a href="#aula-6-2">Aula 6.2</a>. Aqui os dois passos se juntam em um fluxo só.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que precisa estar igual para que duas assinaturas valham para a mesma transação?</p></div></div>
+
+<h3 id="aula-7-2-endereco">1. A regra vira endereço</h3>
+<p>Na aula anterior a regra 2 de 2 ficou no código. Para ela existir na rede, o primeiro passo é virar endereço. A estrutura é serializada, o hash dessa serialização é calculado e o hash entra na credencial de pagamento de um endereço.</p>
+<p>Esse endereço não guarda a regra, guarda o hash. Duas consequências práticas: qualquer pessoa pode enviar valor para ele, e ninguém tem a chave privada que gasta esse valor, porque essa chave não existe. Quem gasta é uma transação que apresenta o script e satisfaz as condições dele.</p>
+<p>O hash também esconde as chaves antes do primeiro gasto. A lista de chaves exigidas só aparece quando o script é publicado em uma tentativa de gasto, e a partir daí ela é pública como o resto do histórico.</p>
+<figure class="fig deck-figure" id="aula-7-2-fluxo-fig">
+<style>
+#aula-7-2-fluxo-fig .fl-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-7-2-fluxo-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-7-2-fluxo-fig .t { font-size:12px; font-weight:700; fill:var(--ink); }
+#aula-7-2-fluxo-fig .b { font-size:10px; fill:var(--ink-dim); }
+#aula-7-2-fluxo-fig .m { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-7-2-fluxo-fig .panel { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; }
+#aula-7-2-fluxo-fig .tx { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-7-2-fluxo-fig .wit { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-7-2-fluxo-fig .hint { fill:var(--deck-neutral-fill); stroke:var(--rule); stroke-width:1.5; }
+#aula-7-2-fluxo-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2; stroke-linecap:round; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Quatro passos para travar e liberar tADA com duas carteiras">
+<svg class="fl-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 400" role="img" aria-labelledby="m7-fluxo-title m7-fluxo-desc">
+<title id="m7-fluxo-title">Travar e liberar tADA com duas carteiras</title>
+<desc id="m7-fluxo-desc">Quatro passos. Primeiro, uma transação envia tADA para o endereço do script. Segundo, quem coordena monta o corpo do gasto e compartilha o CBOR sem assinatura. Terceiro, cada carteira assina o mesmo corpo e devolve o próprio witness. Quarto, as duas assinaturas e o script completo entram na transação de liberação.</desc>
+<defs>
+<marker id="m7-fluxo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+
+<rect class="panel" x="6" y="6" width="268" height="316" rx="3"/>
+<text class="k" x="24" y="32">PASSO 1</text>
+<text class="t" x="24" y="54">Travar no endereço do script</text>
+<rect class="tx" x="24" y="72" width="128" height="72" rx="3"/>
+<text class="m" x="88" y="92" style="fill:var(--deck-blue)">TRANSAÇÃO</text>
+<text class="m" x="88" y="110" style="fill:var(--ink)">5 000 000</text>
+<text class="m" x="88" y="128">lovelace</text>
+<path class="flow" d="M158 108 H178" marker-end="url(#m7-fluxo-arrow)"/>
+<path class="tx" d="M182 84 H268 L284 108 L268 132 H182 Z"/>
+<text class="m" x="232" y="112" style="fill:var(--deck-blue)">SCRIPT</text>
+<text class="b" x="24" y="170">A saída passa a ser</text>
+<text class="b" x="24" y="186">controlada pela regra,</text>
+<text class="b" x="24" y="202">não pela chave de quem</text>
+<text class="b" x="24" y="218">enviou o valor.</text>
+<text class="m" x="24" y="252" style="text-anchor:start">addr_test1wz…</text>
+<text class="b" x="24" y="290">O endereço carrega o hash</text>
+<text class="b" x="24" y="306">do script, não o script.</text>
+
+<rect class="panel" x="286" y="6" width="268" height="316" rx="3"/>
+<text class="k" x="304" y="32">PASSO 2</text>
+<text class="t" x="304" y="54">Montar o corpo do gasto</text>
+<rect class="hint" x="304" y="72" width="150" height="88" rx="3"/>
+<text class="m" x="379" y="94" style="fill:var(--ink)">CORPO</text>
+<text class="m" x="379" y="112">input: script</text>
+<text class="m" x="379" y="128">output: destino</text>
+<text class="m" x="379" y="144">fee: 200 000</text>
+<text class="m" x="304" y="186" style="text-anchor:start">CBOR sem witness</text>
+<text class="b" x="304" y="216">Quem coordena monta a</text>
+<text class="b" x="304" y="232">transação e compartilha</text>
+<text class="b" x="304" y="248">esse texto, ainda sem</text>
+<text class="b" x="304" y="264">nenhuma assinatura.</text>
+<text class="b" x="304" y="290">Dois bytes diferentes aqui</text>
+<text class="b" x="304" y="306">mudam o corpo inteiro.</text>
+
+<rect class="panel" x="566" y="6" width="268" height="316" rx="3"/>
+<text class="k" x="584" y="32">PASSO 3</text>
+<text class="t" x="584" y="54">Cada carteira assina</text>
+<rect class="wit" x="584" y="72" width="112" height="56" rx="3"/>
+<text class="m" x="640" y="94" style="fill:var(--deck-orange-dark)">CARTEIRA A</text>
+<text class="m" x="640" y="112">witness</text>
+<rect class="wit" x="712" y="72" width="112" height="56" rx="3"/>
+<text class="m" x="768" y="94" style="fill:var(--deck-orange-dark)">CARTEIRA B</text>
+<text class="m" x="768" y="112">witness</text>
+<text class="b" x="584" y="158">As duas assinam o mesmo</text>
+<text class="b" x="584" y="174">corpo, cada uma no próprio</text>
+<text class="b" x="584" y="190">dispositivo. As assinaturas</text>
+<text class="b" x="584" y="206">são diferentes entre si.</text>
+<text class="b" x="584" y="238">Nenhuma das duas precisa</text>
+<text class="b" x="584" y="254">entregar a chave privada</text>
+<text class="b" x="584" y="270">para a outra ou para quem</text>
+<text class="b" x="584" y="286">coordena o envio.</text>
+
+<rect class="panel" x="846" y="6" width="288" height="316" rx="3"/>
+<text class="k" x="864" y="32">PASSO 4</text>
+<text class="t" x="864" y="54">Liberar com as duas</text>
+<rect class="tx" x="864" y="72" width="150" height="96" rx="3"/>
+<text class="m" x="939" y="92" style="fill:var(--deck-blue)">TRANSAÇÃO</text>
+<text class="m" x="939" y="110">corpo</text>
+<text class="m" x="939" y="126">+ witness A</text>
+<text class="m" x="939" y="142">+ witness B</text>
+<text class="m" x="939" y="158">+ script completo</text>
+<rect class="wit" x="1022" y="110" width="98" height="40" rx="3"/>
+<text class="m" x="1071" y="134" style="fill:var(--deck-orange-dark)">2 DE 2</text>
+<text class="b" x="864" y="194">O ledger confere o corpo,</text>
+<text class="b" x="864" y="210">as duas assinaturas e a</text>
+<text class="b" x="864" y="226">regra que veio junto.</text>
+<text class="b" x="864" y="258">Se faltar uma assinatura,</text>
+<text class="b" x="864" y="274">ou se o corpo mudar, a</text>
+<text class="b" x="864" y="290">transação é recusada.</text>
+
+<rect class="hint" x="6" y="336" width="1128" height="52" rx="3"/>
+<text x="570" y="358" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:var(--ink)">O script viaja dentro da transação que tenta gastar. O endereço guarda apenas o hash dele.</text>
+<text x="570" y="376" text-anchor="middle" class="b">Por isso, um native script sempre inclui o script completo; não existe referência para ele como em Plutus.</text>
+</svg>
+</div>
+<figcaption>Os quatro passos separam quem monta, quem assina e quem submete. Nenhum deles exige acesso à chave privada dos outros participantes.</figcaption>
+</figure>
+
+<div class="activity"><div class="box-label">Atividade 1: o que o endereço compromete</div>
+<p>Atende ao Objetivo 1. Um endereço foi gerado a partir de um native script 2 de 2 e divulgado para receber doações.</p>
+<form class="activity-quiz" id="quiz-aula-7-2-endereco" data-answer="answer-aula-7-2-endereco">
+<fieldset class="quiz-question"><legend>O que esse endereço compromete?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-7-2-endereco" type="radio" value="a"/><span class="quiz-option-text">A lista das duas chaves, legível por qualquer pessoa que consulte o endereço.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-7-2-endereco" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">O hash de uma estrutura que exige duas assinaturas, com as chaves visíveis só quando o script for publicado em um gasto.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-7-2-endereco" type="radio" value="c"/><span class="quiz-option-text">Uma chave privada compartilhada pelas duas partes, que autoriza o gasto em conjunto.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-7-2-endereco" type="radio" value="d"/><span class="quiz-option-text">O valor máximo que a regra permite movimentar em cada gasto.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-7-2-endereco"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O endereço carrega o hash do script, e o hash não permite reconstruir a estrutura nem listar as chaves. A opção A confunde o endereço com o script. A opção C supõe um segredo compartilhado que o desenho não tem, e a autorização vem das chaves de cada participante, não de uma chave do endereço. A opção D descreve um limite de valor, e a regra não fala de valor.</p>
+</div></details>
+</div>
+
+<h3 id="aula-7-2-travar">2. Travar: uma saída para o endereço do script</h3>
+<p>Travar é uma transação comum, com uma diferença: a saída não vai para um endereço de chave, vai para o endereço do script. Quem envia escolhe o valor, paga a taxa e recebe troco como em qualquer pagamento.</p>
+<p>A partir daí, o valor não está dentro do script. Ele está em uma saída cuja condição de gasto é a regra, e o endereço dessa saída é o hash dela. Dizer que o valor foi “para o script” é um atalho de linguagem.</p>
+<p>O ledger não avalia a regra no momento de travar. Ele registra a saída e segue. A avaliação acontece quando alguém tenta consumi-la, e é aí que o script precisa aparecer.</p>
+
+<h3 id="aula-7-2-liberar">3. Liberar: um corpo, duas assinaturas</h3>
+<p>A transação de gasto referencia a saída travada pelo identificador da transação e pelo índice da saída. Como qualquer outra, ela tem entradas, saídas, taxa e um intervalo de validade.</p>
+<p>O corpo é montado uma vez. O hash desse corpo é o que cada carteira assina. As assinaturas saem diferentes porque vêm de chaves diferentes, e as duas cobrem o mesmo corpo.</p>
+<p>A transação final leva o corpo, as duas witnesses e o script completo. O nó recalcula o hash do script, compara com a credencial da saída e avalia a regra. Faltando uma peça, a tentativa é recusada.</p>
+<p>No exemplo abaixo as duas carteiras são duas chaves no mesmo programa, e a entrada é sintética: nada é enviado à rede. No workshop o fluxo é o mesmo, com dois navegadores. Uma máquina monta e assina, o CBOR sem a segunda assinatura é compartilhado, o outro participante importa na carteira dele e devolve a própria witness. A troca pode ser por WhatsApp, por arquivo ou por um bloco de notas compartilhado.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="native-multisig-lock-unlock" data-exercise-version="1"><code class="language-python">from pycardano import (
+    ScriptAll, ScriptPubkey, Network, Address, Value,
+    TransactionInput, TransactionId, TransactionOutput, TransactionBody,
+    PaymentSigningKey, VerificationKeyWitness, TransactionWitnessSet,
+)
+
+ana = PaymentSigningKey.generate()
+bruno = PaymentSigningKey.generate()
+
+# 1. a regra exige as duas chaves
+regra = ScriptAll([
+    ScriptPubkey(ana.to_verification_key().hash()),
+    ScriptPubkey(bruno.to_verification_key().hash()),
+])
+endereco_do_script = Address(payment_part=regra.hash(), network=Network.TESTNET)
+print("endereço do script:", endereco_do_script.encode())
+
+# 2. travar: uma saída para esse endereço
+travamento = TransactionBody(
+    inputs=[TransactionInput(TransactionId(bytes.fromhex("11" * 32)), 0)],
+    outputs=[TransactionOutput(endereco_do_script, Value(5_000_000))],
+    fee=200_000,
+)
+
+# 3. liberar: consumir aquela saída e enviar para Ana
+destino = Address(ana.to_verification_key().hash(), network=Network.TESTNET)
+gasto = TransactionBody(
+    inputs=[TransactionInput(TransactionId(travamento.hash()), 0)],
+    outputs=[TransactionOutput(destino, Value(4_700_000))],
+    fee=200_000,
+)
+digest = gasto.hash()
+
+# 4. as duas carteiras assinam o mesmo corpo
+w_ana = VerificationKeyWitness(ana.to_verification_key(), ana.sign(digest))
+w_bruno = VerificationKeyWitness(bruno.to_verification_key(), bruno.sign(digest))
+print("assinaturas diferentes:", w_ana.signature != w_bruno.signature)
+
+envelope = TransactionWitnessSet(native_scripts=[regra], vkey_witnesses=[w_ana, w_bruno])
+print("script no envelope:", envelope.native_scripts[0].hash() == regra.hash())
+print("body hash do gasto:", digest.hex())
+</code></pre>
+<p>Execute e observe o endereço e o body hash. Depois troque <code>Value(4_700_000)</code> por <code>Value(4_600_000)</code> e rode de novo: o corpo muda, o body hash muda, e as duas assinaturas precisam ser refeitas. Restaure o valor.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: a taxa mudou depois da coleta</div>
+<p>Atende ao Objetivo 2. Duas pessoas assinam o mesmo corpo e uma delas envia a transação. Antes do envio, a taxa é recalculada e o corpo é reescrito com o novo valor. As duas witnesses são mantidas.</p>
+<p>O que acontece com as assinaturas? O que deveria ter sido feito?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>As assinaturas cobrem o hash do corpo antigo. Com a taxa nova, o hash muda e nenhuma das duas autoriza o corpo enviado, então a transação é recusada na verificação das witnesses. O correto é calcular a taxa antes de iniciar a coleta, ou redistribuir o corpo novo para que cada responsável assine de novo. Guardar a assinatura antiga e alterar o campo depois é a forma mais comum de perder uma coleta inteira.</p></div></details>
+</div>
+
+<h3 id="aula-7-2-conferir">4. O que cada carteira precisa conferir</h3>
+<p>Quem assina não deve confiar no CBOR que recebeu. O corpo é legível, mas não é autoexplicativo: destino, valor, taxa, validade e a referência da entrada precisam ser conferidos antes da assinatura.</p>
+<p>Uma segunda carteira não tem como saber se aquela entrada é a saída do script combinado sem conferir o identificador da transação e o índice. Assinar sem conferir transforma a regra em carimbo, e o carimbo custa a reserva inteira.</p>
+<p>Três modos de falha explicam quase todos os problemas nesse fluxo. O corpo muda depois da primeira assinatura. A witness de um dos participantes não entra na montagem final. A janela de validade expira antes do envio. No workshop, a mesma estrutura ainda reaparece como política de emissão, na parte de ativos, com a diferença de que ali o hash vira policy ID em vez de credencial de gasto.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: três tentativas de liberar</div>
+<p>Atende ao Objetivo 3. Três tentativas de gastar a mesma saída travada, com a janela de validade ainda aberta:</p>
+<ol><li><strong>A.</strong> as duas assinaturas foram coletadas sobre o mesmo corpo, e a transação enviada contém esse corpo, as duas witnesses e o script;</li>
+<li><strong>B.</strong> as duas assinaturas foram coletadas sobre o mesmo corpo, mas a transação não inclui o script;</li>
+<li><strong>C.</strong> as duas assinaturas foram coletadas sobre o mesmo corpo, e a taxa foi reduzida antes do envio, reescrevendo o corpo.</li></ol>
+<p>Quais são aceitas, quais falham e por quê? O que ainda poderia fazer a tentativa A falhar?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A é aceita, porque o nó recebe o corpo, as duas testemunhas e a regra completa, e recalcula o hash do script até a credencial da saída. B falha porque o endereço só carrega o hash e o nó não tem a estrutura para avaliar; sem o script, não existe verificação possível. C falha porque o corpo reescrito tem outro hash, e as assinaturas cobrem o anterior. A tentativa A ainda falha se a janela de validade tiver fechado, se a saída já tiver sido consumida por outra transação ou se uma das testemunhas não corresponder a uma das chaves exigidas.</p></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>O endereço do script é o hash de uma estrutura, e não existe chave privada desse endereço.</li>
+<li>Travar é enviar uma saída para esse endereço; o ledger registra e só avalia a regra no gasto.</li>
+<li>O corpo do gasto é montado uma vez, e cada carteira assina o hash desse mesmo corpo.</li>
+<li>A transação de liberação leva o corpo, as witnesses e o script completo.</li>
+<li>Alterar qualquer campo depois da coleta invalida as assinaturas já obtidas.</li>
+<li>Quem assina precisa conferir a entrada, o destino, a taxa e a validade antes de assinar.</li>
+</ul><p>Se você não conseguir explicar por que o script precisa viajar na transação de gasto, releia a seção 3, refaça a Atividade 3 e consulte as referências do módulo no fim do guia.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-8-1">Aula 8.1: Definir a unidade, a elegibilidade e a dupla alocação</a></p></div>

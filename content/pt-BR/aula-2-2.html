@@ -1,175 +1,223 @@
 ---
-title: Árvores Merkle e provas de inclusão
-map_title: Merkle
-summary: Construir uma raiz e verificar um item com os hashes irmãos e a ordem correta.
+title: Criar e financiar uma carteira
+map_title: Criar e financiar uma carteira
+summary: 'Recuperação segura, endereço de recebimento, tADA de teste e verificação do recebimento.'
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Transformar bytes em folhas e combinar hashes até uma raiz.</li>
-<li>Montar uma prova mínima para um item entre quatro.</li>
-<li>Reparar um verificador que confunde a ordem esquerda/direita.</li>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar o que a frase de recuperação representa e por que ela precisa de proteção;</li>
+<li>distinguir o endereço de recebimento da chave de staking que a carteira exibe;</li>
+<li>descrever as duas rotas de financiamento de uma carteira de teste e o que as diferencia;</li>
+<li>verificar um recebimento e explicar por que o saldo exibido é uma soma.</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Você precisa calcular hashes de bytes e entender por que a referência esperada deve vir de fora do material apresentado. Retome a Aula 2.1 para essa segunda distinção.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como conferir o evento B sem receber também os arquivos A, C e D?</p></div></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Esta aula depende do caminho da transação da <a href="#aula-2-1">Aula 2.1</a>. Você não precisa de carteira instalada para acompanhar o texto, e as atividades podem ser respondidas sem executar os passos. Os detalhes de chave e derivação ficam na <a href="#aula-5-1">Aula 5.1</a>.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que exatamente você guarda quando guarda uma carteira?</p></div></div>
 
-<h3 id="aula-2-2-s1">1. Quatro arquivos, um compromisso</h3>
-<p>Um serviço fecha um lote com quatro arquivos de eventos, chamados A, B, C e D. O destinatário de B quer verificar que recebeu os bytes incluídos naquele lote. Entregar todos os arquivos funcionaria, mas aumentaria o tráfego e daria acesso a conteúdo que ele não solicitou.</p>
-<p>Uma <strong>árvore Merkle</strong> combina hashes em níveis. Cada arquivo produz uma folha. Dois hashes adjacentes produzem um hash pai, e o processo continua até sobrar a <strong>raiz</strong>, também chamada <span lang="en">root</span>. Uma raiz SHA-256 tem 32 bytes, mesmo quando resume muitos arquivos. Isso não comprime os arquivos de forma recuperável: a raiz não permite reconstruí-los.</p>
-<p>A ordem do lote faz parte do desenho. A ocupa o índice 0; B, o índice 1; C, o índice 2; D, o índice 3. O serviço preserva essa ordem e a receita de cálculo junto dos arquivos.</p>
+<h3 id="aula-2-2-carteira">1. O que uma carteira é, e o que ela não é</h3>
+<p>Uma carteira é um programa com duas funções. Ela guarda o material de chaves que autoriza gastos e consulta o registro para mostrar o que está associado aos endereços que essas chaves controlam. O que ela exibe como saldo é o resultado de uma consulta, não um valor guardado dentro dela.</p>
+<p>É comum imaginar que a carteira é o cofre, e que as moedas estão lá dentro. Se fosse assim, apagar a carteira apagaria as moedas. O que a carteira tem de insubstituível é o material de recuperação: com ele, outra carteira reconstrói as mesmas chaves e chega aos mesmos endereços, e os fundos continuam onde estavam, no registro público.</p>
+<p>Disso decorre uma consequência prática. Reinstalar o aplicativo não é o problema; perder a frase de recuperação é. Uma carteira sem a frase é um aplicativo que abre, mostra a tela e não tem acesso a nada.</p>
 
-<h3 id="aula-2-2-s2">2. A receita vem antes da árvore</h3>
-<p>O exemplo usa quatro folhas. Os arquivos são textos exatos codificados em UTF-8, sem quebra de linha no final. <code>H</code> significa SHA-256; <code>||</code> significa concatenar bytes, não suas representações hexadecimais.</p>
-<ul>
-<li>Folha: <code>H(0x00 || dados)</code>.</li>
-<li>Nó interno: <code>H(0x01 || hash_esquerdo || hash_direito)</code>.</li>
-</ul>
-<p>Os prefixos <code>0x00</code> e <code>0x01</code> distinguem uma folha de um nó interno. A folha depende dos bytes do arquivo. Sua posição é dada pelo caminho na árvore. Cada nó interno combina dois digests binários de 32 bytes, mantendo a ordem esquerda/direita.</p>
-<p>Ordenar os digests por valor ou concatenar seus textos hexadecimais mudaria a receita. Quem constrói e quem verifica a árvore precisam usar as mesmas regras.</p>
-<!-- Workshop visual language f4536110de13ab69c1b42311b823f84afdc2b6f7.
-     Recomposition of scenes/merkle-proof-path.svg and merkle-recompute-root.svg:
-     blue target, orange supplied siblings, mint computed nodes, charcoal public reference.
-     Folded files reuse objects/document.svg. Leaves hash 0x00 followed by file bytes;
-     sibling E/D ordering determines the path in the lesson and code. -->
-<figure class="fig deck-figure m2-workshop merkle-tree" aria-labelledby="caption-merkle-path" data-visual-source="cardano-workshop-visual-language/assets/svg/scenes/merkle-proof-path.svg" data-visual-revision="f4536110de13ab69c1b42311b823f84afdc2b6f7">
-<p class="m2-stage" id="merkle-proof-heading">Partir de B e reconstruir a raiz</p>
-<p class="m2-scroll-hint">Deslize o desenho para acompanhar os dois ramos.</p>
-<div class="m2-scroll" tabindex="0" role="region" aria-labelledby="merkle-proof-heading">
-<svg class="m2-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 530" role="img" aria-labelledby="merkle-proof-title merkle-proof-desc">
-<title id="merkle-proof-title">B e dois hashes irmãos bastam para recalcular a raiz.</title>
-<desc id="merkle-proof-desc">A árvore tem quatro folhas, na ordem A, B, C, D. O verificador recebe o arquivo B, seu índice 1, LA à esquerda e N(C,D) à direita. Calcula LB a partir dos bytes de B, depois N(A,B) como no(LA,LB), depois a raiz como no(N(A,B),N(C,D)). Compara essa raiz calculada com a raiz esperada obtida da publicação conferida. A, C, D, LC e LD aparecem apenas para situar a árvore e não precisam ser recebidos.</desc>
-<g aria-hidden="true">
-<path class="m2-wire" d="M166 178 L267 103 M558 178 L345 103 M74 307 L128 246 M252 307 L209 246 M450 307 L520 246 M632 307 L592 246 M74 410 V373 M252 410 V373 M450 410 V373 M632 410 V373"/>
-<rect class="m2-computed" x="206" y="36" width="200" height="66" rx="2"/>
-<text class="m2-bold m2-computed-text" x="306" y="65" text-anchor="middle">R calculada</text>
-<text class="m2-small m2-computed-text" x="306" y="89" text-anchor="middle">no(N(A,B), N(C,D))</text>
-<text class="m2-small" x="462" y="50" text-anchor="middle">Comparar</text>
-<text class="m2-letter" x="462" y="91" text-anchor="middle">=?</text>
-<rect class="m2-published" x="520" y="36" width="183" height="66" rx="2"/>
-<text class="m2-bold m2-published-text" x="611" y="65" text-anchor="middle">R esperada</text>
-<text class="m2-small m2-published-text" x="611" y="89" text-anchor="middle">da publicação</text>
-<text class="m2-small" x="611" y="126" text-anchor="middle">conferida à parte</text>
-<rect class="m2-computed" x="68" y="178" width="196" height="68" rx="2"/>
-<text class="m2-mono m2-computed-text" x="166" y="207" text-anchor="middle">N(A,B)</text>
-<text class="m2-small m2-computed-text" x="166" y="231" text-anchor="middle">calcular no(LA, LB)</text>
-<rect class="m2-supplied" x="470" y="178" width="176" height="68" rx="2"/>
-<text class="m2-mono m2-supplied-text" x="558" y="207" text-anchor="middle">N(C,D)</text>
-<text class="m2-small" x="558" y="231" text-anchor="middle">hash recebido</text>
-<text class="m2-mono m2-supplied-text" x="84" y="279">E</text>
-<text class="m2-mono m2-supplied-text" x="418" y="155">D</text>
-<rect class="m2-supplied" x="18" y="307" width="112" height="66" rx="2"/>
-<text class="m2-mono m2-supplied-text" x="74" y="336" text-anchor="middle">LA</text>
-<text class="m2-small" x="74" y="360" text-anchor="middle">recebido</text>
-<rect class="m2-target" x="196" y="307" width="112" height="66" rx="2"/>
-<text class="m2-mono m2-target-text" x="252" y="336" text-anchor="middle">LB</text>
-<text class="m2-small" x="252" y="360" text-anchor="middle">folha(B)</text>
-<rect class="m2-context" x="394" y="307" width="112" height="66" rx="2"/>
-<text class="m2-mono" x="450" y="346" text-anchor="middle">LC</text>
-<rect class="m2-context" x="576" y="307" width="112" height="66" rx="2"/>
-<text class="m2-mono" x="632" y="346" text-anchor="middle">LD</text>
-<path class="obj-document" data-visual-asset="objects/document.svg" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(41 410) scale(.37) translate(-72 -32)"/>
-<text class="m2-letter" x="70" y="461" text-anchor="middle">A</text>
-<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(219 410) scale(.37) translate(-72 -32)" style="stroke:var(--deck-blue)"/>
-<text class="m2-letter m2-target-text" x="248" y="461" text-anchor="middle">B</text>
-<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(417 410) scale(.37) translate(-72 -32)"/>
-<text class="m2-letter" x="446" y="461" text-anchor="middle">C</text>
-<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(599 410) scale(.37) translate(-72 -32)"/>
-<text class="m2-letter" x="628" y="461" text-anchor="middle">D</text>
-<text class="m2-small" x="74" y="514" text-anchor="middle">índice 0</text>
-<text class="m2-small m2-target-text" x="252" y="514" text-anchor="middle">índice 1</text>
-<text class="m2-small" x="450" y="514" text-anchor="middle">índice 2</text>
-<text class="m2-small" x="632" y="514" text-anchor="middle">índice 3</text>
-</g></svg></div>
-<figcaption id="caption-merkle-path">Leia de baixo para cima. O verificador calcula LB a partir de B. Os dois irmãos recebidos estão em laranja: LA entra à esquerda de LB; N(C,D), à direita do pai calculado. Os nós verdes são recalculados. A raiz escura vem da publicação conferida, não do remetente de B. A, C, D, LC e LD aparecem só como contexto.</figcaption>
-</figure>
+<h3 id="aula-2-2-criar">2. Criar uma carteira descartável</h3>
+<p>Para os exercícios, crie uma carteira nova e descartável, sem nenhum valor real. A criação acontece dentro de uma extensão no navegador, e os passos são parecidos entre carteiras: instalar, criar uma carteira, confirmar o backup e escolher a rede.</p>
+<figure class="fig deck-figure" id="aula-2-2-passos">
+<style>
+#aula-2-2-passos .ps-scene { display:block; width:100%; min-width:680px; height:auto; font-family:var(--font-sans); }
+#aula-2-2-passos .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-2-2-passos .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-2-2-passos .b { font-size:10.5px; fill:var(--ink-dim); }
+#aula-2-2-passos .num { font-family:var(--font-mono); font-size:12px; font-weight:700; fill:var(--paper); text-anchor:middle; }
+#aula-2-2-passos .panel { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-2-2-passos .circle { fill:var(--ink); }
+#aula-2-2-passos .png { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-2-2-passos .badge { font-family:var(--font-mono); font-size:8.5px; font-weight:700; letter-spacing:.08em; fill:var(--deck-blue); text-anchor:middle; }
+#aula-2-2-passos .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três passos para criar a carteira descartável em Preprod">
+<svg class="ps-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 250" role="img" aria-labelledby="ps-title ps-desc">
+<title id="ps-title">Criar a carteira, confirmar o backup e escolher a rede</title>
+<desc id="ps-desc">Três passos. Primeiro, criar uma carteira nova na extensão. Segundo, concluir o backup da frase de recuperação sem expor as palavras. Terceiro, selecionar a rede de pré-produção e copiar um endereço addr_test1 na função de recebimento.</desc>
+<rect class="panel" x="5" y="5" width="320" height="196" rx="3"/>
+<circle class="circle" cx="36" cy="38" r="13"/><text class="num" x="36" y="42">1</text>
+<text class="k" x="60" y="34">CRIAR</text>
+<text class="t" x="60" y="56">Uma carteira nova</text>
+<text class="b" x="25" y="92">Instale a extensão no navegador e crie</text>
+<text class="b" x="25" y="112">uma carteira separada, sem valor real.</text>
+<text class="b" x="25" y="146">O PIN e a senha do aplicativo pertencem</text>
+<text class="b" x="25" y="166">à interface, e não ao protocolo.</text>
 
-<h3 id="aula-2-2-s3">3. Calcule a raiz e abra um caminho</h3>
-<p>Execute o código. As funções retornam digests binários; <code>.hex()</code> aparece somente na exibição. A prova de B contém dois pares: lado do irmão e hash desse irmão. O caminho é percorrido de baixo para cima.</p>
-<pre data-python-runner="true" data-exercise-id="merkle-four-leaf-demo" data-exercise-version="2"><code class="language-python">import hashlib
+<path d="M337 103 H352" stroke="var(--ink-dim)" stroke-width="2" stroke-linecap="round"/><path d="M352 97 L362 103 L352 109 Z" fill="var(--ink-dim)"/>
+<rect class="panel" x="368" y="5" width="320" height="196" rx="3"/>
+<circle class="circle" cx="399" cy="38" r="13"/><text class="num" x="399" y="42">2</text>
+<text class="k" x="423" y="34">BACKUP</text>
+<text class="t" x="423" y="56">Conferir as palavras</text>
+<text class="b" x="388" y="92">A carteira mostra a frase uma vez e</text>
+<text class="b" x="388" y="112">pede a confirmação em seguida.</text>
+<text class="b" x="388" y="146">Anote sem expor: nada de chat, print</text>
+<text class="b" x="388" y="166">ou arquivo compartilhado.</text>
 
-def folha(dados):
-    return hashlib.sha256(b"\x00" + dados).digest()
-
-def no(esquerdo, direito):
-    return hashlib.sha256(b"\x01" + esquerdo + direito).digest()
-
-arquivos = [texto.encode("utf-8") for texto in [
-    "T-0141|criado", "T-0142|revisão",
-    "T-0143|criado", "T-0144|correção",
-]]
-A, B, C, D = [folha(dados) for dados in arquivos]
-raiz_publicada = no(no(A, B), no(C, D))
-prova_B = [("E", A), ("D", no(C, D))]
-
-recalculada = folha(arquivos[1])
-for lado, irmao in prova_B:
-    recalculada = (no(irmao, recalculada) if lado == "E"
-                  else no(recalculada, irmao))
-print("raiz:", raiz_publicada.hex())
-print("inclusão:", recalculada == raiz_publicada)
-
-B_alterado = folha(arquivos[1] + b"!")
-print("arquivo alterado:", no(no(A, B_alterado), no(C, D))
-      == raiz_publicada)
-print("bytes de hashes na prova:", sum(len(h) for _, h in prova_B))
-</code></pre>
-<p>A saída mostra inclusão <code>True</code>, arquivo alterado <code>False</code> e 64 bytes de hashes na prova. O pacote ainda precisa levar o arquivo B, os lados e a localização da raiz. Se a consulta especifica um índice, o caminho também precisa corresponder a essa posição. “64 bytes” não é o tamanho de uma transação nem de todo o pacote.</p>
-<p>Experimente trocar o primeiro lado da prova, de <code>("E", A)</code> para <code>("D", A)</code>, mantendo a raiz publicada. A comparação falha. Se também trocar a raiz esperada, deixará de testar o compromisso anterior. Na aplicação, obtenha a raiz da publicação já conferida, não de um campo substituível no pacote do remetente.</p>
-
-<p>Veja também o <a href="https://github.com/linconvidal/merkle-tree-cardano-demo" target="_blank" rel="noopener">demo de Merkle em Cardano</a>.</p>
-
-<h3 id="aula-2-2-s4">4. Repare a orientação</h3>
-<div class="activity" data-progress-id="merkle-sibling-order-activity"><div class="box-label">Atividade: o irmão pode estar à esquerda</div>
-<p>Este verificador usa o irmão à direita em todos os passos. Ele funciona para A, mas rejeita B. Repare o cálculo dentro do laço para respeitar <code>E</code> e <code>D</code>. Preserve as checagens do índice, do número de irmãos e do lado esperado. Execute para observar a falha e use <strong>Validar solução</strong> para testar outros arquivos, posições e adulterações.</p>
-<p>A checagem do caminho já está pronta: em uma posição par, o irmão fica à direita; em uma posição ímpar, à esquerda. A divisão inteira por dois encontra a posição do pai no nível seguinte.</p>
-<pre data-python-runner="true" data-exercise-id="merkle-sibling-order" data-exercise-version="2" data-validator="merkle-sibling-order-tests"><code class="language-python">import hashlib
-
-def folha(dados):
-    return hashlib.sha256(b"\x00" + dados).digest()
-
-def no(esquerdo, direito):
-    return hashlib.sha256(b"\x01" + esquerdo + direito).digest()
-
-def verificar_inclusao(indice, dados, prova, raiz):
-    if not 0 &lt;= indice &lt; 4 or len(prova) != 2:
-        return False
-    atual = folha(dados)
-    posicao = indice
-    for lado, irmao in prova:
-        lado_esperado = "E" if posicao % 2 else "D"
-        if lado != lado_esperado:
-            return False
-        atual = no(atual, irmao)
-        posicao //= 2
-    return atual == raiz
-
-arquivos = [b"A", b"B", b"C", b"D"]
-A, B, C, D = [folha(d) for d in arquivos]
-raiz = no(no(A, B), no(C, D))
-prova = [("E", A), ("D", no(C, D))]
-print("B incluído:", verificar_inclusao(1, b"B", prova, raiz))
-</code></pre>
-<details class="answer" id="answer-merkle-sibling-order"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Para <code>E</code>, use <code>no(irmao, atual)</code>; para <code>D</code>, use <code>no(atual, irmao)</code>. B precisa primeiro de LA à esquerda e depois de N(C,D) à direita. D exige irmãos à esquerda nos dois níveis. Por isso, testar somente A esconderia o defeito.</p><p>O verificador mantém a raiz fixa. Se uma comparação falhar, obtenha o arquivo original e confira a receita, o índice e a prova antes de atribuir a divergência a uma adulteração.</p></div></details>
+<path d="M700 103 H715" stroke="var(--ink-dim)" stroke-width="2" stroke-linecap="round"/><path d="M715 97 L725 103 L715 109 Z" fill="var(--ink-dim)"/>
+<rect class="panel" x="731" y="5" width="284" height="196" rx="3"/>
+<circle class="circle" cx="762" cy="38" r="13"/><text class="num" x="762" y="42">3</text>
+<text class="k" x="786" y="34">REDE</text>
+<text class="t" x="786" y="56">Selecionar Preprod</text>
+<text class="b" x="751" y="92">Troque a rede no menu da carteira e</text>
+<text class="b" x="751" y="112">copie um endereço em Receive.</text>
+<text class="badge" x="873" y="146">addr_test1…</text>
+<text class="b" x="751" y="176">A chave de staking não recebe pagamentos.</text>
+<text class="foot" x="510" y="234">Carteira descartável do workshop: nunca reutilize a frase de recuperação com ADA real.</text>
+</svg>
 </div>
-<script type="application/json" id="merkle-sibling-order-tests">
-{"version":1,"tests":[
-{"name":"Quatro posições e bytes UTF-8","code":"import hashlib as ref_hash\ndef ref_f(d):\n    return ref_hash.sha256(b'\\x00' + d).digest()\ndef ref_n(a, b):\n    return ref_hash.sha256(b'\\x01' + a + b).digest()\nds = [b'primeiro', 'revisão'.encode('utf-8'), b'terceiro', b'quarto']\nfs = [ref_f(d) for d in ds]\nr = ref_n(ref_n(fs[0], fs[1]), ref_n(fs[2], fs[3]))\nps = [[('D', fs[1]), ('D', ref_n(fs[2], fs[3]))], [('E', fs[0]), ('D', ref_n(fs[2], fs[3]))], [('D', fs[3]), ('E', ref_n(fs[0], fs[1]))], [('E', fs[2]), ('E', ref_n(fs[0], fs[1]))]]\nfor i in range(4):\n    assert verificar_inclusao(i, ds[i], ps[i], r) is True, f'Falhou no índice {i}: E põe o irmão antes do hash atual; D o põe depois.'"},
-{"name":"Arquivo ou posição alterados","code":"assert verificar_inclusao(1, ds[1] + b'!', ps[1], r) is False, 'Recalcule a folha dos bytes recebidos.'\nassert verificar_inclusao(0, ds[1], ps[1], r) is False, 'O caminho precisa corresponder ao índice informado.'"},
-{"name":"Irmão e raiz alterados","code":"assert verificar_inclusao(1, ds[1], [('E', bytes(32)), ps[1][1]], r) is False, 'Um irmão diferente deve invalidar a prova contra esta raiz.'\nassert verificar_inclusao(1, ds[1], ps[1], bytes(32)) is False, 'Compare com a raiz recebida, sem substituí-la pela raiz calculada.'"},
-{"name":"Ordem e lado inválidos","code":"assert verificar_inclusao(1, ds[1], list(reversed(ps[1])), r) is False, 'Percorra a prova de baixo para cima.'\nassert verificar_inclusao(1, ds[1], [('D', fs[0]), ps[1][1]], r) is False, 'Trocar o lado muda o compromisso.'\nassert verificar_inclusao(1, ds[1], [('X', fs[0]), ps[1][1]], r) is False, 'Um lado desconhecido não é D por padrão.'"},
-{"name":"Prova incompleta e índice fora do lote","code":"assert verificar_inclusao(1, ds[1], ps[1][:1], r) is False, 'Esta árvore de quatro folhas exige dois irmãos.'\nassert verificar_inclusao(4, ds[1], ps[1], r) is False, 'Os índices válidos vão de 0 a 3.'\nassert verificar_inclusao(-1, ds[1], ps[1], r) is False, 'Rejeite índice negativo antes de percorrer o caminho.'"},
-{"name":"Caminho e índice com arquivos iguais","code":"iguais = [ref_f(b'same')] * 4\npar = ref_n(iguais[0], iguais[1])\nraiz_iguais = ref_n(par, par)\nlados = [('D', 'D'), ('E', 'D'), ('D', 'E'), ('E', 'E')]\nfor i in range(4):\n    caminho = [(lados[i][0], iguais[0]), (lados[i][1], par)]\n    for j in range(4):\n        assert verificar_inclusao(j, b'same', caminho, raiz_iguais) == (i == j), 'Mesmo com bytes iguais, confira o índice contra os lados em todos os níveis.'"}
-]}
-</script>
+<figcaption>O backup é o passo que não pode ser adiado. A rede escolhida define os endereços que a carteira passa a mostrar e o histórico que ela consulta.</figcaption>
+</figure>
+<p>Comece pela rede. A carteira pode ter sido criada em outra rede e mostrar endereços que não servem para o exercício, e a troca é feita no menu do aplicativo. Uma carteira configurada na rede errada não está quebrada: ela apenas consulta outro histórico.</p>
+<p>O PIN e a senha que o aplicativo pede são proteções locais. Eles impedem que alguém abra a carteira naquele computador e não têm relação com a rede. A parte que pertence ao protocolo é a frase de recuperação, e é sobre ela que a próxima seção trata.</p>
 
+<h3 id="aula-2-2-frase">3. A frase de recuperação é a credencial</h3>
+<p>A frase do workshop tem 24 palavras e funciona como acesso completo. Ela não é uma senha que autoriza uma operação específica: é o material de que as chaves são derivadas, e qualquer carteira compatível reconstrói as mesmas chaves com ela. Quem tem as palavras tem a carteira, e não existe atendimento que reverta o acesso concedido a outra pessoa.</p>
+<p>É comum tratar a frase como um detalhe da configuração, do mesmo tipo que a pergunta secreta de um site. A diferença é que a pergunta secreta serve para recuperar a conta em um serviço que pode intervir. A frase não pede autorização a ninguém, e por isso a única proteção é não expô-la.</p>
+<p>Neste guia, a orientação de guardar as palavras em um arquivo de texto é uma exceção de workshop, declarada como tal. Ela existe porque as próximas aulas leem a frase em código para derivar chaves e endereços. Fora desse contexto, a frase não circula em arquivo, em papel compartilhado, em captura de tela ou em conversa. E, como a frase usada em uma rede de teste passa a ser conhecida, ela não deve ser reaproveitada em uma carteira com valor real: criar outra é gratuito.</p>
 
-<h3 id="aula-2-2-s5">5. O que cresce e o que permanece fora da prova</h3>
-<p>Em uma árvore binária completa com 1.024 folhas, cada caminho tem dez níveis. Bastam dez irmãos, ou 320 bytes de hashes SHA-256, em vez dos outros 1.023 arquivos. O número de irmãos cresce como o logaritmo do número de folhas, enquanto construir a árvore ainda exige processar o lote.</p>
-<p>Esta aula fixa quatro folhas para não esconder uma decisão de formato. Para lotes de tamanho arbitrário, a construção precisa definir a forma da árvore, o tratamento de níveis ímpares e o compromisso com a quantidade. Duplicar a última folha e separar subárvores de tamanhos diferentes são convenções distintas. Uma prova de inclusão também não é uma prova de que um log novo preservou todo o antigo. Logs crescentes podem usar provas de consistência específicas; isso exige outra receita.</p>
-<p>A inclusão confirma que aqueles bytes, naquela posição, recompõem a raiz esperada. Ela não revela arquivos ausentes da captura nem comprova que o resultado de B é verdadeiro. Também não oferece sigilo automático: hashes irmãos de dados previsíveis podem permitir tentativas. Trataremos dessa exposição na Aula 2.4.</p>
+<div class="activity"><div class="box-label">Atividade 1: a frase no lugar errado</div>
+<p>Atende ao Objetivo 1. Durante o exercício, um participante cola as 24 palavras no chat da turma e pede ajuda para restaurar a carteira em outro computador. O endereço tem tADA que será usado nas próximas atividades.</p>
+<form class="activity-quiz" id="quiz-aula-2-2-frase" data-answer="answer-aula-2-2-frase">
+<fieldset class="quiz-question"><legend>Qual é a consequência mais provável?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-2-frase" type="radio" value="a"/><span class="quiz-option-text">Nenhuma, porque a carteira está em uma rede de teste e o tADA não tem valor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-frase" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Qualquer pessoa que leu o chat pode restaurar a mesma carteira e gastar os fundos, porque a frase é a credencial inteira.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-frase" type="radio" value="c"/><span class="quiz-option-text">A carteira fica bloqueada até a rede reconhecer a frase como comprometida.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-frase" type="radio" value="d"/><span class="quiz-option-text">Só o facilitador consegue usar a frase, porque o endereço foi distribuído por ele.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-2-2-frase"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A frase reconstrói as chaves em qualquer carteira compatível, e não há distinção entre o dono e quem copiou o texto. A opção A confunde o valor de mercado com o controle: o que está em jogo é a credencial, que continua valendo e não deve ser reaproveitada depois. A opção C supõe um mecanismo de revogação que não existe no protocolo. A opção D inventa uma posse do facilitador sobre um endereço que qualquer pessoa com a frase controla.</p>
+</div></details>
+</div>
+
+<h3 id="aula-2-2-endereco">4. Dois identificadores que se confundem</h3>
+<p>A tela inicial da carteira costuma mostrar uma <strong>chave de staking</strong>, que identifica a conta para delegação e para recompensas. Ela não é o endereço que recebe pagamentos. Em uma rede de teste, ela começa com <code>stake_test</code>; um valor que comece apenas com <code>stake</code> pertence a outra rede.</p>
+<p>Para receber, procure a função de recebimento, que às vezes aparece como Receive, e copie o endereço exibido ali. Em Preprod, ele começa com <code>addr_test1</code>. É esse valor que vai no campo de destino de uma transferência e é ele que você compartilha com quem vai financiar a carteira.</p>
+<p>Trocar os dois é um erro silencioso. A chave de staking não é um endereço de pagamento, e enviar tADA para ela não credita a carteira. Vale conferir o valor copiado antes de compartilhar, porque a diferença entre os dois aparece no prefixo e no comprimento, e não no nome do campo da tela.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: qual valor enviar</div>
+<p>Atende ao Objetivo 2. Um participante copia o valor que aparece na tela inicial da carteira, que começa com <code>stake_test</code>, e envia ao facilitador pedindo tADA para aquele endereço.</p>
+<form class="activity-quiz" id="quiz-aula-2-2-endereco" data-answer="answer-aula-2-2-endereco">
+<fieldset class="quiz-question"><legend>Qual valor deveria ter sido enviado, e por quê?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-2-endereco" type="radio" value="a"/><span class="quiz-option-text">A chave de staking, porque é o valor que a carteira mostra na tela inicial e identifica a conta.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-endereco" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">O endereço exibido na função de recebimento, que começa com <code>addr_test1</code>, porque é ele que designa um destino de pagamento.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-endereco" type="radio" value="c"/><span class="quiz-option-text">Qualquer um dos dois, porque ambos pertencem à mesma carteira e produzem o mesmo saldo.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-2-2-endereco"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A chave de staking identifica a conta para delegação e não é o destino usado em pagamentos; o endereço da função de recebimento é que designa uma saída para a carteira. A opção A escolhe o valor pela posição na tela, e não pela função que ele exerce. A opção C supõe que os dois valores são intercambiáveis por pertencerem à mesma carteira, o que confunde a conta com o endereço de recebimento.</p>
+</div></details>
+</div>
+
+<h3 id="aula-2-2-financiar">5. Duas rotas para financiar a mesma carteira</h3>
+<p>Uma carteira recém-criada em Preprod tem saldo zero, e o primeiro financiamento pode chegar por dois caminhos. O primeiro é o <strong>faucet</strong>, um serviço que envia tADA para um endereço de teste. O segundo é a distribuição feita por quem já tem saldo, tipicamente o facilitador do workshop, que envia de uma carteira própria para a lista de endereços da turma.</p>
+<figure class="fig deck-figure" id="aula-2-2-rotas">
+<style>
+#aula-2-2-rotas .rt-scene { display:block; width:100%; min-width:680px; height:auto; font-family:var(--font-sans); }
+#aula-2-2-rotas .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-2-2-rotas .t { font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-2-2-rotas .b { font-size:10.5px; fill:var(--ink-dim); }
+#aula-2-2-rotas .mono { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-2-2-rotas .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-2-2-rotas .box-blue { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-2-2-rotas .box-org { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-2-2-rotas .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-2-2-rotas .flow-blue { fill:none; stroke:var(--deck-blue); stroke-width:2; stroke-linecap:round; }
+#aula-2-2-rotas .flow-org { fill:none; stroke:var(--deck-orange); stroke-width:2; stroke-linecap:round; }
+#aula-2-2-rotas .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+#aula-2-2-rotas .role { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Duas rotas de financiamento: faucet e distribuição pelo facilitador">
+<svg class="rt-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 280" role="img" aria-labelledby="rotas-title rotas-desc">
+<title id="rotas-title">Duas rotas para financiar a mesma carteira</title>
+<desc id="rotas-desc">A carteira participante começa com saldo zero. Na rota de cima, o endereço vai ao faucet, que credita tADA e impõe limite por IP na rede compartilhada. Na rota de baixo, o facilitador envia tADA para cada endereço da lista. As duas rotas terminam na mesma carteira com saldo maior que zero e produzem o mesmo tipo de objeto no registro.</desc>
+<defs>
+<marker id="rt2-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="rt2-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+<rect class="box" x="10" y="72" width="140" height="126" rx="4"/>
+<circle cx="80" cy="108" r="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+<text class="role" x="80" y="152">CARTEIRA</text>
+<text class="b" x="80" y="172" text-anchor="middle">saldo 0 tADA</text>
+
+<path class="flow" d="M154 118 H178" marker-end="url(#rt2-gray)"/>
+<path d="M182 88 V212" fill="none" stroke="var(--ink-dim)" stroke-width="2" stroke-dasharray="6 6"/>
+<path class="flow" d="M182 88 H226" marker-end="url(#rt2-gray)"/>
+<path class="flow" d="M182 212 H226" marker-end="url(#rt2-gray)"/>
+
+<rect class="box-org" x="232" y="56" width="210" height="64" rx="4"/>
+<text class="t" x="248" y="84">Rota 1 · faucet</text>
+<text class="b" x="248" y="104">serviço público de tADA</text>
+<path class="flow-blue" d="M446 88 H494" marker-end="url(#rt2-blue)"/>
+<rect class="box" x="500" y="56" width="190" height="64" rx="4"/>
+<text class="t" x="516" y="84">Limite por IP</text>
+<text class="b" x="516" y="104">na rede compartilhada</text>
+<path class="flow-blue" d="M694 88 H712" marker-end="url(#rt2-blue)"/>
+
+<rect class="box" x="232" y="180" width="210" height="64" rx="4"/>
+<text class="t" x="248" y="208">Rota 2 · facilitador</text>
+<text class="b" x="248" y="228">envia para a lista</text>
+<path class="flow-blue" d="M446 212 H712" marker-end="url(#rt2-blue)"/>
+
+<rect class="box-blue" x="718" y="62" width="150" height="146" rx="4"/>
+<circle cx="793" cy="100" r="12" fill="var(--paper)" stroke="var(--deck-blue)" stroke-width="2"/>
+<text class="role" x="793" y="146">CARTEIRA</text>
+<text class="b" x="793" y="166" text-anchor="middle">saldo &gt; 0 tADA</text>
+<text class="b" x="793" y="188" text-anchor="middle">mesmo tipo de objeto</text>
+
+<text class="foot" x="450" y="262">A rota mudou. O objeto criado no registro é o mesmo.</text>
+</svg>
+</div>
+<figcaption>O faucet é individual e esbarra no limite de IP da rede compartilhada. A distribuição pela carteira de quem já tem saldo é o caminho padrão em sala, e chega ao mesmo resultado.</figcaption>
+</figure>
+<p>O faucet tem limites. Em uma rede em que todos os participantes compartilham o mesmo endereço de saída para a internet, o serviço reconhece que aquele IP já pediu e recusa o segundo pedido. Isso é uma política do serviço, não uma falha da rede, e insistir não altera o resultado.</p>
+<p>A distribuição pela carteira não passa por essa política. Quem já tem tADA envia uma transação para cada endereço da lista, e cada envio é uma operação como outra qualquer, com taxa e validade. Em sala, a distribuição costuma ser feita em duas ou três transações, porque uma transação pode ter vários destinos.</p>
+<p>As duas rotas produzem o mesmo tipo de resultado no registro: saídas associadas ao endereço da carteira participante. O caminho muda, o objeto não.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: o faucet recusou</div>
+<p>Atende ao Objetivo 3. O faucet da Preprod responde que o IP já recebeu tADA nas últimas horas. O endereço da carteira continua com saldo zero e a atividade depende de financiamento.</p>
+<form class="activity-quiz" id="quiz-aula-2-2-faucet" data-answer="answer-aula-2-2-faucet">
+<fieldset class="quiz-question"><legend>Qual é o próximo passo correto?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-2-faucet" type="radio" value="a"/><span class="quiz-option-text">Insistir no pedido até o limite por IP ser liberado.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-faucet" type="radio" value="b"/><span class="quiz-option-text">Criar várias carteiras novas e pedir para cada uma delas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-faucet" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">Pedir a distribuição a quem já tem tADA: o limite é do serviço, e a transferência entre carteiras não passa por ele.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-2-faucet" type="radio" value="d"/><span class="quiz-option-text">Concluir que a rede de teste está indisponível e trocar para a Mainnet.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-2-2-faucet"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa C é a correta. O limite pertence ao faucet, e uma transferência comum entre carteiras chega ao mesmo resultado no registro. A opção A repete um pedido que o serviço já recusou por política. A opção B contorna o limite sem resolver a causa e ainda multiplica credenciais expostas. A opção D troca de rede por causa de uma restrição de serviço: a Preprod continua operando, e a Mainnet usaria valor real nos exercícios.</p>
+</div></details>
+</div>
+
+<h3 id="aula-2-2-conferir">6. Conferir o recebimento</h3>
+<p>Depois do envio, a carteira mostra um saldo. Esse número é a soma dos valores associados aos endereços consultados, e não um campo que alguém gravou na conta. Uma carteira recém-financiada pode mostrar um valor que corresponde a uma única saída recebida; depois de gastar parte dele, o saldo passa a ser a soma de outras saídas, incluindo o troco.</p>
+<p>Para conferir, olhe três coisas. A rede selecionada na carteira precisa ser a mesma do envio. O endereço consultado precisa ser o endereço que você compartilhou, e não a chave de staking. O identificador da transação, quando você o tem, deve aparecer em um explorer daquela rede, com o valor e o endereço esperados.</p>
+<div class="table-scroll"><table><thead><tr><th>O que conferir</th><th>Onde verificar</th><th>O que isso não prova</th></tr></thead><tbody>
+<tr><td>A rede é a mesma do envio</td><td>Seletor de rede da carteira e do explorer.</td><td>Nada sobre o valor: só evita consultar o histórico errado.</td></tr>
+<tr><td>O endereço consultado é o de recebimento</td><td>Função Receive, prefixo <code>addr_test1</code>.</td><td>Que a chave de staking esteja configurada na mesma carteira.</td></tr>
+<tr><td>A transação está em um bloco</td><td>Explorer da rede usada, pelo identificador.</td><td>Que a inclusão seja definitiva para a sua política de confirmação.</td></tr>
+</tbody></table></div>
+<p>O saldo exibido também não informa quantas saídas existem por trás dele, nem quais serão consumidas na próxima transação. Essa é a pergunta da <a href="#aula-3-1">Aula 3.1</a>: o que a carteira consultou para calcular o número que mostra.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: descreva a conferência</div>
+<p>Atende ao Objetivo 4. Um colega diz que o tADA chegou porque a carteira mostra um saldo, mas não sabe dizer de onde veio o valor nem se o recebimento está registrado.</p>
+<p>Descreva, em três passos, o que você conferiria para confirmar o recebimento, e diga o que o saldo exibido, sozinho, não permite concluir.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Uma resposta possível: confirmar que a carteira está na mesma rede do envio, conferir que o endereço consultado é o de recebimento e não a chave de staking, e localizar a transação pelo identificador em um explorer daquela rede, com o valor e o endereço esperados. O saldo, sozinho, não mostra qual transação o produziu, não indica quantas saídas existem por trás dele e não garante que a inclusão seja definitiva para a política de confirmação adotada. Ele é a soma calculada a partir das saídas associadas ao endereço consultado.</p></div></details>
+</div>
 
 <div class="closing"><h3>O que aprendemos</h3><ul>
-<li>Folhas e nós internos têm receitas diferentes, com bytes e ordem explícitos.</li>
-<li>A prova de B contém LA e N(C,D), com seus lados, sem exigir os outros arquivos.</li>
-<li>Alterar arquivo, posição, irmão ou orientação invalida a comparação contra a mesma raiz.</li>
-<li>A raiz compromete o lote; disponibilidade, completude da captura e sigilo exigem controles adicionais.</li>
-</ul></div>
-<div class="bridge"><h3>Próxima aula</h3><p>Na Aula 2.3 calcularemos quantas publicações restam ao agrupar eventos, qual espera esse agrupamento introduz e quando a interação entre participantes pode justificar um Hydra Head.</p></div>
+<li>A carteira guarda material de chaves e consulta o registro; o saldo exibido é calculado, não armazenado.</li>
+<li>O que não pode ser perdido é a frase de recuperação; o PIN e a senha pertencem ao aplicativo.</li>
+<li>A frase reconstrói as chaves em qualquer carteira compatível, e quem a lê controla os fundos.</li>
+<li>A orientação de guardar as palavras em arquivo é uma exceção de workshop, e a frase exposta não deve ser reaproveitada com valor real.</li>
+<li>A chave de staking identifica a conta para delegação; o endereço de recebimento é outro valor, com outro prefixo.</li>
+<li>Faucet e distribuição por outra carteira chegam ao mesmo tipo de resultado no registro, e o limite por IP é do serviço.</li>
+<li>Conferir um recebimento exige rede, endereço e transação, não apenas o número na tela.</li>
+</ul><p>Se você não conseguir explicar por que a frase de recuperação vale mais que a senha da carteira, releia a seção 3, refaça a Atividade 1 e consulte as referências do módulo no fim do guia.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-3-1">Aula 3.1: De onde vem o saldo</a>. Vamos abrir o número que a carteira mostrou e seguir as saídas que ele soma.</p></div>

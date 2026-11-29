@@ -1,0 +1,235 @@
+---
+title: Emitir unidades
+map_title: Emitir unidades
+summary: 'Campo mint, conservação de quantidades e as duas autorizações que uma emissão exige.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar como mint, transferência e burn alteram a quantidade de um ativo, usando inputs + mint = outputs;</li>
+<li>separar a autorização da política, a autorização de gasto dos inputs e o controle da saída de destino;</li>
+<li>revisar um pacote de emissão antes de pedir assinatura e conferir o resultado depois da inclusão.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a unidade e a escala da <a href="#aula-8-1">Aula 8.1</a>, a identidade do ativo na <a href="#aula-9-1">Aula 9.1</a> e as regras de assinatura do <a href="#modulo-7">módulo 7</a>. Criar um objeto em Python descreve um valor. A emissão acontece quando o ledger aceita uma transação.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Quem precisa autorizar uma transação que cria unidades, e onde essas unidades passam a existir?</p></div></div>
+
+<h3 id="aula-9-2-conservacao">1. Quantidades inteiras e a equação de conservação</h3>
+<p>O ledger contabiliza cada ativo nativo em quantidades inteiras. Se uma interface exibe casas decimais, essa escala pertence ao esquema e à apresentação da aplicação; o valor on-chain continua inteiro. Para um <code>asset_id</code> específico, a leitura compacta da conservação é:</p>
+<pre><code class="language-text">quantidade nos inputs + quantidade em mint = quantidade nos outputs
+</code></pre>
+<p>O campo <code>mint</code> usa quantidades com sinal, e é o único campo da transação que altera a oferta. Um valor positivo cria unidades; um valor negativo remove unidades que também entram pelos inputs; zero significa que a transação não muda a quantidade total daquele ativo.</p>
+<div class="table-scroll"><table><thead><tr><th>Operação</th><th>Inputs do ativo</th><th>Mint</th><th>Outputs do ativo</th><th>Leitura</th></tr></thead><tbody>
+<tr><td>Mint</td><td>0</td><td>+100</td><td>100</td><td>A quantidade total aumenta em 100.</td></tr>
+<tr><td>Transferência</td><td>70</td><td>0</td><td>20 + 50</td><td>As mesmas 70 unidades são realocadas entre outputs.</td></tr>
+<tr><td>Burn</td><td>100</td><td>-25</td><td>75</td><td>Vinte e cinco unidades deixam a contabilidade.</td></tr>
+</tbody></table></div>
+<p>Transferir não é cunhar de novo. Com <code>mint = 0</code> para o ativo, a política não é executada por causa da transferência; as condições de gasto dos inputs continuam sendo verificadas. Mint e burn usam o campo <code>mint</code> e precisam satisfazer a política cujo hash forma o <code>policy_id</code>.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: feche a conservação de um ativo</div>
+<p>Atende ao Objetivo 1. Cada linha descreve todos os inputs, o campo <code>mint</code> e todos os outputs do mesmo <code>asset_id</code>.</p>
+<ul>
+<li>A: inputs <code>0</code>; mint <code>+60</code>; outputs <code>60</code>.</li>
+<li>B: inputs <code>60</code>; mint <code>0</code>; outputs <code>15 + 45</code>.</li>
+<li>C: inputs <code>60</code>; mint <code>-10</code>; outputs <code>50</code>.</li>
+<li>D: inputs <code>60</code>; mint <code>0</code>; outputs <code>55</code>.</li>
+</ul>
+<p>Classifique cada linha como mint, transferência, burn ou inválida e justifique com <code>inputs + mint = outputs</code>.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A é mint: <code>0 + 60 = 60</code>. B é transferência: <code>60 + 0 = 15 + 45</code>, sem mudança na quantidade total. C é burn: <code>60 - 10 = 50</code>. D é inválida neste exemplo, que informa todas as entradas e saídas, pois <code>60 + 0</code> não é igual a <code>55</code>. Em A e C, a política precisa ser executada e satisfeita; em B, ela não é reexecutada apenas pela transferência.</p></div></details>
+</div>
+
+<h3 id="aula-9-2-dois-pontos">2. Dois pontos: a política controla a oferta, a credencial controla o saldo</h3>
+<p>Esta é a parte do módulo que mais confunde, e vale saber disso antes de começar. A mesma estrutura de script, um native script, serve para autorizar a mudança de oferta e para proteger uma saída. O que muda é onde o ledger aplica a regra.</p>
+<p>No campo <code>mint</code>, o ledger calcula o hash da política, compara com o policy ID do ativo e executa aquela política. No gasto de uma saída, o ledger verifica a credencial daquele endereço, que pode ser uma chave ou um script. São duas verificações independentes: uma transação pode satisfazer a política e falhar no gasto, ou gastar saídas normalmente e ter o mint rejeitado.</p>
+<p>Decorrem daí duas conclusões práticas. Uma política que exige duas assinaturas para emitir não impede que alguém gaste as unidades, se a saída de destino estiver sob outra credencial. E ter as unidades não dá poder de emitir mais.</p>
+<figure class="fig deck-figure" id="aula-9-2-dois-pontos-fig">
+<style>
+#aula-9-2-dois-pontos-fig .dp-scene{display:block;width:100%;min-width:700px;height:auto;font-family:var(--font-sans)}
+#aula-9-2-dois-pontos-fig .k{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.11em;fill:var(--ink-dim)}
+#aula-9-2-dois-pontos-fig .t{font-size:14.5px;font-weight:700;fill:var(--ink)}
+#aula-9-2-dois-pontos-fig .m{font-family:var(--font-mono);font-size:10px;font-weight:700;fill:var(--ink)}
+#aula-9-2-dois-pontos-fig .mb{font-family:var(--font-mono);font-size:10px;font-weight:700;fill:var(--deck-blue)}
+#aula-9-2-dois-pontos-fig .mo{font-family:var(--font-mono);font-size:10px;font-weight:700;fill:var(--deck-orange-dark)}
+#aula-9-2-dois-pontos-fig .b{font-size:11px;fill:var(--ink-dim)}
+#aula-9-2-dois-pontos-fig .q{font-size:11px;font-weight:700;fill:var(--ink)}
+#aula-9-2-dois-pontos-fig .panel{fill:var(--paper);stroke:var(--rule);stroke-width:2}
+#aula-9-2-dois-pontos-fig .tx{fill:var(--deck-blue-fill);stroke:var(--deck-blue);stroke-width:2;stroke-linejoin:round}
+#aula-9-2-dois-pontos-fig .plate{fill:var(--paper);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+#aula-9-2-dois-pontos-fig .out{fill:var(--deck-orange-fill);stroke:var(--deck-orange);stroke-width:2;stroke-linejoin:round}
+#aula-9-2-dois-pontos-fig .flow{fill:none;stroke:var(--deck-blue);stroke-width:2.5;stroke-linecap:round}
+#aula-9-2-dois-pontos-fig .dot{fill:var(--ink-dim)}
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Dois pontos de autorização: alteração da oferta e gasto do saldo">
+<svg class="dp-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="dp-title dp-desc">
+<title id="dp-title">Dois pontos de autorização: a oferta e o saldo</title>
+<desc id="dp-desc">À esquerda, uma transação com o campo mint é avaliada pela minting policy identificada pelo policy ID. À direita, uma transação que gasta uma saída com unidades é avaliada pela credencial daquela saída. São duas verificações distintas, feitas em pontos diferentes do ledger.</desc>
+<defs><marker id="dp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker></defs>
+
+<rect class="panel" x="10" y="10" width="430" height="320" rx="4"/>
+<text class="k" x="30" y="38">ALTERAÇÃO DA OFERTA</text>
+<text class="t" x="30" y="62">A policy autoriza mudar a quantidade</text>
+<rect class="tx" x="30" y="82" width="164" height="100" rx="3"/>
+<text class="mb" x="44" y="104">TRANSAÇÃO</text>
+<text class="m" x="44" y="130">mint +8400</text>
+<text class="m" x="44" y="150">mint −1250</text>
+<text class="b" x="44" y="170">quantidade com sinal</text>
+<path class="flow" d="M198 132 H236" marker-end="url(#dp-arrow)"/>
+<rect class="plate" x="244" y="82" width="176" height="100" rx="3"/>
+<text class="k" x="258" y="104">POLICY ID</text>
+<text class="m" x="258" y="128">hash(script)</text>
+<text class="b" x="258" y="150">mesmo hash que compõe</text>
+<text class="b" x="258" y="168">o nome do ativo</text>
+<text class="b" x="30" y="212">A policy é um native script: assinaturas, composição e tempo.</text>
+<text class="q" x="30" y="252">Esta policy aceita esta mudança de quantidade?</text>
+<text class="b" x="30" y="276">Quem assina o corpo da transação decide se a mudança acontece.</text>
+
+<rect class="panel" x="460" y="10" width="430" height="320" rx="4"/>
+<text class="k" x="480" y="38">GASTO DO SALDO</text>
+<text class="t" x="480" y="62">A credencial autoriza gastar a saída</text>
+<rect class="out" x="480" y="82" width="164" height="100" rx="3"/>
+<text class="mo" x="494" y="104">OUTPUT</text>
+<text class="m" x="494" y="130">EAC 8400</text>
+<text class="b" x="494" y="150">endereço de script</text>
+<text class="b" x="494" y="168">ou de chave</text>
+<path class="flow" d="M648 132 H686" marker-end="url(#dp-arrow)"/>
+<rect class="plate" x="694" y="82" width="176" height="100" rx="3"/>
+<text class="k" x="708" y="104">CREDENTIAL</text>
+<text class="m" x="708" y="128">chave ou script</text>
+<text class="b" x="708" y="150">é o que a saída</text>
+<text class="b" x="708" y="168">exige para ser gasta</text>
+<text class="b" x="480" y="212">A saída inteira é consumida, com todos os ativos que ela carrega.</text>
+<text class="q" x="480" y="252">Esta credencial aceita este gasto?</text>
+<text class="b" x="480" y="276">Ter unidades não substitui a autorização exigida pela saída.</text>
+
+<text class="b" x="450" y="356" text-anchor="middle">A mesma estrutura de script serve aos dois papéis; o ledger a aplica em pontos diferentes.</text>
+</svg>
+</div>
+<figcaption>Emitir e gastar são verificações separadas. A policy responde pela quantidade total do ativo; a credencial da saída responde pelo saldo que está nela.</figcaption>
+</figure>
+<div class="table-scroll"><table><thead><tr><th>Papel</th><th>Qual permissão está em jogo?</th><th>Consequência</th></tr></thead><tbody>
+<tr><td>Financiador</td><td>Gastar os inputs usados na transação.</td><td>Fornece valor para outputs, troco e taxa.</td></tr>
+<tr><td>Autorizadores da política</td><td>Permitir a mudança de oferta daquele ativo.</td><td>A transação pode criar a quantidade positiva em mint se a política for satisfeita.</td></tr>
+<tr><td>Controlador do output de destino</td><td>Gastar a saída depois que ela for criada.</td><td>Controla a movimentação do saldo recebido, conforme a credencial dessa saída.</td></tr>
+</tbody></table></div>
+
+<div class="activity"><div class="box-label">Atividade 2: localize os poderes de cada chave</div>
+<p>Atende ao Objetivo 2. A chave F controla o input de financiamento. A política exige as chaves A e B. As novas unidades serão enviadas a uma saída controlada por R. F, A e B assinam o mesmo corpo.</p>
+<p>R precisa assinar apenas por receber o output? Quem poderá gastar esse output depois? Quem poderá autorizar uma nova emissão?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Receber um output de chave não exige, por si só, a assinatura do destinatário. R poderá autorizar seu gasto posterior, enquanto F autorizou o gasto do input de financiamento. Uma nova emissão continua dependendo de A e B e das demais condições da política, como sua validade temporal. Nenhuma dessas permissões decorre simplesmente de possuir o ativo.</p></div></details>
+</div>
+
+<h3 id="aula-9-2-emitir">3. Emitir: da quantidade aprovada ao pacote revisável</h3>
+<p>Suponha que o processo externo tenha autorizado 8.400 unidades do período de estudo. O builder precisa manter a identidade completa do ativo e colocar <code>+8400</code> em mint. Se não existem unidades desse ativo nos inputs, a soma nos outputs deve ser 8.400. Distribuir tudo em uma saída ou em várias é decisão da aplicação.</p>
+<figure class="fig deck-figure" id="aula-9-2-emissao-fig">
+<style>
+#aula-9-2-emissao-fig .em-scene{display:block;width:100%;min-width:700px;height:auto;font-family:var(--font-sans)}
+#aula-9-2-emissao-fig .k{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.11em;fill:var(--ink-dim)}
+#aula-9-2-emissao-fig .t{font-size:14px;font-weight:700;fill:var(--ink)}
+#aula-9-2-emissao-fig .m{font-family:var(--font-mono);font-size:9.5px;font-weight:700;fill:var(--ink)}
+#aula-9-2-emissao-fig .mb{font-family:var(--font-mono);font-size:9.5px;font-weight:700;fill:var(--deck-blue)}
+#aula-9-2-emissao-fig .mo{font-family:var(--font-mono);font-size:9.5px;font-weight:700;fill:var(--deck-orange-dark)}
+#aula-9-2-emissao-fig .b{font-size:10.5px;fill:var(--ink-dim)}
+#aula-9-2-emissao-fig .panel{fill:var(--paper);stroke:var(--rule);stroke-width:2}
+#aula-9-2-emissao-fig .doc{fill:var(--paper);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+#aula-9-2-emissao-fig .tx{fill:var(--deck-blue-fill);stroke:var(--deck-blue);stroke-width:2;stroke-linejoin:round}
+#aula-9-2-emissao-fig .out{fill:var(--deck-orange-fill);stroke:var(--deck-orange);stroke-width:2;stroke-linejoin:round}
+#aula-9-2-emissao-fig .flow{fill:none;stroke:var(--deck-orange);stroke-width:2.5;stroke-dasharray:7 6;stroke-linecap:round}
+#aula-9-2-emissao-fig .al{font-family:var(--font-mono);font-size:9px;font-weight:700;fill:var(--deck-orange-dark);text-anchor:middle}
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="A quantidade aprovada fora do ledger entra no campo mint">
+<svg class="em-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" role="img" aria-labelledby="em-title em-desc">
+<title id="em-title">A emissão usa a quantidade aprovada fora do ledger</title>
+<desc id="em-desc">À esquerda, o pacote de evidência com metodologia, assurance e documentos fica fora da rede. Só os hashes seguem para a transação, que registra mint de 8400 e uma metadata com versão, unidade, casas decimais e raízes de evidência. À direita, a saída passa a carregar 8400 unidades do ativo.</desc>
+<defs><marker id="em-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker></defs>
+
+<rect class="panel" x="10" y="10" width="280" height="280" rx="4"/>
+<text class="k" x="28" y="38">FORA DO LEDGER</text>
+<text class="t" x="28" y="62">Pacote de evidência</text>
+<rect class="doc" x="28" y="78" width="120" height="86" rx="2"/>
+<path d="M128 78 L148 98 L128 98 Z" fill="var(--rule-soft)" stroke="var(--ink)" stroke-width="1.5"/>
+<text class="m" x="40" y="104">EVIDÊNCIA</text>
+<text class="b" x="40" y="126">documentos</text>
+<text class="b" x="40" y="146">Merkle root</text>
+<text class="b" x="28" y="190">metodologia e assurance</text>
+<text class="b" x="28" y="210">definem a quantidade</text>
+<text class="b" x="28" y="246">os originais continuam</text>
+<text class="b" x="28" y="266">fora da rede</text>
+
+<path class="flow" d="M294 150 H330" marker-end="url(#em-arrow)"/>
+<text class="al" x="312" y="138">só hashes</text>
+
+<rect class="panel" x="338" y="10" width="280" height="280" rx="4"/>
+<text class="k" x="356" y="38">TRANSAÇÃO</text>
+<text class="t" x="356" y="62">mint +8400</text>
+<rect class="tx" x="356" y="78" width="246" height="106" rx="3"/>
+<text class="mb" x="368" y="100">metadata</text>
+<text class="m" x="368" y="122">version: 1 · unit: EAC</text>
+<text class="m" x="368" y="142">decimals: 3</text>
+<text class="m" x="368" y="162">methodology_hash</text>
+<text class="m" x="368" y="176">evidence_root</text>
+<text class="b" x="356" y="206">a metadata explica por quê;</text>
+<text class="b" x="356" y="226">não repete a quantidade</text>
+<text class="b" x="356" y="266">a policy precisa aceitar</text>
+<text class="b" x="356" y="286">a mudança de oferta</text>
+
+<path class="flow" d="M622 150 H658" marker-end="url(#em-arrow)"/>
+<text class="al" x="640" y="138">output</text>
+
+<rect class="panel" x="666" y="10" width="284" height="280" rx="4"/>
+<text class="k" x="684" y="38">LEDGER</text>
+<text class="t" x="684" y="62">Saldo disponível</text>
+<rect class="out" x="684" y="78" width="248" height="96" rx="3"/>
+<text class="mo" x="698" y="100">VALUE · NATIVE ASSET</text>
+<text class="m" x="698" y="124">EAC-DEMO-VINTAGE-A</text>
+<text class="m" x="698" y="148" style="font-size:15px">8400</text>
+<text class="b" x="684" y="200">o inteiro foi registrado</text>
+<text class="b" x="684" y="220">no campo de valor</text>
+<text class="b" x="684" y="256">o mint registra quanto;</text>
+<text class="b" x="684" y="276">a metadata registra o quê</text>
+
+<text class="b" x="480" y="326" text-anchor="middle">A quantidade é decidida fora; a rede verifica a autorização e conserva o número.</text>
+</svg>
+</div>
+<figcaption>A emissão não calcula a quantidade: ela recebe uma quantidade já decidida pelo processo externo e registra a mudança no campo mint.</figcaption>
+</figure>
+<p>Antes de pedir assinaturas, confira o pacote:</p>
+<ol>
+<li>Rede, policy ID e bytes do asset name identificam o contexto e o ativo pretendidos.</li>
+<li>O campo mint contém a quantidade aprovada; os outputs fecham a conservação desse ativo.</li>
+<li>Os inputs e outputs de ADA cobrem o financiamento, o troco e a taxa, respeitando os parâmetros da rede.</li>
+<li>O script da política e as autorizações exigidas estão disponíveis para a validação.</li>
+<li>O intervalo de validade e os anexos já fazem parte do pacote a revisar.</li>
+</ol>
+<p>Uma política que exige duas chaves não sabe, por essa condição apenas, que o relatório autorizou 8.400 e não 84.000. Os signers precisam revisar o corpo que autorizam. Se a quantidade tiver de ser limitada por uma condição executável, o sistema precisará de uma regra capaz de examinar essa informação e de uma forma confiável de fornecer o limite.</p>
+
+<h3 id="aula-9-2-metadata">4. O que a metadata explica e o que ela não pode duplicar</h3>
+<p>A metadata responde por quê; o campo mint responde quanto. A primeira pode referenciar a metodologia, o pacote de evidência e a definição da unidade. O segundo já informa a mudança de quantidade.</p>
+<p>Repetir a quantidade em um campo de texto cria duas representações que podem discordar, e o leitor fica sem saber qual é a contabilidade validada. No exemplo EAC, um schema da aplicação pode relacionar a emissão a hashes de evidências e à definição da unidade. Isso não transforma os documentos em dados que a política nativa consiga examinar: o vínculo permite auditoria posterior, e a elegibilidade continua sendo estabelecida pelo processo externo.</p>
+<p>Vale repetir o limite: a política lê o campo mint, as assinaturas e o tempo. Ela não lê a metadata. Se uma condição precisa depender do que está escrito na metadata, uma política nativa não é o instrumento adequado.</p>
+
+<h3 id="aula-9-2-conferir">5. Conferir o que a rede aceitou</h3>
+<p>Depois da submissão, registre o identificador e acompanhe a inclusão na rede correta. Confira os outputs e a identidade do ativo no resultado, e não apenas o saldo que a carteira passou a mostrar.</p>
+<p>Ver um ícone ou um nome na carteira não basta: duas políticas podem emitir ativos com o mesmo nome visível. O que confirma a emissão é a transação incluída, com o policy ID, os bytes do asset name e a quantidade que aparece nas saídas.</p>
+<p>Se algo estiver errado depois da inclusão, a correção é outra transação. Não existe edição de uma transação já aceita, e é por isso que a revisão do pacote acontece antes da assinatura.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: confirme a emissão certa</div>
+<p>Atende ao Objetivo 3. A transação foi incluída e a carteira do destinatário passou a exibir um ativo com o nome <code>EAC-DEMO-VINTAGE-A</code> e o ícone esperado.</p>
+<form class="activity-quiz" id="quiz-aula-9-2-conferir" data-answer="answer-aula-9-2-conferir">
+<fieldset class="quiz-question"><legend>O que ainda falta conferir para saber que a emissão chegou ao ativo pretendido?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-9-2-conferir" type="radio" value="a"/><span class="quiz-option-text">Nada, porque o nome e o ícone exibidos vêm da política.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-2-conferir" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">O policy ID, os bytes do asset name e a quantidade nas saídas da transação incluída.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-2-conferir" type="radio" value="c"/><span class="quiz-option-text">O saldo total da carteira, comparado com o que havia antes da emissão.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-2-conferir" type="radio" value="d"/><span class="quiz-option-text">O valor de mercado do ativo, para confirmar que a emissão foi reconhecida.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-9-2-conferir"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Nome e ícone são convenções de interface lidas de metadata, e duas políticas podem produzir o mesmo rótulo. A opção A confia justamente no que pode ser copiado. A opção C compara saldos que já foram somados pela interface, o que repete o erro em outra camada. A opção D confunde reconhecimento de mercado com verificação de registro.</p>
+</div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Mint positivo cria unidades, mint negativo retira unidades e transferência conserva a oferta.</li>
+<li>O campo mint é o único que altera a quantidade total, e ele exige a execução da política.</li>
+<li>A política responde pela oferta; a credencial da saída responde pelo saldo. São verificações separadas.</li>
+<li>Gastar inputs, alterar a oferta e controlar as saídas são permissões distintas.</li>
+<li>A quantidade é decidida fora do ledger; a metadata explica o motivo e não duplica o número.</li>
+<li>Conferir a emissão é olhar a transação incluída, com policy ID, bytes do nome e quantidade nas saídas.</li>
+</ul><p>Se você não conseguir dizer qual verificação falha quando o mint é rejeitado e o gasto é aceito, releia a seção 2 e refaça a Atividade 2.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-10-1">Aula 10.1: Encerrar o ciclo contábil</a>. Vamos acompanhar as unidades que deixam de estar disponíveis depois de uma alocação.</p></div>

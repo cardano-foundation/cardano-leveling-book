@@ -1,0 +1,276 @@
+---
+title: Demonstrar que um registro pertence a um lote
+map_title: Demonstrar que um registro pertence a um lote
+summary: 'O problema de escala, a árvore de hashes, a raiz e o caminho de prova.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar por que uma única raiz de 32 bytes podem comprometer um lote de mil registros;</li>
+<li>transformar bytes em folhas e combinar hashes até a raiz, respeitando a ordem e a receita;</li>
+<li>montar a prova de um registro e dizer o que essa prova não inclui;</li>
+<li>reparar um verificador que ignora o lado do irmão.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Você precisa calcular hashes de bytes e entender por que a referência esperada tem de vir de fora do material apresentado, como na <a href="#aula-1-4">Aula 1.4</a>. Nesta aula, a referência é uma raiz que resume o lote inteiro.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como conferir o registro 042 sem receber os outros 999?</p></div></div>
+
+<h3 id="aula-15-1-escala">1. Um auditor pede apenas o registro 042</h3>
+<p>Uma cooperativa fecha o lote da semana com mil registros de pesagem. Cada registro é um arquivo pequeno, com o evento, o turno, o horário e a leitura. No fim do dia, o lote é fechado e arquivado no sistema de origem.</p>
+<p>Três meses depois, um auditor externo pede uma coisa específica: comprovar o registro 042, do turno B, às 14h32. Ele não quer o lote, não tem espaço para mil arquivos e não deveria ver os outros 999, que misturam dados de clientes diferentes.</p>
+<p>A saída ingênua é publicar os mil hashes. Funciona, e custa mil entradas em uma transação que precisa caber no limite de tamanho e é paga por byte. A saída é publicar uma única <strong>raiz</strong>: 32 bytes que comprometem os mil registros na ordem em que foram organizados. O auditor recebe o registro 042 e um punhado de hashes, um por nível da árvore, e recalcula a raiz. Se a raiz recalculada for igual à publicada, aquele registro estava no conjunto.</p>
+<p>Duas contas fixam a diferença. Com mil registros, a prova tem dez hashes, 320 bytes. Publicar os mil hashes exigiria 32 mil bytes. O que não muda é o trabalho de quem monta: construir a árvore exige processar o lote inteiro, e o operador precisa guardar os registros e a árvore para poder emitir provas depois.</p>
+<!-- Recomposição das telas 60 e 61 do deck do Módulo 15: problema de escala, lote fora e raiz na transação. -->
+<figure class="fig deck-figure m2-workshop merkle-tree" aria-labelledby="caption-merkle-escala">
+<p class="m2-stage" id="merkle-scale-heading">O lote fica fora; a raiz vai para a transação</p>
+<p class="m2-scroll-hint">Deslize o desenho para acompanhar o caminho.</p>
+<div class="m2-scroll" tabindex="0" role="region" aria-labelledby="merkle-scale-heading">
+<svg class="m2-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="merkle-scale-title merkle-scale-desc">
+<title id="merkle-scale-title">Mil registros fora da rede, uma raiz na transação e uma prova para o auditor.</title>
+<desc id="merkle-scale-desc">O sistema de origem guarda o lote semanal com mil registros, entre eles o 042. Uma árvore de hashes resume o lote em uma raiz de 32 bytes, publicada na metadata de uma transação. O auditor do registro 042 recebe esse registro e dez hashes, um por nível, recalcula a raiz e compara com a raiz da transação. Os outros 999 registros não são enviados.</desc>
+<g aria-hidden="true">
+<text class="m2-small m2-bold" x="16" y="26">SISTEMA DE ORIGEM</text>
+<text class="m2-small" x="16" y="48">lote semanal</text>
+<rect class="m2-context" x="12" y="60" width="164" height="126" rx="2"/>
+<rect class="m2-context" x="22" y="70" width="144" height="24" rx="1"/>
+<text class="m2-small" x="32" y="88">001 · pesagem</text>
+<rect class="m2-target" x="22" y="100" width="144" height="24" rx="1"/>
+<text class="m2-small m2-target-text" x="32" y="118">042 · turno B</text>
+<rect class="m2-context" x="22" y="130" width="144" height="24" rx="1"/>
+<text class="m2-small" x="32" y="148">…</text>
+<rect class="m2-context" x="22" y="160" width="144" height="18" rx="1"/>
+<text class="m2-small" x="32" y="175">1000</text>
+<text class="m2-small" x="94" y="210" text-anchor="middle">1.000 registros</text>
+<path class="m2-wire" d="M182 124 H226"/>
+<path class="m2-arrow" d="M226 118 L238 124 L226 130 Z"/>
+
+<text class="m2-small m2-bold" x="264" y="26">ÁRVORE DO LOTE</text>
+<path class="m2-wire" d="M300 152 V140 H310 V150 M364 152 V140 H358 V150 M428 152 V140 H440 V150 M492 152 V140 H468 V150"/>
+<path class="m2-wire" d="M334 120 V108 H330 V96 M454 120 V108 H374 V96"/>
+<rect class="m2-published" x="286" y="60" width="132" height="36" rx="2"/>
+<text class="m2-small m2-published-text" x="352" y="84" text-anchor="middle">raiz · 32 bytes</text>
+<rect class="m2-context" x="278" y="120" width="112" height="30" rx="2"/>
+<text class="m2-mono" x="334" y="140" text-anchor="middle">N(A,B)</text>
+<rect class="m2-context" x="398" y="120" width="112" height="30" rx="2"/>
+<text class="m2-mono" x="454" y="140" text-anchor="middle">N(C,D)</text>
+<rect class="m2-context" x="272" y="152" width="56" height="26" rx="2"/>
+<text class="m2-mono" x="300" y="170" text-anchor="middle">LA</text>
+<rect class="m2-target" x="336" y="152" width="56" height="26" rx="2"/>
+<text class="m2-mono m2-target-text" x="364" y="170" text-anchor="middle">LB</text>
+<rect class="m2-context" x="400" y="152" width="56" height="26" rx="2"/>
+<text class="m2-mono" x="428" y="170" text-anchor="middle">LC</text>
+<rect class="m2-context" x="464" y="152" width="56" height="26" rx="2"/>
+<text class="m2-mono" x="492" y="170" text-anchor="middle">LD</text>
+<text class="m2-small" x="352" y="210" text-anchor="middle">ordem fixa</text>
+<path class="m2-wire" d="M424 78 H528"/>
+<path class="m2-arrow" d="M528 72 L540 78 L528 84 Z"/>
+
+<text class="m2-small m2-bold" x="548" y="26">TRANSAÇÃO</text>
+<rect class="obj-transaction" x="548" y="44" width="160" height="150" rx="2"/>
+<text class="m2-small m2-ticket-text" x="560" y="64">metadata</text>
+<rect class="obj-metadata-tag" x="560" y="72" width="136" height="62" rx="2"/>
+<text class="m2-small m2-tag-text" x="570" y="90">root</text>
+<text class="m2-mono m2-tag-text" x="570" y="110">a9c4f2e1</text>
+<text class="m2-small m2-tag-text" x="570" y="126">n = 1000</text>
+<text class="m2-small m2-ticket-text" x="560" y="154">1 tx por lote</text>
+<text class="m2-small m2-ticket-text" x="560" y="174">slot 12 345 678</text>
+
+<text class="m2-small" x="360" y="266" text-anchor="middle">o auditor de 042 recebe o registro e dez hashes, um por nível</text>
+<text class="m2-small" x="360" y="288" text-anchor="middle">os outros 999 não são enviados</text>
+</g></svg></div>
+<figcaption id="caption-merkle-escala">Um valor de 32 bytes compromete o lote inteiro. A prova de um registro custa um hash por nível. O que a raiz não faz é devolver os registros nem apontar qual deles mudou.</figcaption>
+</figure>
+<div class="activity"><div class="box-label">Atividade 1: o que a raiz permite</div>
+<p>Atende ao Objetivo 1. Um auditor recebe o registro 042, a prova com dez hashes e a raiz do lote. Ele recalcula a raiz e o valor coincide.</p>
+<form class="activity-quiz" id="quiz-aula-15-1-escala" data-answer="answer-aula-15-1-escala">
+<fieldset class="quiz-question"><legend>O que essa conferência sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-15-1-escala" type="radio" value="a"/><span class="quiz-option-text">Que a raiz permite recuperar qualquer um dos mil registros, porque resume o conjunto.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-1-escala" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que o registro 042 estava no conjunto comprometido, sem que o auditor recebesse os outros 999.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-1-escala" type="radio" value="c"/><span class="quiz-option-text">Que nenhum outro registro do lote foi alterado desde a publicação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-1-escala" type="radio" value="d"/><span class="quiz-option-text">Que a pesagem de 042 foi feita corretamente e corresponde ao produto entregue.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-15-1-escala"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A prova reconstrói a raiz a partir daquele registro e dos irmãos, e a igualdade com a raiz publicada mostra que o registro estava no conjunto. A opção A confunde resumo com armazenamento: a raiz não devolve nenhum arquivo. A opção C vai além do que uma prova de inclusão faz, porque ela fala apenas do registro que foi conferido, e não dos outros 999. A opção D troca a camada: a raiz compromete bytes, não a medição que eles descrevem.</p>
+</div></details>
+</div>
+
+<h3 id="aula-15-1-arvore">2. Quatro arquivos, um compromisso</h3>
+<p>Para não esconder a receita atrás de uma árvore grande, esta aula usa quatro registros, chamados A, B, C e D. O destinatário de B quer verificar que recebeu os bytes incluídos no lote. Entregar os quatro arquivos funcionaria, e daria acesso a conteúdo que ele não pediu.</p>
+<p>Uma <strong>árvore Merkle</strong> combina hashes em níveis. Cada arquivo produz uma <strong>folha</strong>. Dois hashes vizinhos produzem um <strong>nó interno</strong>, e o processo continua até sobrar a <strong>raiz</strong>. Uma raiz SHA-256 tem 32 bytes, mesmo quando resume muitos arquivos. Isso não comprime os arquivos de forma recuperável: a raiz não permite reconstruí-los.</p>
+<p>A ordem faz parte do desenho. A ocupa o índice 0; B, o índice 1; C, o índice 2; D, o índice 3. Trocar B de lugar com C produz outra árvore e outra raiz, mesmo com os mesmos quatro arquivos. Por isso o serviço preserva a ordem e a receita de cálculo junto dos arquivos.</p>
+
+<h3 id="aula-15-1-receita">3. A receita vem antes da árvore</h3>
+<p>Os arquivos são textos exatos codificados em UTF-8, sem quebra de linha no final. <code>H</code> significa SHA-256; <code>||</code> significa concatenar bytes, não suas representações hexadecimais.</p>
+<ul>
+<li>Folha: <code>H(0x00 || dados)</code>.</li>
+<li>Nó interno: <code>H(0x01 || hash_esquerdo || hash_direito)</code>.</li>
+</ul>
+<p>Os prefixos <code>0x00</code> e <code>0x01</code> distinguem uma folha de um nó interno. A folha depende dos bytes do arquivo; sua posição é dada pelo caminho na árvore. Cada nó interno combina dois digests binários de 32 bytes, mantendo a ordem esquerda/direita.</p>
+<p>Ordenar os digests por valor ou concatenar seus textos hexadecimais mudaria a receita. Quem constrói e quem verifica precisam usar as mesmas regras, e é por isso que a receita costuma estar escrita junto da especificação da árvore, e não no código de quem chama.</p>
+<div class="activity"><div class="box-label">Atividade 2: economizar dois bytes</div>
+<p>Atende ao Objetivo 2. Um serviço propõe remover os prefixos <code>0x00</code> e <code>0x01</code> para encurtar a entrada de cada hash. A árvore continua binária e a raiz continua com 32 bytes.</p>
+<form class="activity-quiz" id="quiz-aula-15-1-receita" data-answer="answer-aula-15-1-receita">
+<fieldset class="quiz-question"><legend>O que muda na verificação?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-15-1-receita" type="radio" value="a"/><span class="quiz-option-text">Nada, porque os prefixos só indicam a posição do nó e a posição já vem no índice.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-1-receita" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Sem os prefixos, um arquivo de 64 bytes e um par de hashes podem produzir a mesma entrada de hash, e uma prova pode ser reaproveitada em outro lugar.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-1-receita" type="radio" value="c"/><span class="quiz-option-text">A raiz deixa de ter 32 bytes, porque o SHA-256 passa a receber uma entrada menor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-1-receita" type="radio" value="d"/><span class="quiz-option-text">A árvore passa a aceitar folhas de qualquer tamanho, o que quebra a prova de inclusão.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-15-1-receita"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Sem separação de domínio, a entrada de uma folha com 64 bytes de dados é idêntica à entrada de um nó interno que concatena dois digests de 32 bytes. O caso concreto importa: um arquivo de 64 bytes poderia ser apresentado como prova no lugar de um par de hashes, e uma prova construída para um contexto poderia valer em outro. A opção A ignora que a posição não entra na entrada do hash. A opção C erra o tamanho da saída, que depende do algoritmo, não do tamanho da entrada. A opção D descreve um efeito que já existe: folhas de qualquer tamanho sempre foram aceitas.</p>
+</div></details>
+</div>
+
+<h3 id="aula-15-1-caminho">4. Calcule a raiz e abra um caminho</h3>
+<p>Execute o código. As funções retornam digests binários; <code>.hex()</code> aparece só na exibição. A prova de B contém dois pares: o lado do irmão e o hash desse irmão. O caminho é percorrido de baixo para cima.</p>
+<pre data-python-runner="true" data-exercise-id="merkle-four-leaf-demo" data-exercise-version="2"><code class="language-python">import hashlib
+
+def folha(dados):
+    return hashlib.sha256(b"\x00" + dados).digest()
+
+def no(esquerdo, direito):
+    return hashlib.sha256(b"\x01" + esquerdo + direito).digest()
+
+arquivos = [texto.encode("utf-8") for texto in [
+    "T-0141|criado", "T-0142|revisão",
+    "T-0143|criado", "T-0144|correção",
+]]
+A, B, C, D = [folha(dados) for dados in arquivos]
+raiz_publicada = no(no(A, B), no(C, D))
+prova_B = [("E", A), ("D", no(C, D))]
+
+recalculada = folha(arquivos[1])
+for lado, irmao in prova_B:
+    recalculada = (no(irmao, recalculada) if lado == "E"
+                  else no(recalculada, irmao))
+print("raiz:", raiz_publicada.hex())
+print("inclusão:", recalculada == raiz_publicada)
+
+B_alterado = folha(arquivos[1] + b"!")
+print("arquivo alterado:", no(no(A, B_alterado), no(C, D))
+      == raiz_publicada)
+print("bytes de hashes na prova:", sum(len(h) for _, h in prova_B))
+</code></pre>
+<p>A saída mostra inclusão <code>True</code>, arquivo alterado <code>False</code> e 64 bytes de hashes na prova. O pacote ainda precisa levar o arquivo B, os lados e a localização da raiz na transação. Se a consulta especifica um índice, o caminho também precisa corresponder a essa posição. “64 bytes” não é o tamanho de uma transação nem de todo o pacote.</p>
+<p>Experimente trocar o primeiro lado da prova, de <code>("E", A)</code> para <code>("D", A)</code>, mantendo a raiz publicada. A comparação falha. Se também trocar a raiz esperada, deixará de testar o compromisso anterior. É essa troca que a Aula 15.2 investiga: a raiz precisa vir de onde você já confia, não do pacote que está sendo verificado.</p>
+<!-- Workshop visual language f4536110de13ab69c1b42311b823f84afdc2b6f7.
+     Recomposition of scenes/merkle-proof-path.svg and merkle-recompute-root.svg:
+     blue target, orange supplied siblings, mint computed nodes, charcoal public reference.
+     Folded files reuse objects/document.svg. Leaves hash 0x00 followed by file bytes;
+     sibling E/D ordering determines the path in the lesson and code. -->
+<figure class="fig deck-figure m2-workshop merkle-tree" aria-labelledby="caption-merkle-path" data-visual-source="cardano-workshop-visual-language/assets/svg/scenes/merkle-proof-path.svg" data-visual-revision="f4536110de13ab69c1b42311b823f84afdc2b6f7">
+<p class="m2-stage" id="merkle-proof-heading">Partir de B e reconstruir a raiz</p>
+<p class="m2-scroll-hint">Deslize o desenho para acompanhar os dois ramos.</p>
+<div class="m2-scroll" tabindex="0" role="region" aria-labelledby="merkle-proof-heading">
+<svg class="m2-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 530" role="img" aria-labelledby="merkle-proof-title merkle-proof-desc">
+<title id="merkle-proof-title">B e dois hashes irmãos bastam para recalcular a raiz.</title>
+<desc id="merkle-proof-desc">A árvore tem quatro folhas, na ordem A, B, C, D. O verificador recebe o arquivo B, seu índice 1, LA à esquerda e N(C,D) à direita. Calcula LB a partir dos bytes de B, depois N(A,B) como no(LA,LB), depois a raiz como no(N(A,B),N(C,D)). Compara essa raiz calculada com a raiz esperada obtida da publicação conferida. A, C, D, LC e LD aparecem apenas para situar a árvore e não precisam ser recebidos.</desc>
+<g aria-hidden="true">
+<path class="m2-wire" d="M166 178 L267 103 M558 178 L345 103 M74 307 L128 246 M252 307 L209 246 M450 307 L520 246 M632 307 L592 246 M74 410 V373 M252 410 V373 M450 410 V373 M632 410 V373"/>
+<rect class="m2-computed" x="206" y="36" width="200" height="66" rx="2"/>
+<text class="m2-bold m2-computed-text" x="306" y="65" text-anchor="middle">R calculada</text>
+<text class="m2-small m2-computed-text" x="306" y="89" text-anchor="middle">no(N(A,B), N(C,D))</text>
+<text class="m2-small" x="462" y="50" text-anchor="middle">Comparar</text>
+<text class="m2-letter" x="462" y="91" text-anchor="middle">=?</text>
+<rect class="m2-published" x="520" y="36" width="183" height="66" rx="2"/>
+<text class="m2-bold m2-published-text" x="611" y="65" text-anchor="middle">R esperada</text>
+<text class="m2-small m2-published-text" x="611" y="89" text-anchor="middle">da publicação</text>
+<text class="m2-small" x="611" y="126" text-anchor="middle">conferida à parte</text>
+<rect class="m2-computed" x="68" y="178" width="196" height="68" rx="2"/>
+<text class="m2-mono m2-computed-text" x="166" y="207" text-anchor="middle">N(A,B)</text>
+<text class="m2-small m2-computed-text" x="166" y="231" text-anchor="middle">calcular no(LA, LB)</text>
+<rect class="m2-supplied" x="470" y="178" width="176" height="68" rx="2"/>
+<text class="m2-mono m2-supplied-text" x="558" y="207" text-anchor="middle">N(C,D)</text>
+<text class="m2-small" x="558" y="231" text-anchor="middle">hash recebido</text>
+<text class="m2-mono m2-supplied-text" x="84" y="279">E</text>
+<text class="m2-mono m2-supplied-text" x="418" y="155">D</text>
+<rect class="m2-supplied" x="18" y="307" width="112" height="66" rx="2"/>
+<text class="m2-mono m2-supplied-text" x="74" y="336" text-anchor="middle">LA</text>
+<text class="m2-small" x="74" y="360" text-anchor="middle">recebido</text>
+<rect class="m2-target" x="196" y="307" width="112" height="66" rx="2"/>
+<text class="m2-mono m2-target-text" x="252" y="336" text-anchor="middle">LB</text>
+<text class="m2-small" x="252" y="360" text-anchor="middle">folha(B)</text>
+<rect class="m2-context" x="394" y="307" width="112" height="66" rx="2"/>
+<text class="m2-mono" x="450" y="346" text-anchor="middle">LC</text>
+<rect class="m2-context" x="576" y="307" width="112" height="66" rx="2"/>
+<text class="m2-mono" x="632" y="346" text-anchor="middle">LD</text>
+<path class="obj-document" data-visual-asset="objects/document.svg" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(41 410) scale(.37) translate(-72 -32)"/>
+<text class="m2-letter" x="70" y="461" text-anchor="middle">A</text>
+<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(219 410) scale(.37) translate(-72 -32)" style="stroke:var(--deck-blue)"/>
+<text class="m2-letter m2-target-text" x="248" y="461" text-anchor="middle">B</text>
+<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(417 410) scale(.37) translate(-72 -32)"/>
+<text class="m2-letter" x="446" y="461" text-anchor="middle">C</text>
+<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(599 410) scale(.37) translate(-72 -32)"/>
+<text class="m2-letter" x="628" y="461" text-anchor="middle">D</text>
+<text class="m2-small" x="74" y="514" text-anchor="middle">índice 0</text>
+<text class="m2-small m2-target-text" x="252" y="514" text-anchor="middle">índice 1</text>
+<text class="m2-small" x="450" y="514" text-anchor="middle">índice 2</text>
+<text class="m2-small" x="632" y="514" text-anchor="middle">índice 3</text>
+</g></svg></div>
+<figcaption id="caption-merkle-path">Leia de baixo para cima. O verificador calcula LB a partir de B. Os dois irmãos recebidos estão em laranja: LA entra à esquerda de LB; N(C,D), à direita do pai calculado. Os nós verdes são recalculados. A raiz escura vem da publicação conferida, não do remetente de B. A, C, D, LC e LD aparecem só como contexto.</figcaption>
+</figure>
+<p>Veja também o <a href="https://github.com/linconvidal/merkle-tree-cardano-demo" target="_blank" rel="noopener">demo de Merkle em Cardano</a>.</p>
+
+<h3 id="aula-15-1-orientacao">5. Repare a orientação</h3>
+<div class="activity" data-progress-id="merkle-sibling-order-activity"><div class="box-label">Atividade 3: o irmão pode estar à esquerda</div>
+<p>Este verificador usa o irmão à direita em todos os passos. Ele funciona para A, mas rejeita B. Repare o cálculo dentro do laço para respeitar <code>E</code> e <code>D</code>. Preserve as checagens do índice, do número de irmãos e do lado esperado. Execute para observar a falha e use <strong>Validar solução</strong> para testar outros arquivos, posições e adulterações.</p>
+<p>A checagem do caminho já está pronta: em uma posição par, o irmão fica à direita; em uma posição ímpar, à esquerda. A divisão inteira por dois encontra a posição do pai no nível seguinte.</p>
+<pre data-python-runner="true" data-exercise-id="merkle-sibling-order" data-exercise-version="2" data-validator="merkle-sibling-order-tests"><code class="language-python">import hashlib
+
+def folha(dados):
+    return hashlib.sha256(b"\x00" + dados).digest()
+
+def no(esquerdo, direito):
+    return hashlib.sha256(b"\x01" + esquerdo + direito).digest()
+
+def verificar_inclusao(indice, dados, prova, raiz):
+    if not 0 &lt;= indice &lt; 4 or len(prova) != 2:
+        return False
+    atual = folha(dados)
+    posicao = indice
+    for lado, irmao in prova:
+        lado_esperado = "E" if posicao % 2 else "D"
+        if lado != lado_esperado:
+            return False
+        atual = no(atual, irmao)
+        posicao //= 2
+    return atual == raiz
+
+arquivos = [b"A", b"B", b"C", b"D"]
+A, B, C, D = [folha(d) for d in arquivos]
+raiz = no(no(A, B), no(C, D))
+prova = [("E", A), ("D", no(C, D))]
+print("B incluído:", verificar_inclusao(1, b"B", prova, raiz))
+</code></pre>
+<details class="answer" id="answer-merkle-sibling-order"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Para <code>E</code>, use <code>no(irmao, atual)</code>; para <code>D</code>, use <code>no(atual, irmao)</code>. B precisa primeiro de LA à esquerda e depois de N(C,D) à direita. D exige irmãos à esquerda nos dois níveis. Por isso, testar somente A esconderia o defeito.</p><p>O verificador mantém a raiz fixa. Se uma comparação falhar, obtenha o arquivo original e confira a receita, o índice e a prova antes de atribuir a divergência a uma adulteração.</p></div></details>
+</div>
+<script type="application/json" id="merkle-sibling-order-tests">
+{"version":1,"tests":[
+{"name":"Quatro posições e bytes UTF-8","code":"import hashlib as ref_hash\ndef ref_f(d):\n    return ref_hash.sha256(b'\\x00' + d).digest()\ndef ref_n(a, b):\n    return ref_hash.sha256(b'\\x01' + a + b).digest()\nds = [b'primeiro', 'revisão'.encode('utf-8'), b'terceiro', b'quarto']\nfs = [ref_f(d) for d in ds]\nr = ref_n(ref_n(fs[0], fs[1]), ref_n(fs[2], fs[3]))\nps = [[('D', fs[1]), ('D', ref_n(fs[2], fs[3]))], [('E', fs[0]), ('D', ref_n(fs[2], fs[3]))], [('D', fs[3]), ('E', ref_n(fs[0], fs[1]))], [('E', fs[2]), ('E', ref_n(fs[0], fs[1]))]]\nfor i in range(4):\n    assert verificar_inclusao(i, ds[i], ps[i], r) is True, f'Falhou no índice {i}: E põe o irmão antes do hash atual; D o põe depois.'"},
+{"name":"Arquivo ou posição alterados","code":"assert verificar_inclusao(1, ds[1] + b'!', ps[1], r) is False, 'Recalcule a folha dos bytes recebidos.'\nassert verificar_inclusao(0, ds[1], ps[1], r) is False, 'O caminho precisa corresponder ao índice informado.'"},
+{"name":"Irmão e raiz alterados","code":"assert verificar_inclusao(1, ds[1], [('E', bytes(32)), ps[1][1]], r) is False, 'Um irmão diferente deve invalidar a prova contra esta raiz.'\nassert verificar_inclusao(1, ds[1], ps[1], bytes(32)) is False, 'Compare com a raiz recebida, sem substituí-la pela raiz calculada.'"},
+{"name":"Ordem e lado inválidos","code":"assert verificar_inclusao(1, ds[1], list(reversed(ps[1])), r) is False, 'Percorra a prova de baixo para cima.'\nassert verificar_inclusao(1, ds[1], [('D', fs[0]), ps[1][1]], r) is False, 'Trocar o lado muda o compromisso.'\nassert verificar_inclusao(1, ds[1], [('X', fs[0]), ps[1][1]], r) is False, 'Um lado desconhecido não é D por padrão.'"},
+{"name":"Prova incompleta e índice fora do lote","code":"assert verificar_inclusao(1, ds[1], ps[1][:1], r) is False, 'Esta árvore de quatro folhas exige dois irmãos.'\nassert verificar_inclusao(4, ds[1], ps[1], r) is False, 'Os índices válidos vão de 0 a 3.'\nassert verificar_inclusao(-1, ds[1], ps[1], r) is False, 'Rejeite índice negativo antes de percorrer o caminho.'"},
+{"name":"Caminho e índice com arquivos iguais","code":"iguais = [ref_f(b'same')] * 4\npar = ref_n(iguais[0], iguais[1])\nraiz_iguais = ref_n(par, par)\nlados = [('D', 'D'), ('E', 'D'), ('D', 'E'), ('E', 'E')]\nfor i in range(4):\n    caminho = [(lados[i][0], iguais[0]), (lados[i][1], par)]\n    for j in range(4):\n        assert verificar_inclusao(j, b'same', caminho, raiz_iguais) == (i == j), 'Mesmo com bytes iguais, confira o índice contra os lados em todos os níveis.'"}
+]}
+</script>
+
+<h3 id="aula-15-1-limites">6. O que cresce e o que fica fora</h3>
+<p>Em uma árvore binária completa com 1.024 folhas, cada caminho tem dez níveis. Bastam dez irmãos, ou 320 bytes de hashes SHA-256, em vez dos outros 1.023 arquivos. O número de irmãos cresce como o logaritmo do número de folhas, enquanto construir a árvore ainda exige processar o lote inteiro.</p>
+<p>Esta aula fixa quatro folhas para não esconder uma decisão de formato. Para lotes de tamanho arbitrário, a construção precisa definir a forma da árvore, o tratamento de níveis ímpares e o compromisso com a quantidade. Duplicar a última folha e separar subárvores de tamanhos diferentes são convenções distintas. Uma prova de inclusão também não é prova de que um log novo preservou o anterior: logs crescentes usam provas de consistência, que exigem outra receita.</p>
+<p>Se os registros estiverem ordenados por uma chave, a mesma estrutura permite uma <strong>prova de não inclusão</strong>: o operador envia os vizinhos que envolvem a chave procurada e mostra que não há nada entre eles. Custa um pouco mais de dados e não aparece no exemplo desta aula, porque quatro folhas ordenadas não deixam espaço para essa demonstração.</p>
+<p>A inclusão confirma que aqueles bytes, naquela posição, recompõem a raiz esperada. Ela não revela arquivos ausentes da captura nem comprova que o resultado de B é verdadeiro. Também não oferece sigilo automático: hashes irmãos de dados previsíveis permitem tentativas por comparação. A Aula 16.2 trata dessa exposição.</p>
+<div class="activity"><div class="box-label">Atividade 4: o pacote chegou completo</div>
+<p>Atende aos Objetivos 1 e 3. Um fornecedor entrega o registro 042, dois hashes irmãos, o índice 1 e uma raiz. O verificador recalcula a raiz, compara com a raiz que veio no mesmo pacote e informa que a conferência passou.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Falta a raiz de referência. Comparar a raiz calculada com uma raiz que veio do próprio fornecedor testa a aritmética e mais nada: quem monta o pacote pode trocar os dois lados e a conferência passa. É preciso obter a raiz da publicação já conferida, na transação incluída no histórico, e comparar com ela. Também vale confirmar a receita, a ordem e a quantidade do lote, porque um pacote montado com outra convenção produz uma raiz diferente. E a inclusão não sustenta a medição: ela diz que o registro estava no conjunto, não que a pesagem foi feita corretamente.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Uma raiz de 32 bytes compromete o lote inteiro, na ordem e pela receita combinadas.</li>
+<li>Folha e nó interno têm entradas de hash diferentes; sem os prefixos, uma folha de 64 bytes se confunde com um par concatenado.</li>
+<li>A prova de um registro tem um hash por nível, e o resto do lote não é enviado.</li>
+<li>Alterar bytes, índice, irmão ou lado muda a raiz recalculada e a comparação falha.</li>
+<li>Construir a árvore custa o lote inteiro; verificar custa o logaritmo. Guardar registros e árvore é o que permite emitir provas depois.</li>
+<li>Inclusão não é verdade do conteúdo, nem completude do lote, nem sigilo automático.</li>
+</ul><p>Se você não conseguir explicar por que a prova de 042 tem dez hashes e não mil, releia a seção 1 e refaça a Atividade 1.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-15-2">Aula 15.2: Ancorar a raiz e conferir a inclusão</a>. Vamos publicar a raiz em uma transação, recuperá-la do histórico e conferir um registro contra ela.</p></div>

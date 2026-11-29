@@ -19,31 +19,114 @@ class CurriculumTests(unittest.TestCase):
         cls.doc = BeautifulSoup(html, 'html.parser')
 
     def test_approved_sequence_and_introduction(self):
-        expected = [f'aula-{module}-{number}' for module, count in ((0, 4), (1, 13), (2, 4))
+        counts = (5, 2, 2, 2, 3, 2, 2, 1, 2, 1, 2, 1, 2, 2, 2, 2, 3, 1)
+        expected = [f'aula-{module}-{number}' for module, count in enumerate(counts, 1)
                     for number in range(1, count + 1)]
         self.assertEqual([lesson['id'] for lesson in self.doc.select('article.lesson')], expected)
-        for module, count in ((0, 4), (1, 13), (2, 4)):
+        self.assertEqual([m['id'] for m in build.book_config('pt-BR', self.sources)['modules']],
+                         [str(n) for n in range(1, 19)])
+        for module, count in enumerate(counts, 1):
             paths = [p for p in self.sources if re.fullmatch(rf'content/pt-BR/aula-{module}-\d+\.html', p)]
             self.assertEqual(len(paths), count)
-        for anchor, subject in [('aula-1-4', 'governança'), ('aula-1-5', 'Shelley'),
-                                ('aula-1-8', 'CIP-30'), ('aula-1-12', 'Plutus'),
-                                ('aula-1-13', 'CIP-68'), ('aula-2-1', 'Eventos'),
-                                ('aula-2-2', 'Merkle'), ('aula-2-3', 'Hydra'), ('aula-2-4', 'Privacidade')]:
-            self.assertIn(subject, self.doc.select_one(f'#{anchor} .lesson-title').get_text())
         self.assertIsNone(self.doc.select_one('#rotas-de-leitura'))
-        self.assertIsNone(self.doc.select_one('a[href="#rotas-de-leitura"]'))
         introduction = self.doc.select_one('#capa .cover-how').get_text(' ', strip=True)
-        self.assertIn('Sobre este guia', introduction)
-        for topic in ('workshop', 'Pyodide', 'JavaScript', 'salvos localmente', 'PDF'):
+        for topic in ('Sobre este guia', 'workshop', 'Pyodide', 'JavaScript', 'salvos localmente', 'PDF'):
             self.assertIn(topic, introduction)
-        self.assertNotIn('Como usar este material', introduction)
-        # Reused 2.1-2.4 numbers are not aliases to the old wallet/crypto lessons.
-        for lesson in self.doc.select('article.lesson'):
-            text = lesson.get_text(' ', strip=True)
-            self.assertNotRegex(text, r'\bAula\s+2\.(?:[5-9]|1[0-4])\b')
-        for number in range(1, 4):
-            self.assertIn(f'Aula 2.{number + 1}', self.doc.select_one(f'#aula-2-{number} > .bridge').get_text())
-        self.assertIn('eventos encadeados e checkpoints', self.doc.select_one('#aula-1-13 > .bridge').get_text())
+        # Stable exercises now belong to their corresponding workshop modules.
+        for exercise, destination in [
+            ('native-multisig-window', 'aula-7-1'), ('multiasset-policy-identity', 'aula-9-1'),
+            ('eac-supply-arithmetic', 'aula-10-1'), ('plutus-successor-effects', 'aula-12-1'),
+            ('cip68-reference-name', 'aula-13-1'), ('merkle-sibling-order', 'aula-15-1'),
+        ]:
+            node = self.doc.select_one(f'pre[data-exercise-id="{exercise}"]')
+            self.assertEqual(node.find_parent('article')['id'], destination)
+
+    def test_introductory_lessons_precede_the_evidence_case(self):
+        lessons = self.doc.select('article.lesson[data-module="1"]')
+        self.assertEqual([lesson.select_one('.lesson-title').get_text() for lesson in lessons], [
+            'Redes, coordenação e descentralização',
+            'Blockchains: história e computação descentralizada',
+            'Registros e confiança',
+            'Dos dados aos bytes e ao hash',
+            'Como uma blockchain organiza registros',
+        ])
+        # Renumbering must retain the existing exercise identities and their new location.
+        for identity in ('utf8-encode-decode', 'sha256-message-comparison'):
+            example = self.doc.select_one(f'pre[data-exercise-id="{identity}"]')
+            self.assertEqual(example.find_parent('article')['id'], 'aula-1-4')
+        for number, lesson in enumerate(lessons, 1):
+            bridge = lesson.select_one(':scope > .bridge a')
+            destination = f'#aula-1-{number + 1}' if number < 5 else '#aula-2-1'
+            self.assertEqual(bridge['href'], destination)
+
+    def test_cip20_example_obeys_the_message_schema(self):
+        example = self.doc.select_one('#exemplo-cip20-mensagem code')
+        data = json.loads(example.get_text())
+        self.assertEqual(set(data), {'674'})
+        messages = data['674']['msg']
+        self.assertIsInstance(messages, list)
+        self.assertTrue(messages)
+        self.assertTrue(all(isinstance(line, str) and len(line.encode('utf-8')) <= 64 for line in messages))
+        refs = {a['href'] for a in self.doc.select('#referencias-modulo-4 a[href]')}
+        self.assertIn('https://cips.cardano.org/cip/CIP-0020', refs)
+
+    def test_cip25_example_preserves_the_asset_identity(self):
+        data = json.loads(self.doc.select_one('#exemplo-cip25-midia code').get_text())
+        metadata = data['721']
+        self.assertEqual(metadata['version'], 1)
+        policy = 'b42438993a121732d88cf0719ef8a895953e5cd686c48782bccec209'
+        self.assertEqual(len(bytes.fromhex(policy)), 28)
+        asset = metadata[policy]['MEDIA-001']
+        self.assertTrue(asset['name'])
+        self.assertTrue(asset['image'].startswith('https://example.org/'))
+        self.assertTrue(asset['mediaType'].startswith('image/'))
+        self.assertIn(policy, self.doc.select_one('[data-exercise-id="multiasset-policy-identity"] code').get_text())
+
+    def test_dpp_anchor_commits_to_the_displayed_document_bytes(self):
+        document = self.doc.select_one('#exemplo-dpp-documento code').get_text()
+        anchor = json.loads(self.doc.select_one('#exemplo-dpp-ancora code').get_text())
+        shown_digest = self.doc.select_one('#exemplo-dpp-digest code').get_text()
+        self.assertEqual(len(document.encode('utf-8')), 139)
+        self.assertTrue(document.endswith('\n'))
+        self.assertEqual(hashlib.sha256(document.encode('utf-8')).hexdigest(), shown_digest)
+        self.assertEqual(anchor['document_hash'], shown_digest)
+        self.assertEqual(anchor['hash_profile'], 'sha256-utf8-file-v1')
+        payload = json.loads(document)
+        self.assertEqual((anchor['product_id'], anchor['revision']), (payload['product_id'], payload['revision']))
+        for value in anchor.values():
+            if isinstance(value, str):
+                self.assertLessEqual(len(value.encode('utf-8')), 64)
+        self.assertNotEqual(hashlib.sha256(json.dumps(payload).encode()).hexdigest(), shown_digest)
+
+    def test_cip68_revision_model_preserves_reference_and_wrapper(self):
+        code = self.doc.select_one('[data-exercise-id="cip68-revision-proposal"] code').get_text()
+        with redirect_stdout(io.StringIO()):
+            values = execute(code, 'cip68-revision-proposal')
+        previous, proposed = values['anterior'], values['proposta']
+        self.assertEqual(previous['reference_nft'], proposed['reference_nft'])
+        self.assertEqual(previous['quantity'], proposed['quantity'])
+        self.assertEqual(proposed['quantity'], 1)
+        self.assertEqual(previous['datum']['version'], proposed['datum']['version'])
+        self.assertEqual(proposed['datum']['version'], 1)
+        self.assertEqual(previous['datum']['metadata']['record_version'], 3)
+        self.assertEqual(proposed['datum']['metadata']['record_version'], 4)
+        self.assertEqual(proposed['datum']['metadata']['artifact_hash'],
+                         hashlib.sha256('REC-0042: revisão 4\n'.encode('utf-8')).hexdigest())
+        other = values['preparar_revisao'](proposed, b'another revision')
+        self.assertEqual(other['datum']['metadata']['record_version'], 5)
+        self.assertEqual(proposed['datum']['metadata']['record_version'], 4)
+        with self.assertRaises(ValueError):
+            values['preparar_revisao']({'datum': {'version': 999}}, b'unsupported')
+
+    def test_incident_case_has_its_official_reference(self):
+        lesson = self.doc.select_one('#aula-14-2').get_text(' ', strip=True)
+        self.assertIn('21 de novembro de 2025', lesson)
+        self.assertIn('14 horas', lesson)
+        self.assertIn('versões de uma biblioteca', lesson)
+        self.assertIn('não foi uma migração de um contrato da aplicação', lesson)
+        self.assertIn('não significa somar todos os registros dos dois ramos', lesson)
+        refs = {a['href'] for a in self.doc.select('#referencias-modulo-14 a[href]')}
+        self.assertIn('https://cardanofoundation.org/blog/november-2025-cardano-shows-resilience', refs)
 
     def test_authored_identity_and_reference_destinations(self):
         for attribute in ('data-exercise-id', 'data-progress-id'):
@@ -57,25 +140,24 @@ class CurriculumTests(unittest.TestCase):
             config = json.loads(self.doc.find(id=pre['data-validator']).string)
             self.assertGreater(len(config['tests']), 0)
             self.assertEqual(len(config['tests']), len({t['name'] for t in config['tests']}))
-        refs = self.doc.select_one('#referencias-modulo-1')
-        urls = {a['href'] for a in refs.select('a[href]')}
+        urls = {a['href'] for a in self.doc.select('.module-references a[href]')}
         for cip in ('0001', '1694', '0005', '0019', '1852', '0030', '0025', '0067', '0068', '0031', '0032', '0040'):
             self.assertIn('https://cips.cardano.org/cip/CIP-' + cip, urls)
         self.assertIn('https://www.rfc-editor.org/rfc/rfc8032', urls)
         self.assertIn('https://www.rfc-editor.org/rfc/rfc8785', urls)
 
     def test_final_editorial_cleanup_and_plutus_objects(self):
-        policy = self.doc.select_one('#aula-1-3 .activity')
+        policy = self.doc.select_one('#quiz-aula-1-3-a1').find_parent(class_='activity')
         self.assertNotIn('Escreva os estados', policy.get_text())
         self.assertIn('reconheça o estado', policy.select_one('.box-label').get_text())
         self.assertEqual(len(policy.select('input[type="radio"]')), 3)
         self.assertEqual(policy.select_one('input[data-correct="true"]')['value'], 'a')
-        utxo = self.doc.select_one('#aula-1-7').get_text(' ', strip=True)
+        utxo = self.doc.select_one('#aula-3-1').get_text(' ', strip=True)
         self.assertNotIn('parâmetros vigentes, assunto da próxima aula', utxo)
-        self.assertIn('Na próxima aula, calcularemos a taxa e definiremos a validade', utxo)
-        prereq = self.doc.select_one('#aula-1-9 .prereq')
-        self.assertEqual({a['href'] for a in prereq.select('a')}, {'#aula-0-2', '#aula-1-6'})
-        for name in ('aula-1-13.html', 'references-1.html'):
+        self.assertIn('Na Aula 6.1, calcularemos a taxa e definiremos a validade', utxo)
+        prereq = self.doc.select_one('#aula-4-1 .prereq')
+        self.assertEqual({a['href'] for a in prereq.select('a')}, {'#aula-1-4', '#aula-6-1'})
+        for name in ('aula-13-1.html', 'aula-13-2.html', 'references-13.html'):
             self.assertNotRegex(self.sources['content/pt-BR/' + name], r'\bprefixes\b')
         figure = self.doc.select_one('#fig-aula-1-12-proposta')
         self.assertEqual(len(figure.select('use[href="#u7-note"]')), 2)
@@ -95,12 +177,13 @@ class CurriculumTests(unittest.TestCase):
             with self.subTest(language=language):
                 _, html, _ = build.render_book(language, self.sources)
                 doc = BeautifulSoup(html, 'html.parser')
-                for number in ('1-7', '1-12', '1-13'):
+                numbers = ('3-1', '12-1', '13-1', '13-2') if language == 'pt-BR' else ('1-7', '1-12', '1-13')
+                for number in numbers:
                     lesson = doc.select_one('#aula-' + number)
                     self.assertNotRegex(str(lesson), r'\b[a-z](?:…)?#\d\b')
                     for text in lesson.select('svg text'):
                         value = text.get_text().strip()
-                        if '#' in value:
+                        if re.fullmatch(r'[0-9a-f]+#\d+', value):
                             self.assertRegex(value, r'^[0-9a-f]{12}…#\d+$')
                 payment = doc.select_one('#fig-aula-1-7-pagamento')
                 outputs = [n.get_text() for n in payment.select('.u7-outputs .u7-serial')]
@@ -108,23 +191,23 @@ class CurriculumTests(unittest.TestCase):
                 self.assertEqual(outputs[0].split('#')[0], outputs[1].split('#')[0])
                 self.assertNotEqual(payment.select_one('.u7-input .u7-serial').get_text().split('#')[0],
                                     outputs[0].split('#')[0])
-                self.assertEqual([n['value'] for n in doc.select('#aula-1-7 input[data-correct="true"]')],
-                                 ['c', 'b'])
-                notes = [n.get_text() for n in doc.select('#aula-1-13 .output-ref')]
+                utxo = doc.select_one('#aula-3-1' if language == 'pt-BR' else '#aula-1-7')
+                self.assertEqual([n['value'] for n in utxo.select('input[data-correct="true"]')], ['c', 'b'])
+                notes = [n.get_text() for n in doc.select('.cip68-figure .output-ref')]
                 self.assertEqual(len(notes), 5)
                 self.assertEqual(len(set(notes)), 3)
                 self.assertEqual(notes[1:4], [notes[1]] * 3)
-                assets = doc.select_one('#aula-1-10')
+                example = doc.select_one('[data-exercise-id="multiasset-policy-identity"] code')
+                assets = example.find_parent('article')
                 self.assertNotRegex(assets.get_text(' ', strip=True), r'\bP[12]\b')
                 for text in assets.select('svg text'):
                     self.assertNotRegex(text.get_text(), r'^(?:Ativo|Asset) [ABC]$')
-                example = assets.select_one('[data-exercise-id="multiasset-policy-identity"] code').get_text()
-                policy_ids = re.findall(r'ScriptHash\(bytes.fromhex\("([0-9a-f]{56})"\)\)', example)
+                policy_ids = re.findall(r'ScriptHash\(bytes.fromhex\("([0-9a-f]{56})"\)\)', example.get_text())
                 self.assertEqual(len(policy_ids), 2)
                 headings = [n.get_text() for n in assets.select('svg text.cap')]
                 self.assertEqual([heading.split()[-1] for heading in headings],
                                  [policy_id[:12] + '…' for policy_id in policy_ids])
-                privacy = doc.select_one('#aula-2-4')
+                privacy = doc.select_one('#aula-16-2' if language == 'pt-BR' else '#aula-2-4')
                 labels = [n.get_text(' ', strip=True) for n in privacy.select('svg text')]
                 self.assertFalse(set(labels) & {'D', 'N', 'C', 'C′'})
                 expected = (('Compromisso recalculado', 'Compromisso publicado') if language == 'pt-BR'
@@ -137,14 +220,15 @@ class CurriculumTests(unittest.TestCase):
             with self.subTest(language=language):
                 _, html, _ = build.render_book(language, self.sources)
                 doc = BeautifulSoup(html, 'html.parser')
-                for number in ('1-12', '1-13'):
+                numbers = ('12-1', '13-1', '13-2') if language == 'pt-BR' else ('1-12', '1-13')
+                for number in numbers:
                     source = self.sources[f'content/{language}/aula-{number}.html']
                     self.assertNotIn('R-42', source)
                     self.assertNotIn('r-42.svg', source)
                     self.assertNotIn('522d3432', source)
                     self.assertIn('REC-0042', source)
-                lesson = doc.select_one('#aula-1-13')
-                demo = lesson.select_one('[data-exercise-id="cip68-labeled-names-demo"] code')
+                demo = doc.select_one('[data-exercise-id="cip68-labeled-names-demo"] code')
+                lesson = demo.find_parent('article')
                 with redirect_stdout(io.StringIO()):
                     values = execute(demo.get_text(), 'cip68-record-id')
                 self.assertEqual(values['base'], b'REC-0042')
@@ -158,8 +242,13 @@ class CurriculumTests(unittest.TestCase):
                 self.assertIn(values[reference_key].hex(), lesson.select_one('.answer').get_text())
 
     def test_governance_and_shelley_lesson_scope(self):
-        governance = self.doc.select_one('#aula-1-4')
-        shelley = self.doc.select_one('#aula-1-5')
+        governance = self.doc.select_one('#governanca-e-parametros')
+        self.assertEqual(governance.name, 'section')
+        self.assertIsNone(governance.find_parent('details'))
+        lesson = governance.find_parent('article')
+        self.assertEqual(len(lesson.select('.objectives')), 1)
+        self.assertEqual(len(lesson.select('.closing')), 1)
+        shelley = self.doc.select_one('#aula-5-2')
         self.assertNotRegex(governance.get_text(' ', strip=True), r'Academy|CBCA|ficha de fonte')
         self.assertNotRegex(shelley.get_text(' ', strip=True), r'Icarus|BIP-39|PBKDF2')
         self.assertIn('ratificada', governance.get_text())
@@ -174,12 +263,12 @@ class CurriculumTests(unittest.TestCase):
         self.assertNotRegex(refs, r'Academy|CBCA|Icarus|BIP-39')
 
     def test_hash_lesson_uses_the_message_example_throughout(self):
-        lesson = self.doc.select_one('#aula-0-2')
-        self.assertEqual(len(lesson.select('pre[data-python-runner]')), 1)
-        self.assertEqual(len(lesson.select('.activity')), 1)
-        self.assertEqual(len(lesson.select('figure')), 3)
+        lesson = self.doc.select_one('#aula-1-4')
+        self.assertEqual(len(lesson.select('pre[data-python-runner]')), 4)
+        self.assertEqual(len(lesson.select('.activity')), 3)
+        self.assertEqual(len(lesson.select('.hash-fig')), 3)
         self.assertNotRegex(lesson.get_text(' ', strip=True),
-                            r'(?i)resumo|REL-2026|20\.04|20\.40|400 bytes|canônic|Argon2|PBKDF2|scrypt')
+                            r'(?i)REL-2026|20\.04|20\.40|400 bytes|Argon2|PBKDF2|scrypt')
         example = lesson.select_one('[data-exercise-id="sha256-message-comparison"] code')
         output = io.StringIO()
         with redirect_stdout(output):
@@ -192,12 +281,12 @@ class CurriculumTests(unittest.TestCase):
         self.assertEqual(len(quiz.select('input[type="radio"]')), 4)
         self.assertEqual([item['value'] for item in quiz.select('[data-correct="true"]')], ['c'])
         self.assertIsNotNone(lesson.select_one('#atividade-aula-0-2-a2'))
-        self.assertIn('atividade da Aula 0.2', self.doc.select_one('#aula-0-4 .closing').get_text())
+        self.assertIn('atividade da Aula 1.4', self.doc.select_one('#aula-5-1 .closing').get_text())
 
     def test_signature_example_uses_real_verification(self):
-        lesson = self.doc.select_one('#aula-0-4')
-        self.assertEqual(len(lesson.select('pre[data-python-runner]')), 1)
-        self.assertEqual(len(lesson.select('.activity')), 1)
+        lesson = self.doc.select_one('#aula-5-1')
+        self.assertEqual(len(lesson.select('pre[data-python-runner]')), 3)
+        self.assertEqual(len(lesson.select('.activity')), 3)
         pre = lesson.select_one('[data-exercise-id="ed25519-message-verification"]')
         self.assertEqual(pre['data-python-package'], 'cryptography')
         output = io.StringIO()
@@ -221,8 +310,9 @@ class CurriculumTests(unittest.TestCase):
                 key.verify(sig, data)
 
     def test_pycardano_demonstrations_prepare_the_activity(self):
-        lesson = self.doc.select_one('#aula-1-6')
-        examples = lesson.select('pre[data-python-packages]')
+        lesson = self.doc.select_one('#aula-6-1')
+        examples = [lesson.select_one(f'pre[data-exercise-id="{identity}"]') for identity in (
+            'body-cbor-sdk-demo', 'body-hash-bytes-demo', 'body-hash-witness-message')]
         self.assertEqual([pre['data-exercise-id'] for pre in examples], [
             'body-cbor-sdk-demo', 'body-hash-bytes-demo', 'body-hash-witness-message'])
         for demonstration in examples[:2]:
@@ -245,7 +335,7 @@ class CurriculumTests(unittest.TestCase):
         examples = self.doc.select('pre > code.language-python')
         self.assertTrue(examples)
         for index, code in enumerate(examples):
-            if code.parent.get('data-python-runner') == 'false':
+            if code.parent.get('data-python-runner') == 'false' or code.parent.get('data-network') == 'true':
                 continue
             name = code.find_parent('article')['id'] + f':example-{index}'
             with self.subTest(example=name), redirect_stdout(io.StringIO()):

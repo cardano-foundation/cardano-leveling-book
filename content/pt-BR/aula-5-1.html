@@ -1,0 +1,283 @@
+---
+title: Chaves e assinaturas digitais
+map_title: Chaves e assinaturas digitais
+summary: Gerar, assinar e verificar; posse da chave, identidade e autoridade.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>distinguir as funções da chave privada e da chave pública em uma assinatura;</li>
+<li>explicar por que um segredo precisa de geração imprevisível e por que um hash não acrescenta a entropia que falta;</li>
+<li>reconhecer a exposição de um segredo, inclusive quando ele aparece em outra representação;</li>
+<li>identificar as entradas e as saídas de assinar e de verificar;</li>
+<li>distinguir uma verificação válida de uma confirmação de identidade, de verdade ou de permissão.</li>
+</ol></div>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>A aula <a href="#aula-1-4">1.4</a> tratou de bytes, de codificação e de hashes. Aqui você vai precisar converter texto em UTF-8 e lembrar que qualquer pessoa com os mesmos bytes pode repetir o cálculo de um hash.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como permitir a verificação sem compartilhar a capacidade de assinar?</p></div></div>
+
+<h3 id="aula-5-1-s1">1. Verificar sem receber o segredo</h3>
+<p>Ao receber uma mensagem, um programa pode precisar conferir um vínculo com uma chave conhecida. Um hash calculado apenas sobre a mensagem não cria esse vínculo: qualquer pessoa que tenha os bytes pode repetir o cálculo.</p>
+<p>Uma <strong>assinatura digital</strong> depende também de um segredo. O desafio é permitir que outras pessoas a confiram sem lhes entregar esse segredo e, com ele, a capacidade de produzir assinaturas.</p>
+<p>Um <strong>par de chaves</strong> separa essas funções. A <strong>chave privada</strong> permite assinar e precisa ficar protegida. A <strong>chave pública</strong>, matematicamente relacionada à privada, permite verificar e pode ser compartilhada. Em um esquema seguro, conhecer a pública não torna viável recuperar a privada nem forjar assinaturas.</p>
+
+<style id="aula-0-3-key-figures-styles">
+/* Key symbol and custody boundary adapted from the workshop scene
+   assets/svg/scenes/who-holds-the-key.svg; calculation circle from
+   assets/svg/scenes/credential-hash.svg. No wallet or network semantics. */
+#aula-5-1 .key-fig { margin:28px 0 34px; width:100%; max-width:100%; break-inside:avoid; font-family:var(--font-sans); }
+#aula-5-1 .kf-derivation { display:grid; grid-template-columns:minmax(0,1fr) 140px minmax(0,1fr); align-items:center; gap:12px; }
+#aula-5-1 .kf-holder { min-width:0; padding:18px 10px; text-align:center; }
+#aula-5-1 .kf-private { border:1.5px dashed var(--sp-warning); border-radius:6px; }
+#aula-5-1 .kf-key { display:block; width:56px; height:64px; margin:0 auto 10px; fill:none; stroke:var(--sp-warning); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+#aula-5-1 .kf-public .kf-key { stroke:var(--sp-info); }
+#aula-5-1 .kf-label { display:block; color:var(--ink); font:600 16px/1.4 var(--font-sans); }
+#aula-5-1 .kf-note { display:block; margin-top:6px; color:var(--ink-dim); font:14px/1.5 var(--font-sans); }
+#aula-5-1 .kf-route { display:flex; align-items:center; justify-content:center; gap:4px; }
+#aula-5-1 .kf-operation { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:76px; height:76px; border:2.5px solid var(--sp-info); border-radius:50%; color:var(--ink); font:600 14px var(--font-sans); }
+#aula-5-1 .kf-arrow { display:block; width:28px; height:20px; flex-shrink:0; color:var(--sp-info); }
+#aula-5-1 .kf-copy { display:grid; grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr); align-items:start; gap:8px; }
+#aula-5-1 .kf-copy-route { padding-top:40px; text-align:center; }
+#aula-5-1 .kf-copy-route .kf-arrow { width:56px; margin:8px auto; }
+#aula-5-1 .kf-copy .kf-label { margin-bottom:14px; }
+#aula-5-1 .kf-copy .kf-note { color:var(--ink); }
+@media (max-width:600px) {
+  #aula-5-1 .kf-derivation { grid-template-columns:1fr; gap:4px; justify-items:center; }
+  #aula-5-1 .kf-derivation .kf-holder { width:100%; max-width:240px; box-sizing:border-box; }
+  #aula-5-1 .kf-route { flex-direction:column; gap:8px; padding:8px 0; }
+  #aula-5-1 .kf-route .kf-arrow { transform:rotate(90deg); }
+  #aula-5-1 .kf-copy { grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr); gap:0; }
+  #aula-5-1 .kf-copy .kf-holder { padding:12px 2px; }
+  #aula-5-1 .kf-copy .kf-label { font-size:14px; }
+  #aula-5-1 .kf-copy .kf-note { font-size:13px; }
+  #aula-5-1 .kf-copy-route { padding-top:33px; }
+  #aula-5-1 .kf-copy-route .kf-arrow { width:40px; }
+}
+@media print {
+  #aula-5-1 .kf-derivation { grid-template-columns:minmax(0,1fr) 140px minmax(0,1fr); }
+  #aula-5-1 .kf-route { flex-direction:row; padding:0; gap:4px; }
+  #aula-5-1 .kf-route .kf-arrow { transform:none; }
+}
+</style>
+<figure class="fig key-fig" id="fig-aula-0-3-par" aria-labelledby="caption-aula-0-3-par">
+<div class="kf-derivation">
+<div class="kf-holder kf-private">
+<svg class="kf-key" viewBox="0 0 56 64" aria-hidden="true"><circle cx="28" cy="17" r="13"/><path d="M28 30V59H38 M28 49H36"/></svg>
+<span class="kf-label">Chave privada</span><span class="kf-note">Permite assinar.<br>Fica sob custódia.</span>
+</div>
+<div class="kf-route">
+<svg class="kf-arrow" viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10H25 M19 4L25 10L19 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+<span class="kf-operation">derivar</span>
+<svg class="kf-arrow" viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10H25 M19 4L25 10L19 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+</div>
+<div class="kf-holder kf-public">
+<svg class="kf-key" viewBox="0 0 56 64" aria-hidden="true"><circle cx="28" cy="17" r="13"/><path d="M28 30V59H38 M28 49H36"/></svg>
+<span class="kf-label">Chave pública</span><span class="kf-note">Permite verificar.<br>Pode ser compartilhada.</span>
+</div>
+</div>
+<figcaption id="caption-aula-0-3-par">O procedimento do esquema obtém a parte pública a partir do material privado. Com parâmetros seguros, o caminho inverso deve ser computacionalmente impraticável.</figcaption>
+</figure>
+
+<h3 id="aula-5-1-s2">2. Gerar um segredo imprevisível</h3>
+<p>Nome, data ou frase comum oferecem possibilidades que um atacante pode testar. Calcular o hash desses dados não remove a previsibilidade: basta repetir a transformação em cada tentativa. O comprimento do resultado, por si só, não indica a dificuldade de adivinhar sua origem.</p>
+<p>A geração de chaves usa uma fonte de aleatoriedade apropriada para segurança. A incerteza sobre o valor gerado é descrita pela <strong>entropia</strong>. Em Python, o módulo <code>secrets</code> permite obter bytes dessa fonte.</p>
+<p>Execute o exemplo para gerar 32 bytes e vê-los em hexadecimal. O valor é exposto na saída e pode ficar salvo no navegador: use-o apenas para estudo, nunca como segredo de um sistema real.</p>
+<pre data-python-runner="true" data-exercise-id="random-secret-bytes"><code class="language-python">import secrets
+
+segredo = secrets.token_bytes(32)
+
+print(segredo.hex())
+print(len(segredo), "bytes")
+</code></pre>
+<p>A chamada <code>token_bytes(32)</code> retorna um objeto <code>bytes</code>. <code>len(segredo)</code> informa seu tamanho, enquanto <code>hex()</code> escreve cada byte com dois caracteres. Execute novamente: você verá uma nova amostra, também com 32 bytes. A aparência dos resultados não comprova a qualidade da fonte; a escolha de <code>secrets</code> é o que importa aqui.</p>
+<p>Esses bytes são material para estudar a geração de segredos, não uma chave pronta para qualquer algoritmo. Para gerar um par de chaves real, uma biblioteca criptográfica aplica os procedimentos e formatos do esquema escolhido.</p>
+
+<h3 id="aula-5-1-s3">3. A parte pública não é outra escrita do segredo</h3>
+<p>Obter a chave pública a partir do material privado é uma <strong>derivação</strong> definida pelo esquema. Não basta escolher dois números aleatórios e chamar um de privado e o outro de público: eles precisam ter a relação matemática que permite assinar e verificar.</p>
+<p>Essa derivação também não é uma conversão para hexadecimal ou base64. Essas representações preservam o valor e podem ser desfeitas. Se alguém receber a chave privada em hexadecimal, terá recebido a própria chave privada, não uma chave pública.</p>
+<p>A chave pública pode circular sem oferecer a capacidade de assinar, mas seu valor não informa sozinho a quem ela pertence. Para verificar uma assinatura de uma pessoa ou equipamento específico, é preciso confirmar essa associação, por exemplo em um cadastro confiável ou por outro canal já conhecido.</p>
+
+<h3 id="aula-5-1-s4">4. Proteger todas as cópias</h3>
+<p>Considere uma aplicação que assina mensagens e registra seu funcionamento em um <strong>log</strong>. Esse registro pode ser encaminhado a uma equipe de suporte. Se contiver a chave privada, levará junto uma cópia do segredo, mesmo que o arquivo original da chave tenha acesso restrito.</p>
+<p>O mesmo cuidado vale para configurações, cópias de segurança e conversas. Proteger o armazenamento e controlar quem acessa o material privado fazem parte da <strong>custódia</strong> da chave. O necessário para investigar uma falha de verificação são a mensagem, a assinatura e a chave pública usada, não a chave privada.</p>
+
+<h3 id="aula-5-1-s5">5. O efeito de uma cópia indevida</h3>
+<p>Suponha que outra pessoa tenha copiado a chave privada de um log. Ela passa a poder produzir assinaturas que serão verificadas com a mesma chave pública do emissor. O cálculo não distingue duas pessoas que usam o mesmo segredo.</p>
+<figure class="fig key-fig" id="fig-aula-0-3-copia" aria-labelledby="caption-aula-0-3-copia">
+<div class="kf-copy">
+<div class="kf-holder">
+<span class="kf-label">Emissor</span>
+<svg class="kf-key" viewBox="0 0 56 64" aria-hidden="true"><circle cx="28" cy="17" r="13"/><path d="M28 30V59H38 M28 49H36"/></svg>
+<span class="kf-note">Mantém a chave.<br>Pode assinar.</span>
+</div>
+<div class="kf-copy-route"><span class="kf-note">cópia</span><svg class="kf-arrow" viewBox="0 0 56 20" aria-hidden="true"><path d="M1 10H53 M47 4L53 10L47 16" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+<div class="kf-holder">
+<span class="kf-label">Quem copiou</span>
+<svg class="kf-key" viewBox="0 0 56 64" aria-hidden="true"><circle cx="28" cy="17" r="13"/><path d="M28 30V59H38 M28 49H36"/></svg>
+<span class="kf-note">Tem o mesmo segredo.<br>Também pode assinar.</span>
+</div>
+</div>
+<figcaption id="caption-aula-0-3-copia">Copiar o segredo não o retira do emissor. Os dois passam a ter a capacidade de produzir assinaturas verificáveis com a mesma chave pública.</figcaption>
+</figure>
+<p>Apagar o log não desfaz cópias já obtidas. É preciso interromper o uso do par comprometido, gerar um substituto e atualizar as referências dos verificadores por um procedimento confiável. As assinaturas do período de exposição também precisam ser investigadas; o resultado da verificação, sozinho, não revela quem as produziu.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: avalie a exposição</div>
+<p>Atende ao Objetivo 3. Uma chave privada apareceu em hexadecimal num log compartilhado com a equipe de suporte. A equipe apagou o log e continuou usando o mesmo par de chaves.</p>
+<form class="activity-quiz" id="quiz-aula-0-3-a1" data-answer="answer-aula-0-3-a1">
+<fieldset class="quiz-question"><legend>Qual avaliação dessa decisão é correta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-0-3-a1" type="radio" value="a"/><span class="quiz-option-text">A exclusão encerrou a exposição, pois a chave deixou de estar disponível naquele arquivo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-3-a1" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Quem copiou o valor ainda pode usá-lo para assinar, mesmo depois da exclusão do log.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-3-a1" type="radio" value="c"/><span class="quiz-option-text">Só seria necessário trocar o par se as assinaturas produzidas com ele passassem a falhar.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-3-a1" type="radio" value="d"/><span class="quiz-option-text">Converter a chave para base64 antes de continuar usando o par evitaria assinaturas indevidas.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-0-3-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Hexadecimal e base64 preservam o segredo em representações reversíveis. Apagar um arquivo não elimina cópias já obtidas, e assinaturas produzidas por quem copiou a chave podem continuar válidas. A exposição exige tratar a custódia e substituir o par, sem esperar uma falha de verificação.</p>
+</div></details>
+</div>
+
+<div class="activity" id="code-question-aula-0-3-c1" data-progress-id="secret-length-log-activity"><div class="box-label">Atividade 2: retire o segredo da saída</div>
+<p>Atende aos Objetivos 2 e 3. O programa abaixo deveria registrar apenas o tamanho do material gerado, mas está expondo seu valor. Execute para observar a saída. Depois, altere a linha de <code>registro</code> para mostrar a quantidade de bytes, sem reduzir nem exibir o segredo. Use <strong>Validar solução</strong> para conferir.</p>
+<pre data-python-runner="true" data-exercise-id="secret-length-log" data-exercise-version="1" data-validator="secret-length-log-tests"><code class="language-python">import secrets
+
+segredo = secrets.token_bytes(32)
+registro = segredo.hex()
+
+print(registro, "bytes")
+</code></pre>
+<script type="application/json" id="secret-length-log-tests">
+{"version":1,"tests":[{"name":"Material preservado","code":"assert isinstance(segredo, bytes) and len(segredo) == 32, 'Preserve os 32 bytes do segredo; altere apenas o dado que será exibido.'"},{"name":"Registro sem o valor do segredo","code":"assert type(registro) is int and registro == len(segredo), 'O registro deve conter a quantidade de bytes, não o segredo em outra representação.'"}]}
+</script>
+<details class="answer" id="answer-aula-0-3-a2"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>O tamanho é uma informação sobre o segredo, não uma escrita de seu valor. A função que conta os bytes permite obter essa quantidade sem converter nem expor o conteúdo. A saída deve mostrar <code>32 bytes</code>. Converter para base64 ou omitir apenas alguns caracteres não atende ao pedido de registrar somente o tamanho.</p>
+</div></details>
+</div>
+
+<h3 id="aula-5-1-s6">6. Uma relação que pode ser verificada</h3>
+<p>Uma aplicação pode precisar conferir se uma mensagem foi assinada com uma chave que ela reconhece. Essa verificação deve funcionar tanto para mensagens que acabam de chegar quanto para registros guardados, sem exigir acesso ao segredo de quem assinou.</p>
+<p>Uma <strong>assinatura digital</strong> é uma sequência de bytes calculada com a chave privada sobre uma mensagem. Para verificá-la, o programa reúne a mensagem em bytes, a assinatura e a chave pública escolhida. O resultado informa se essa combinação é válida segundo o esquema criptográfico.</p>
+<p>Uma rubrica digitalizada é uma imagem que pode ser copiada para outro documento. A assinatura criptográfica depende dos bytes assinados, não de uma aparência visual. Em um esquema seguro, alterar a mensagem e recalcular seu hash não basta para produzir uma assinatura válida com a chave do emissor.</p>
+<p>Também não trate a assinatura como uma impressão digital de identidade. Ela comprova o acesso à chave, do mesmo modo que o leitor de uma catraca libera a passagem para quem porta a credencial cadastrada, sem dizer quem é a pessoa em outros contextos.</p>
+<p>Também não trate a assinatura como uma impressão digital do conteúdo, no sentido de identidade única. Ela comprova o acesso à chave, como o leitor biométrico de uma catraca comprova que quem está ali tem a credencial cadastrada, sem dizer quem é essa pessoa em outro contexto. Quem assina se identifica por portar a chave, e o que se confirma é essa posse.</p>
+
+<style id="aula-0-4-signature-figures-styles">
+/* Calculation circles adapted from assets/svg/scenes/credential-hash.svg;
+   document silhouette from assets/svg/objects/document.svg; key symbol
+   from assets/svg/scenes/who-holds-the-key.svg in the workshop library.
+   The signature is a separate byte artifact, not a hash or approval seal. */
+#aula-5-1 .signature-fig { margin:28px 0 34px; width:100%; max-width:100%; break-inside:avoid; font-family:var(--font-sans); }
+#aula-5-1 .sf-flow { display:grid; grid-template-columns:minmax(0,1.25fr) 140px minmax(0,.9fr); gap:16px; align-items:center; padding:18px 0; }
+#aula-5-1 .sf-flow + .sf-flow { margin-top:10px; padding-top:28px; border-top:1px solid var(--rule-soft); }
+#aula-5-1 .sf-inputs { display:flex; flex-direction:column; align-items:center; gap:14px; min-width:0; }
+#aula-5-1 .sf-document { position:relative; box-sizing:border-box; width:100%; max-width:225px; padding:20px 18px 16px; border:1.5px solid var(--ink-dim); background:var(--paper); text-align:left; }
+#aula-5-1 .sf-document::after { content:""; position:absolute; top:0; right:0; width:14px; height:14px; background:linear-gradient(45deg,var(--tint) 47%,var(--ink-dim) 48%,var(--ink-dim) 53%,var(--paper) 54%); border-left:1px solid var(--ink-dim); border-bottom:1px solid var(--ink-dim); }
+#aula-5-1 .sf-document code { padding:0; background:none; color:var(--ink); font:14px/1.7 var(--font-mono); white-space:normal; }
+#aula-5-1 .sf-note { display:block; margin-top:6px; color:var(--ink-dim); font:13px/1.5 var(--font-sans); }
+#aula-5-1 .sf-key { display:flex; align-items:center; justify-content:center; gap:10px; padding:8px 12px; color:var(--ink); font:14px/1.5 var(--font-sans); }
+#aula-5-1 .sf-key svg { width:24px; height:34px; flex-shrink:0; fill:none; stroke:var(--sp-warning); stroke-width:2; stroke-linecap:round; }
+#aula-5-1 .sf-private { border:1.5px dashed var(--sp-warning); border-radius:4px; }
+#aula-5-1 .sf-public svg { stroke:var(--sp-info); }
+#aula-5-1 .sf-route { display:flex; align-items:center; justify-content:center; gap:4px; }
+#aula-5-1 .sf-operation { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:76px; height:76px; border:2.5px solid var(--sp-info); border-radius:50%; color:var(--ink); font:600 14px var(--font-sans); }
+#aula-5-1 .sf-arrow { display:block; width:28px; height:20px; flex-shrink:0; color:var(--sp-info); }
+#aula-5-1 .sf-signature { box-sizing:border-box; width:max-content; max-width:100%; margin-inline:auto; padding:12px 18px; border:1.5px solid var(--ink-dim); border-bottom:4px double var(--ink-dim); color:var(--ink); background:var(--paper); text-align:center; font:14px var(--font-mono); }
+#aula-5-1 .sf-output { min-width:0; text-align:center; }
+#aula-5-1 .sf-result { color:var(--ink); font:600 16px/1.5 var(--font-sans); }
+@media (max-width:600px) {
+  #aula-5-1 .sf-flow { grid-template-columns:1fr; justify-items:center; gap:8px; }
+  #aula-5-1 .sf-inputs { width:100%; max-width:240px; }
+  #aula-5-1 .sf-route { flex-direction:column; gap:8px; padding:8px 0; }
+  #aula-5-1 .sf-route .sf-arrow { transform:rotate(90deg); }
+}
+@media print {
+  #aula-5-1 .sf-flow { grid-template-columns:minmax(0,1.25fr) 140px minmax(0,.9fr); gap:16px; }
+  #aula-5-1 .sf-route { flex-direction:row; gap:4px; padding:0; }
+  #aula-5-1 .sf-route .sf-arrow { transform:none; }
+}
+</style>
+<figure class="fig signature-fig" id="fig-aula-0-4-fluxo" aria-labelledby="caption-aula-0-4-fluxo">
+<div class="sf-flow">
+<div class="sf-inputs">
+<div class="sf-document"><code>falha de comunicação</code><span class="sf-note">mensagem em UTF-8</span></div>
+<div class="sf-key sf-private"><svg viewBox="0 0 24 34" aria-hidden="true"><circle cx="12" cy="9" r="7"/><path d="M12 16V32H19 M12 26H17"/></svg><span>chave privada</span></div>
+</div>
+<div class="sf-route"><svg class="sf-arrow" viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10H25 M19 4L25 10L19 16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="sf-operation">assinar</span><svg class="sf-arrow" viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10H25 M19 4L25 10L19 16" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+<div class="sf-output"><div class="sf-signature">assinatura</div><span class="sf-note">novo dado calculado</span></div>
+</div>
+<div class="sf-flow">
+<div class="sf-inputs">
+<div class="sf-document"><code>falha de comunicação</code><span class="sf-note">bytes recebidos</span></div>
+<div class="sf-signature">assinatura</div>
+<div class="sf-key sf-public"><svg viewBox="0 0 24 34" aria-hidden="true"><circle cx="12" cy="9" r="7"/><path d="M12 16V32H19 M12 26H17"/></svg><span>chave pública</span></div>
+</div>
+<div class="sf-route"><svg class="sf-arrow" viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10H25 M19 4L25 10L19 16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="sf-operation">verificar</span><svg class="sf-arrow" viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10H25 M19 4L25 10L19 16" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+<div class="sf-output"><span class="sf-result">válida ou inválida</span><span class="sf-note">para esta combinação</span></div>
+</div>
+<figcaption id="caption-aula-0-4-fluxo">Assinar recebe a mensagem e a parte privada e produz a assinatura. Verificar reúne três entradas e devolve um resultado; a parte privada não entra nessa etapa.</figcaption>
+</figure>
+
+<h3 id="aula-5-1-s7">7. Assinar e verificar uma mensagem</h3>
+<p>Usaremos Ed25519 por meio da biblioteca <code>cryptography</code>. O exemplo gera um par de chaves, assina uma mensagem e verifica duas versões dela.</p>
+<pre data-python-runner="true" data-python-package="cryptography" data-exercise-id="ed25519-message-verification" data-exercise-version="1"><code class="language-python">from cryptography.hazmat.primitives.asymmetric import ed25519
+from cryptography.exceptions import InvalidSignature
+
+chave_privada = ed25519.Ed25519PrivateKey.generate()
+chave_publica = chave_privada.public_key()
+
+mensagem_original = "falha de comunicação"
+assinatura = chave_privada.sign(mensagem_original.encode("utf-8"))
+
+for mensagem_recebida in [mensagem_original, "Falha de comunicação"]:
+    try:
+        chave_publica.verify(assinatura, mensagem_recebida.encode("utf-8"))
+        print("Assinatura confere:", mensagem_recebida)
+    except InvalidSignature:
+        print("Assinatura não confere:", mensagem_recebida)
+</code></pre>
+<p><code>sign()</code> produz a assinatura em bytes. O laço <code>for</code> repete a verificação para as duas mensagens, mantendo a mesma assinatura e a mesma chave pública. Quando a combinação não confere, a biblioteca sinaliza <code>InvalidSignature</code>, tratado pelo bloco <code>except</code>.</p>
+<p>A primeira mensagem confere; a segunda não. Experimente outra alteração no segundo texto e execute novamente.</p>
+<p>Na Cardano, esse par de operações aparece dentro da transação. O que se assina é o corpo, com entradas, saídas e taxa; a chave de verificação e a assinatura entram num conjunto à parte, o conjunto de testemunhas. O corpo continua o mesmo depois de assinado, e é isso que permite reunir assinaturas de várias partes sem recalcular o identificador da transação.</p>
+<p>Na Cardano, esse par de operações aparece dentro da transação. O que se assina é o corpo, com entradas, saídas e taxa; a chave de verificação e a assinatura entram em um conjunto à parte, o <strong>witness set</strong>. O corpo não muda quando alguém assina, e é isso que permite reunir assinaturas de várias partes mantendo o mesmo identificador da transação.</p>
+
+<h3 id="aula-5-1-s8">8. Preservar os bytes assinados</h3>
+<p>O texto alterado continua legível, mas seus bytes já não correspondem à mensagem assinada.</p>
+<p>Considere agora um equipamento que assina os bytes de um arquivo JSON com o resultado de um teste. Uma aplicação importa seus dados e reexporta o arquivo. Mesmo preservando campos e valores, essa nova escrita pode mudar os bytes. A assinatura foi produzida para a representação anterior.</p>
+<p>Quem verifica precisa preservar os bytes assinados ou reconstruí-los por uma regra exata, combinada antes da assinatura. Dizer apenas que os dois arquivos contêm o mesmo JSON não define quais bytes entram no cálculo.</p>
+
+<h3 id="aula-5-1-s9">9. Escolher a chave pública esperada</h3>
+<p>Uma falha de verificação não aponta sozinha a causa. A mensagem pode ter mudado, a assinatura pode estar danificada ou a chave pública escolhida pode não ser a correspondente. O teste avalia a combinação, não cada entrada isoladamente.</p>
+<p>Suponha que alguém apresente uma mensagem, uma assinatura e uma chave pública, todas preparadas por essa pessoa. A combinação pode ser válida. Isso não demonstra que a chave seja de quem você esperava receber a mensagem.</p>
+<p>A associação com uma pessoa ou equipamento precisa vir de uma referência confiável, como um cadastro ou uma confirmação por outro canal conhecido. Um nome escrito na mensagem também é apenas uma declaração. E, como vimos na aula anterior, a verificação não revela se a parte privada foi copiada.</p>
+
+<h3 id="aula-5-1-s10">10. O que continua fora do cálculo</h3>
+<p>Uma assinatura pode ser válida para a mensagem <code>falha de comunicação</code> mesmo que o equipamento não tenha sofrido essa falha. O cálculo não observa o teste. Conferir o acontecimento exige evidências do processo; saber se o responsável podia aprovar o registro exige regras de autorização.</p>
+<p>A mensagem também continua legível. Assinar não cifra seu conteúdo nem impede cópias. Quando é necessário restringir a leitura, entram mecanismos de <strong>confidencialidade</strong>, como cifragem e controle de acesso às chaves de leitura.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: interprete duas verificações</div>
+<p>Atende ao Objetivo 5. Um sistema guarda a chave pública confirmada de uma pessoa. Chega uma mensagem com uma assinatura e uma nova chave pública. A assinatura passa na verificação com a chave recebida, mas falha com a chave já cadastrada.</p>
+<form class="activity-quiz" id="quiz-aula-0-4-a1" data-answer="answer-aula-0-4-a1">
+<fieldset class="quiz-question"><legend>Que conclusão o sistema pode tirar?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-0-4-a1" type="radio" value="a"/><span class="quiz-option-text">O sucesso com a chave recebida é suficiente para substituir automaticamente a chave do cadastro.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-4-a1" type="radio" value="b"/><span class="quiz-option-text">A falha com a chave cadastrada comprova que a mensagem foi alterada depois de assinada.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-4-a1" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">A combinação recebida é válida, mas ainda falta confirmar a associação da nova chave com a pessoa.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-0-4-a1" type="radio" value="d"/><span class="quiz-option-text">Os resultados diferentes demonstram que a assinatura está corrompida, independentemente da chave usada.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-0-4-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa C é a correta. Os testes usaram chaves diferentes, portanto não avaliaram a mesma combinação. Pode haver uma troca legítima de chave ou uma substituição indevida; a verificação não decide isso. A nova associação precisa ser confirmada antes de alterar o cadastro. A falha com a chave antiga também não comprova, isoladamente, alteração da mensagem ou corrupção da assinatura.</p>
+</div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>A chave privada permite assinar; a pública permite verificar. A relação entre elas é definida pelo esquema criptográfico.</li>
+<li>Segredos precisam de geração imprevisível. Um hash não acrescenta a entropia que falta a uma frase comum.</li>
+<li>Hexadecimal e base64 não protegem uma chave privada. Logs, configurações e backups podem expor cópias dela.</li>
+<li>A verificação não identifica quem usou uma cópia do segredo. A associação da chave pública ao emissor e a custódia precisam de cuidados próprios.</li>
+<li>Assinar recebe a mensagem em bytes e a parte privada. Verificar recebe a mensagem, a assinatura e a parte pública.</li>
+<li>A verificação depende dos bytes apresentados e da chave escolhida. Uma falha não identifica sozinha qual entrada está errada.</li>
+<li>Uma assinatura válida não confirma, por si só, a identidade de uma pessoa, a verdade do conteúdo ou a permissão para aprová-lo.</li>
+<li>Assinar não esconde a mensagem. Restringir a leitura exige mecanismos adicionais.</li>
+</ul>
+<p>Para revisar os limites da comparação por hashes, retome a <a href="#atividade-aula-0-2-a2">atividade da Aula 1.4</a>.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-5-2">Aula 5.2: Ler um endereço Cardano</a></p></div>

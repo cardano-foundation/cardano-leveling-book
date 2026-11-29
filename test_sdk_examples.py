@@ -22,7 +22,8 @@ SDK_IDS = {
     'shelley-address-components', 'body-cbor-sdk-demo', 'body-hash-bytes-demo', 'body-hash-witness-message',
     'serialized-publication-fee', 'key-witness-sign-verify', 'cip30-witness-merge',
     'metadata-auxiliary-commitment', 'multiasset-policy-identity',
-    'native-policy-cbor', 'native-multisig-window',
+    'native-policy-cbor', 'native-multisig-window', 'native-multisig-lock-unlock',
+    'blockfrost-utxo-read', 'hdwallet-derivation-reference',
 }
 
 
@@ -45,16 +46,18 @@ class SDKExampleTests(unittest.TestCase):
         for identity in SDK_IDS:
             pre = self.doc.select_one(f'[data-exercise-id="{identity}"]')
             self.assertEqual(pre['data-python-packages'], 'pycardano-workshop-0.19.2-pyodide-314.0.7-v1')
-        for lesson in ('aula-1-5', 'aula-1-8', 'aula-1-9', 'aula-1-10'):
-            self.assertNotRegex(self.doc.select_one('#'+lesson).get_text(' ',strip=True),
+        for identity in ('shelley-address-components', 'cip30-witness-merge', 'metadata-auxiliary-commitment', 'multiasset-policy-identity'):
+            lesson = self.doc.select_one(f'[data-exercise-id="{identity}"]').find_parent('article')
+            self.assertNotRegex(lesson.get_text(' ',strip=True),
                                 r'Pyodide|micropip|314\.0\.7|0\.19\.2|TransacaoDidatica|sig-A|sig-B')
         for demo, exercise in [('key-witness-sign-verify','cip30-witness-merge'),
                                ('native-policy-cbor','native-multisig-window')]:
             pre = self.doc.select_one(f'[data-exercise-id="{demo}"]')
             self.assertIsNone(pre.find_parent(class_='activity'))
             self.assertIn(self.doc.select_one(f'[data-exercise-id="{exercise}"]'), list(pre.find_all_next('pre')))
-        for lesson in ('aula-1-12', 'aula-1-13'):
-            self.assertFalse(self.doc.select_one('#'+lesson).select('[data-python-packages]'))
+        for identity in ('plutus-successor-effects', 'cip68-reference-name'):
+            lesson = self.doc.select_one(f'[data-exercise-id="{identity}"]').find_parent('article')
+            self.assertFalse(lesson.select('[data-python-packages]'))
 
     def test_shelley_address_components_match_cip19_vectors(self):
         pre = self.doc.select_one('pre[data-exercise-id="shelley-address-components"]')
@@ -166,6 +169,24 @@ class SDKExampleTests(unittest.TestCase):
             key = PaymentVerificationKey.from_primitive(bytes.fromhex(public))
             self.assertEqual(key.hash().payload.hex(),key_hash)
             self.assertEqual(ScriptPubkey(key.hash()).hash().payload.hex(),policy_id)
+
+    def test_native_multisig_lock_and_unlock_share_one_body(self):
+        values = self.example('native-multisig-lock-unlock')
+        regra = values['regra']
+        endereco = values['endereco_do_script']
+        self.assertEqual(endereco.payment_part, regra.hash())
+        self.assertTrue(endereco.encode().startswith('addr_test1w'))
+        self.assertEqual(len(regra.native_scripts), 2)
+        self.assertEqual(values['gasto'].hash(), values['digest'])
+        self.assertEqual(len(values['envelope'].vkey_witnesses), 2)
+        self.assertNotEqual(values['w_ana'].signature, values['w_bruno'].signature)
+        self.assertEqual(values['envelope'].native_scripts[0].hash(), regra.hash())
+        outro = TransactionBody(
+            inputs=list(values['gasto'].inputs),
+            outputs=list(values['gasto'].outputs),
+            fee=200_001,
+        )
+        self.assertNotEqual(outro.hash(), values['digest'])
 
     def test_native_policy_demo_and_repair_agree(self):
         demo = self.example('native-policy-cbor')

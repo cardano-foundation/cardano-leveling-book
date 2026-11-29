@@ -1,200 +1,329 @@
 ---
-title: Eventos, encadeamento e checkpoints
-map_title: Eventos e checkpoints
-summary: Encadear mudanças, detectar reescritas e acrescentar correções sem apagar o histórico.
+title: O caminho de uma transação
+map_title: O caminho de uma transação
+summary: 'Construir, assinar, submeter e acompanhar: o que cada etapa exige, o que a assinatura cobre e o que muda quando o destino é outra rede.'
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Construir três eventos ligados por hashes e localizar uma quebra.</li>
-<li>Comparar uma sequência com um checkpoint obtido por uma fonte independente.</li>
-<li>Acrescentar uma correção e distinguir o histórico da visão atual.</li>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>descrever o caminho de uma transação em três etapas e dizer o que cada uma exige;</li>
+<li>explicar por que o corpo assinado é fixo e o que a assinatura cobre;</li>
+<li>distinguir o recebimento pelo serviço de acesso, a inclusão em bloco e a confirmação;</li>
+<li>escolher o ambiente antes de preparar a operação e reconhecer o que o destino muda;</li>
+<li>separar as regras que vivem na interface das que a rede verifica e localizar onde a aplicação fala com a rede.</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome bytes e hashes no Módulo 0, metadata na Aula 1.9 e consulta de transações na Aula 1.11. Os exemplos usam somente Python disponível na apostila, sem wallet nem envio à rede.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se alguém consegue recalcular todos os hashes, o que impede que apresente uma história diferente?</p></div></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Esta aula retoma os hashes da <a href="#aula-1-4">Aula 1.4</a> e a distinção entre registro e rede da <a href="#aula-1-3">1.3</a>. As assinaturas entram aqui pelo papel que exercem na transação; os detalhes de chave e derivação ficam na <a href="#aula-5-1">Aula 5.1</a>.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que acontece entre o clique em enviar e a operação aparecer no histórico?</p></div></div>
 
-<h3 id="aula-2-1-s1">1. O resultado mudou, mas a notificação já saiu</h3>
-<p>Um sistema acompanha o teste <code>T-0142</code>. Primeiro cria o registro como pendente. Depois registra o resultado aprovado. Por fim, registra que enviou uma notificação ao portal. A tela mostra apenas <code>aprovado</code>, mas essa palavra não explica como o registro chegou ali.</p>
-<p>Um <strong>evento</strong> registra uma mudança ou ação declarada. A <strong>visão atual</strong> é calculada a partir dos eventos segundo uma regra da aplicação. Neste exemplo, criação, resultado e correção podem definir o resultado exibido; uma notificação não o altera. Os três eventos ficam em um arquivo externo. Não estamos criando três transações Cardano.</p>
-<p>O campo <code>seq</code> determina a ordem de acréscimo. O campo <code>prev</code> contém o hash do evento anterior; o primeiro usa <code>null</code>. O hash de um evento inclui todos os seus campos, inclusive <code>prev</code>, mas não contém o próprio hash.</p>
-<!-- Workshop visual language f4536110de13ab69c1b42311b823f84afdc2b6f7.
-     Objects/document.svg and anchor.svg; independent reference route adapted from
-     scenes/persona-2-event-log-r-d.svg. These are external event records, not transactions.
-     No workshop personas, event signatures or Merkle roots are imported. -->
-<figure class="fig deck-figure m2-workshop event-chain" aria-labelledby="caption-event-chain" data-visual-source="cardano-workshop-visual-language/assets/svg/scenes/persona-2-event-log-r-d.svg" data-visual-revision="f4536110de13ab69c1b42311b823f84afdc2b6f7">
-<p class="m2-stage" id="event-edit-heading">Mudar o evento 2 quebra a referência no evento 3</p>
-<p class="m2-scroll-hint">Deslize o desenho para acompanhar os três eventos.</p>
-<div class="m2-scroll" tabindex="0" role="region" aria-labelledby="event-edit-heading">
-<svg class="m2-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="event-edit-title event-edit-desc">
-<title id="event-edit-title">O resultado muda de aprovado para reprovado, mas o evento seguinte ainda referencia H2.</title>
-<desc id="event-edit-desc">Três registros pertencem ao mesmo arquivo externo. O evento 1 foi criado como pendente, prev é null e seu hash é H1. O evento 2 referencia H1, mas seu resultado foi editado; seu hash passa de H2 a H2′. O evento 3 continua declarando a notificação ao portal e prev igual a H2. A ligação entre H2′ e esse campo prev falha; o ponto da divergência aparece em vermelho.</desc>
+<h3 id="aula-2-1-pacote">1. Da intenção ao pacote verificável</h3>
+<p>“Enviar 150 ADA para cinco endereços e registrar o hash do laudo” é uma frase. A rede não recebe frases, e também não recebe a intenção de quem clicou. O que circula é um pacote de dados com campos definidos, e tudo o que a rede consegue verificar está nesses campos.</p>
+<p>Uma transação não é endereçada a alguém em particular. Ela propõe uma mudança e reúne a autorização de quem pode propô-la, num formato que qualquer nó consegue conferir. Quem recebe o valor não precisa estar conectado naquele momento, e o autor não precisa estar online depois de enviar.</p>
+<p>É comum imaginar que a transação é uma ordem que a rede executa. A rede não executa a intenção: ela aceita ou recusa o pacote, segundo regras que não dependem do que a frase original queria dizer. Se o pacote expressar outra coisa, é essa outra coisa que vale.</p>
+<p>A interface esconde o pacote. Quando você preenche um destinatário e um valor, a wallet ou o SDK monta os campos, calcula a taxa e mostra um resumo para conferência. Conferir o resumo é útil, e não é o mesmo que conferir o pacote: o resumo é uma leitura, os campos são o que será assinado.</p>
+
+<h3 id="aula-2-1-construir">2. Construir: o corpo sem a chave</h3>
+<p>A construção produz o <strong>corpo</strong> da transação. Ela escolhe quais recursos serão usados, define destinos e valores, calcula a taxa e estabelece a validade. Nessa etapa não é preciso ter a chave privada nem estar conectado à rede.</p>
+<p>O que a construção exige é uma cópia dos <strong>parâmetros da rede</strong> válidos naquele momento: limites de tamanho, custos por byte, restrições de execução. Esses parâmetros podem mudar, e mudam em blocos de tempo determinados pelo protocolo, a cada epoch. Por isso uma transação construída com parâmetros antigos pode ser recusada, mesmo que os campos estejam corretos.</p>
+<p>Vale distinguir dois tipos de exigência. Algumas regras tratam da <strong>forma</strong>: campo obrigatório presente, tipo correto, tamanho compatível com o algoritmo declarado, codificação esperada. Outras tratam do <strong>estado</strong>: o recurso referenciado ainda existe, a condição de gasto foi satisfeita, a taxa cobre o custo, a validade não expirou. A construção resolve as primeiras e antecipa boa parte das segundas. A rede verifica todas.</p>
+<p>Como o corpo é dado puro, ele pode ser montado offline, num servidor, num script ou na própria wallet. As bibliotecas fazem esse trabalho em linguagens diferentes: PyCardano em Python, Mesh e Lucid em JavaScript e TypeScript, Cardano Client Lib em Java, entre outras. A escolha muda o código, não o protocolo.</p>
+
+<h3 id="aula-2-1-assinar">3. Assinar: a chave fica com quem autoriza</h3>
+<p>A assinatura produz as <strong>testemunhas</strong> da transação. O conjunto de testemunhas não reúne apenas assinaturas criptográficas: entram ali também hashes de dados e de scripts que a transação referencia. Em todos os casos, o papel é o mesmo, o de fornecer a quem valida o que é preciso para confirmar que a operação foi autorizada.</p>
+<p>O ponto que costuma passar despercebido é que o corpo não muda depois de assinado. A assinatura cobre um <strong>hash do corpo</strong>, e o conjunto de testemunhas fica fora desse corpo. Se as testemunhas fizessem parte do corpo, acrescentar uma assinatura mudaria o hash, que invalidaria a assinatura anterior, e o processo nunca chegaria a um resultado estável.</p>
+<p>É comum concluir que a assinatura aprova “a operação” em termos gerais, do jeito que ela foi descrita na tela. Ela aprova um corpo específico. Um byte diferente no corpo produz outro hash, e a assinatura deixa de corresponder. Por isso a revisão antes de assinar olha os efeitos: destinos, valores, taxa e validade, não apenas o nome da operação.</p>
+<p>A chave fica com quem assina, e o corpo pode chegar até essa pessoa por outro caminho. Uma wallet em extensão de navegador, um backend com a chave em cofre, uma hardware wallet, um módulo de segurança ou um arranjo de múltiplas assinaturas produzem testemunhas sem que a aplicação que construiu a transação veja o segredo.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: quem assina, onde</div>
+<p>Atende aos Objetivos 1 e 2. Uma empresa quer que o servidor de faturamento prepare as transações e que o diretor aprove cada uma no celular. O servidor tem acesso à rede e não tem acesso à chave privada.</p>
+<form class="activity-quiz" id="quiz-aula-2-1-etapas" data-answer="answer-aula-2-1-etapas">
+<fieldset class="quiz-question"><legend>Qual arranjo respeita as etapas da transação?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-1-etapas" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">O servidor constrói o corpo e o envia ao diretor, que assina; a submissão pode ocorrer depois, em outro processo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-etapas" type="radio" value="b"/><span class="quiz-option-text">O diretor precisa enviar a chave ao servidor, porque só quem tem conexão com a rede consegue assinar.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-etapas" type="radio" value="c"/><span class="quiz-option-text">O servidor não pode construir a transação sem a chave, porque a taxa depende da assinatura.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-etapas" type="radio" value="d"/><span class="quiz-option-text">A assinatura precisa acontecer no mesmo instante da construção, senão o corpo muda.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-2-1-etapas"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa A é a correta. O corpo é construído sem a chave e pode circular até quem autoriza, e a submissão é uma etapa independente, que pode ocorrer depois e por outro processo. A opção B troca a custódia pela conveniência: assinar não exige conexão com a rede, e entregar a chave ao servidor elimina a separação que o arranjo queria. A opção C ignora que a taxa é calculada a partir do tamanho e dos parâmetros, antes de qualquer assinatura. A opção D confunde validade com alteração: o corpo não muda por esperar, e o prazo é um campo que se escolhe ao construir.</p>
+</div></details>
+</div>
+
+<h3 id="aula-2-1-submeter">4. Submeter: o nó aceita, a rede inclui</h3>
+<p>A submissão entrega a transação assinada a um ponto de acesso. Antes disso, muitas ferramentas conseguem validar o pacote localmente e dizer se ele seria aceito. Quando a resposta indica que a transação foi aceita, isso significa que o nó a recebeu e vai propagá-la. Não significa que ela já está em um bloco.</p>
+<p>Essa distinção resolve a maior parte das dúvidas de operação. Uma recusa na submissão é uma decisão sobre o pacote: falta uma assinatura exigida, a taxa é insuficiente, o recurso já foi consumido, a validade expirou. Reenviar os mesmos dados por outro provedor não muda nenhuma dessas condições. Um aceite na submissão é uma decisão sobre o caminho: o nó recebeu e repassou. A inclusão depende de o pacote entrar em um bloco, e é isso que o histórico registra.</p>
+<div class="table-scroll"><table><thead><tr><th>O que se observa</th><th>O que isso significa</th><th>O que ainda não se sabe</th></tr></thead><tbody>
+<tr><td>O serviço recusa a transação</td><td>Alguma regra do pacote não foi satisfeita.</td><td>Nada sobre o histórico: a operação não foi proposta com sucesso.</td></tr>
+<tr><td>O serviço aceita e responde com o identificador</td><td>O pacote foi recebido e propagado.</td><td>Se ele será incluído, e em qual bloco.</td></tr>
+<tr><td>O explorer mostra a transação em um bloco</td><td>A operação entrou no histórico naquela posição.</td><td>Quantos blocos depois serão tratados como confirmação suficiente.</td></tr>
+</tbody></table></div>
+<p>As credenciais da API autorizam o uso do serviço de acesso. Elas não movimentam saldo e não substituem as autorizações que a transação precisa carregar. Uma conta de provedor com permissão de escrita submete o que estiver assinado; se a assinatura não cobre o gasto, o nó recusa.</p>
+
+<figure class="fig deck-figure" id="aula-2-1-etapas">
+<style>
+#aula-2-1-etapas .et-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-2-1-etapas .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-2-1-etapas .t { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-2-1-etapas .b { font-size:11px; fill:var(--ink); }
+#aula-2-1-etapas .s { font-size:10.5px; fill:var(--ink-dim); }
+#aula-2-1-etapas .mono { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-2-1-etapas .mono-blue { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-2-1-etapas .mono-org { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-2-1-etapas .panel { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-2-1-etapas .panel-b { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-2-1-etapas .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-2-1-etapas .tx { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-2-1-etapas .wit { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-2-1-etapas .node { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; }
+#aula-2-1-etapas .line { stroke:var(--ink-dim); stroke-width:1.4; stroke-linecap:round; }
+#aula-2-1-etapas .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-2-1-etapas .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="As três etapas de uma transação: construir, assinar e submeter">
+<svg class="et-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 380" role="img" aria-labelledby="et-title et-desc">
+<title id="et-title">Construir, assinar e submeter</title>
+<desc id="et-desc">Três painéis. No primeiro, a aplicação monta o corpo da transação com entradas, saídas, taxa e hash do corpo, sem testemunhas e possivelmente offline. No segundo, quem detém a chave produz as testemunhas sobre o hash do corpo, e o corpo permanece fixo. No terceiro, a transação assinada chega a um ponto de acesso e os nós aceitam e propagam ou rejeitam.</desc>
 <defs>
-<marker id="event-link-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="m2-arrow" d="M0 0 L10 5 L0 10 Z"/></marker>
-<marker id="event-break-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="var(--deck-red)" d="M0 0 L10 5 L0 10 Z"/></marker>
+<marker id="et-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
 </defs>
-<g aria-hidden="true">
-<path class="m2-line" d="M169 251 H231 V123 H273" marker-end="url(#event-link-arrow)"/>
-<path class="m2-break" d="M429 251 H491 V123 H533" marker-end="url(#event-break-arrow)"/>
-<path class="m2-wire" d="M105 205 V228 M365 205 V228 M625 205 V228"/>
-<path class="obj-document" data-visual-asset="objects/document.svg" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(16 35) scale(1 .85) translate(-72 -32)"/>
-<text class="m2-bold" x="32" y="82">1. Criado</text>
-<text class="m2-mono" x="32" y="129">prev = null</text>
-<text x="32" y="180">pendente</text>
-<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(276 35) scale(1 .85) translate(-72 -32)"/>
-<text class="m2-bold" x="292" y="82">2. Resultado</text>
-<text class="m2-mono" x="292" y="129">prev = H1</text>
-<text class="m2-small" x="292" y="160" style="text-decoration:line-through">aprovado</text>
-<text class="m2-error" x="292" y="188">reprovado</text>
-<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(536 35) scale(1 .85) translate(-72 -32)"/>
-<text class="m2-bold" x="552" y="82">3. Notificado</text>
-<text class="m2-mono" x="552" y="129">prev = H2</text>
-<path class="m2-break" d="M552 137 H652 M483 190 L499 206 M499 190 L483 206"/>
-<text x="552" y="180">canal: portal</text>
-<rect class="obj-anchor" data-visual-asset="objects/anchor.svg" x="41" y="228" width="128" height="46" rx="23"/>
-<text class="m2-mono" x="105" y="258" text-anchor="middle">H1</text>
-<rect class="obj-anchor" x="301" y="228" width="128" height="46" rx="23"/>
-<text class="m2-mono" x="365" y="258" text-anchor="middle">H2′</text>
-<rect class="obj-anchor" x="561" y="228" width="128" height="46" rx="23"/>
-<text class="m2-mono" x="625" y="258" text-anchor="middle">H3</text>
-<text class="m2-mono m2-error" x="491" y="307" text-anchor="middle">H2′ ≠ H2</text>
-</g></svg></div>
-<p class="m2-stage" id="event-rewrite-heading">E se todos os hashes forem recalculados?</p>
-<div class="m2-scroll" tabindex="0" role="region" aria-labelledby="event-rewrite-heading">
-<svg class="m2-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 345" role="img" aria-labelledby="event-rewrite-title event-rewrite-desc">
-<title id="event-rewrite-title">Uma reescrita consistente produz H3′, mas não substitui o checkpoint independente H3.</title>
-<desc id="event-rewrite-desc">O arquivo reescrito tem elos consistentes: o evento 3 passa a apontar para H2′ e sua cabeça passa a H3′. Do outro lado da fronteira permanece a cópia independente obtida antes da edição, com quantidade 3 e cabeça H3. Os vínculos internos conferem, mas H3′ diverge de H3. Portanto a reescrita não passa pela comparação com esse checkpoint.</desc>
-<g aria-hidden="true">
-<path class="boundary-protocol" d="M382 10 V226"/>
-<path class="m2-wire" d="M568 220 V257 M229 280 H329 M502 280 H436"/>
-<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(20 15) scale(1.55 1.025) translate(-72 -32)"/>
-<text class="m2-bold" x="41" y="67">Arquivo reescrito</text>
-<text x="41" y="109">1. pendente</text>
-<text x="41" y="142">2. reprovado</text>
-<text x="41" y="175">3. notificado</text>
-<text class="m2-mono" x="64" y="205">prev = H2′</text>
-<text class="m2-small m2-success" x="159" y="244" text-anchor="middle">Os elos internos conferem.</text>
-<path class="obj-document" d="M72 32 H210 L250 72 V232 H72 Z M210 32 V72 H250" transform="translate(443 15) scale(1.43 1.025) translate(-72 -32)"/>
-<text class="m2-bold" x="465" y="67">Cópia independente</text>
-<text class="m2-small" x="465" y="109">obtida antes da edição</text>
-<text class="m2-mono" x="465" y="159">quantidade = 3</text>
-<text class="m2-mono" x="465" y="194">cabeça = H3</text>
-<rect class="obj-anchor" x="89" y="257" width="140" height="46" rx="23"/>
-<text class="m2-mono" x="159" y="287" text-anchor="middle">H3′</text>
-<rect class="obj-anchor" x="502" y="257" width="132" height="46" rx="23"/>
-<text class="m2-mono" x="568" y="287" text-anchor="middle">H3</text>
-<text class="m2-letter m2-error" x="382" y="290" text-anchor="middle">≠</text>
-<text class="m2-small m2-error" x="382" y="332" text-anchor="middle">A cabeça diverge da referência guardada.</text>
-</g></svg></div>
-<figcaption id="caption-event-chain">As folhas representam registros externos, não transações Cardano. H1, H2 e H3 abreviam hashes. Recalcular também o terceiro evento repara os vínculos internos, mas produz outra cabeça. O checkpoint independente continua comprometendo a sequência anterior.</figcaption>
+
+<rect class="panel" x="5" y="5" width="352" height="316" rx="3"/>
+<text class="k" x="25" y="34">ETAPA 1 · APLICAÇÃO OU BACKEND</text>
+<text class="t" x="25" y="60">Construir</text>
+<text class="s" x="25" y="80">Montar o corpo como dado puro.</text>
+<rect class="tx" x="30" y="96" width="180" height="118" rx="3"/>
+<text class="mono-blue" x="120" y="118">CORPO DA TRANSAÇÃO</text>
+<text class="b" x="42" y="140" style="font-family:var(--font-mono);font-size:9px">inputs: […]</text>
+<text class="b" x="42" y="160" style="font-family:var(--font-mono);font-size:9px">outputs: […]</text>
+<text class="b" x="42" y="180" style="font-family:var(--font-mono);font-size:9px">fee: 182000</text>
+<text class="b" x="42" y="200" style="font-family:var(--font-mono);font-size:9px">body_hash: 8a2f…</text>
+<text class="mono-org" x="290" y="118">SEM</text>
+<text class="mono-org" x="290" y="132">TESTEMUNHAS</text>
+<text class="s" x="25" y="246">Sem chave privada. Pode ocorrer offline,</text>
+<text class="s" x="25" y="262">com os parâmetros da rede em mãos.</text>
+<text class="b" x="25" y="288" style="font-family:var(--font-mono);font-size:9px">PyCardano · Mesh · Lucid · CCL</text>
+
+<path class="flow" d="M362 160 H392" marker-end="url(#et-arrow)"/>
+<text class="mono" x="377" y="148">corpo</text>
+
+<rect class="panel-b" x="397" y="5" width="352" height="316" rx="3"/>
+<text class="k" x="417" y="34">ETAPA 2 · QUEM AUTORIZA</text>
+<text class="t" x="417" y="60">Assinar</text>
+<text class="s" x="417" y="80">Produzir a testemunha sobre o hash do corpo.</text>
+<rect class="wit" x="422" y="96" width="180" height="118" rx="3"/>
+<text class="mono-org" x="512" y="118">TRANSAÇÃO + TESTEMUNHA</text>
+<text class="b" x="434" y="140" style="font-family:var(--font-mono);font-size:9px">body_hash: 8a2f…</text>
+<text class="b" x="434" y="160" style="font-family:var(--font-mono);font-size:9px">vkey: ed25519…</text>
+<text class="b" x="434" y="180" style="font-family:var(--font-mono);font-size:9px">signature: 91c4…</text>
+<text class="s" x="417" y="246">A chave fica com quem assina. A aplicação</text>
+<text class="s" x="417" y="262">recebe a testemunha, não o segredo.</text>
+<text class="b" x="417" y="288" style="font-family:var(--font-mono);font-size:9px">navegador · backend · hardware · multisig</text>
+
+<path class="flow" d="M754 160 H784" marker-end="url(#et-arrow)"/>
+<text class="mono" x="769" y="148">assinada</text>
+
+<rect class="panel" x="789" y="5" width="346" height="316" rx="3"/>
+<text class="k" x="809" y="34">ETAPA 3 · PONTO DE ACESSO</text>
+<text class="t" x="809" y="60">Submeter</text>
+<text class="s" x="809" y="80">Entregar o pacote assinado para validação.</text>
+<rect class="box" x="814" y="104" width="86" height="54" rx="3"/>
+<text class="mono" x="857" y="126">API</text>
+<text class="mono" x="857" y="144">ponto de acesso</text>
+<path class="flow" d="M906 131 H934" marker-end="url(#et-arrow)"/>
+<rect class="node" x="942" y="96" width="60" height="42" rx="3"/>
+<text class="mono-blue" x="972" y="122">NÓ A</text>
+<rect class="node" x="1010" y="96" width="60" height="42" rx="3"/>
+<text class="mono-blue" x="1040" y="122">NÓ B</text>
+<rect class="node" x="942" y="146" width="60" height="42" rx="3"/>
+<text class="mono-blue" x="972" y="172">NÓ C</text>
+<rect class="node" x="1010" y="146" width="60" height="42" rx="3"/>
+<text class="mono-blue" x="1040" y="172">NÓ D</text>
+<text class="s" x="809" y="216">Os nós conferem o pacote e aceitam ou</text>
+<text class="s" x="809" y="232">rejeitam. Aceitar não é incluir.</text>
+
+<line x1="120" y1="344" x2="1020" y2="344" stroke="var(--rule)" stroke-width="1.5"/>
+<text class="foot" x="570" y="366">As três etapas não precisam morar juntas: lugares, momentos e atores diferentes.</text>
+</svg>
+</div>
+<figcaption>O corpo é montado, depois autorizado, depois entregue. A testemunha acompanha a transação, e não faz parte do corpo que ela cobre.</figcaption>
 </figure>
 
-<h3 id="aula-2-1-s2">2. Experimento: quebrar e reescrever</h3>
-<p>Fixaremos uma receita local chamada <code>guia.eventos.v1</code>: JSON em UTF-8, chaves ASCII ordenadas, sem espaços opcionais, somente strings, inteiros e <code>null</code> usados neste exemplo, sem normalização Unicode. Antes dos bytes colocamos o prefixo ASCII <code>GUIA-EVENTO:v1</code> e um byte zero. Calculamos SHA-256 sobre essa sequência. O prefixo identifica o uso e a versão.</p>
-<p>Essa receita limitada torna a demonstração reproduzível; <code>json.dumps</code> com essas opções não implementa todo o JCS do RFC 8785. Uma integração precisa fixar um perfil interoperável e testar seus casos de borda, em vez de copiar o exemplo para qualquer JSON.</p>
-<p>Execute. A primeira comparação aceita a cadeia. A segunda detecta a edição isolada. A terceira aceita os vínculos de uma reescrita inteira, mas a quarta rejeita sua cabeça contra o checkpoint guardado antes.</p>
-<pre data-python-runner="true" data-exercise-id="event-chain-rewrite-demo" data-exercise-version="1"><code class="language-python">import hashlib
-import json
-from copy import deepcopy
+<h3 id="aula-2-1-acompanhar">5. Acompanhar até a inclusão</h3>
+<p>Toda transação assinada tem um identificador, derivado do corpo. É por ele que a aplicação acompanha o que aconteceu, e é ele que você leva ao explorer. Procurar pela descrição da operação não funciona: a rede não indexa a intenção.</p>
+<p>A validade faz parte do pacote. Uma transação pode ser construída para valer até um instante, a partir de um instante ou entre dois. A wallet costuma adotar um padrão, como uma hora. Se o prazo passar antes da inclusão, a transação deixa de ser aceita, mesmo que esteja assinada e com taxa suficiente. Nesse caso não existe reenvio com o mesmo pacote: é preciso construir outro.</p>
+<p>Depois da inclusão, começa a contagem de blocos. Uma transação recém-incluída ainda pode estar em um trecho de histórico que será reorganizado, e por isso as ferramentas costumam marcá-la como de baixa garantia. Quanto tempo esperar depende do valor e do risco da operação, e essa política é uma decisão de quem opera. A <a href="#aula-1-5">Aula 1.5</a> trata das hipóteses do consenso; aqui basta separar três estados: recebida, incluída e tratada como confirmada pela sua política.</p>
 
-def hash_evento(evento):
-    dados = json.dumps(evento, sort_keys=True,
-        ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(b"GUIA-EVENTO:v1\x00" + dados).hexdigest()
+<h3 id="aula-2-1-redes">6. Escolher a rede antes de preparar a operação</h3>
+<p>O mesmo pacote pode ser enviado para ambientes diferentes, e o destino muda as consequências. Essa escolha acontece antes da construção, porque os parâmetros e o endereçamento dependem dela.</p>
+<figure class="fig deck-figure" id="aula-2-1-redes-fig">
+<style>
+#aula-2-1-redes-fig .rd-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-2-1-redes-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-2-1-redes-fig .t { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-2-1-redes-fig .b { font-size:10.5px; fill:var(--ink); }
+#aula-2-1-redes-fig .s { font-size:10px; fill:var(--ink-dim); }
+#aula-2-1-redes-fig .panel { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-2-1-redes-fig .panel-1 { fill:var(--deck-red-fill); stroke:var(--deck-red); stroke-width:2; }
+#aula-2-1-redes-fig .panel-2 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-2-1-redes-fig .panel-3 { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-2-1-redes-fig .badge { font-family:var(--font-mono); font-size:8.5px; font-weight:700; letter-spacing:.08em; text-anchor:middle; }
+#aula-2-1-redes-fig .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Quatro ambientes Cardano e a consequência de cada um">
+<svg class="rd-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 300" role="img" aria-labelledby="rd-title rd-desc">
+<title id="rd-title">Quatro ambientes para o mesmo pacote</title>
+<desc id="rd-desc">Mainnet é produção, com ADA real e consequência real. Preprod é o ambiente do workshop, com parâmetros iguais aos da mainnet e tADA de faucet. Preview antecipa mudanças de protocolo. Devnet local permite reset e controle de tempo, com ADA sem valor.</desc>
+<rect class="panel panel-1" x="5" y="5" width="270" height="238" rx="3"/>
+<text class="k" x="25" y="34">PRODUÇÃO</text>
+<text class="t" x="25" y="60">Mainnet</text>
+<text class="b" x="25" y="86">Valor e consequência reais.</text>
+<text class="s" x="25" y="112">ADA real</text>
+<text class="s" x="25" y="132">histórico público e persistente</text>
+<text class="s" x="25" y="152">aplicações em produção</text>
+<text class="badge" x="140" y="202" style="fill:var(--deck-red)">VALOR REAL</text>
 
-def anexar(cadeia, campos):
-    evento = dict(campos, seq=len(cadeia) + 1,
-        prev=hash_evento(cadeia[-1]) if cadeia else None)
-    return cadeia + [evento]
+<rect class="panel panel-2" x="290" y="5" width="270" height="238" rx="3"/>
+<text class="k" x="310" y="34">WORKSHOP</text>
+<text class="t" x="310" y="60">Preprod</text>
+<text class="b" x="310" y="86">Fluxo real sem valor financeiro.</text>
+<text class="s" x="310" y="112">parâmetros iguais aos da mainnet</text>
+<text class="s" x="310" y="132">tADA de faucet</text>
+<text class="s" x="310" y="152">histórico público e persistente</text>
+<text class="badge" x="425" y="202" style="fill:var(--deck-blue)">NOSSA ESCOLHA</text>
 
-def elos_conferem(cadeia):
-    anterior = None
-    for seq, evento in enumerate(cadeia, 1):
-        if evento["seq"] != seq or evento["prev"] != anterior:
-            return False
-        anterior = hash_evento(evento)
-    return True
+<rect class="panel panel-3" x="575" y="5" width="270" height="238" rx="3"/>
+<text class="k" x="595" y="34">FEATURES FUTURAS</text>
+<text class="t" x="595" y="60">Preview</text>
+<text class="b" x="595" y="86">Mudanças antes das redes estáveis.</text>
+<text class="s" x="595" y="112">parâmetros próprios</text>
+<text class="s" x="595" y="132">tADA de faucet</text>
+<text class="s" x="595" y="152">ciclos mais curtos</text>
+<text class="badge" x="710" y="202" style="fill:var(--deck-orange-dark)">ANTECIPAÇÃO</text>
 
-cadeia = []
-for campos in [
-    {"tipo": "criado", "registro": "T-0142", "resultado": "pendente"},
-    {"tipo": "resultado", "resultado": "aprovado"},
-    {"tipo": "notificado", "canal": "portal"},
-]:
-    cadeia = anexar(cadeia, campos)
-checkpoint = (len(cadeia), hash_evento(cadeia[-1]))
-print("original:", elos_conferem(cadeia))
+<rect class="panel" x="860" y="5" width="275" height="238" rx="3"/>
+<text class="k" x="880" y="34">R&amp;D CONTROLADO</text>
+<text class="t" x="880" y="60">Devnet local</text>
+<text class="b" x="880" y="86">Rede na sua máquina, com reset.</text>
+<text class="s" x="880" y="112">ADA sem valor</text>
+<text class="s" x="880" y="132">tempo e blocos sob controle</text>
+<text class="s" x="880" y="152">nada exposto publicamente</text>
+<text class="badge" x="997" y="202" style="fill:var(--ink-dim)">SIMULAÇÃO</text>
 
-editada = deepcopy(cadeia)
-editada[1]["resultado"] = "reprovado"
-print("edição isolada:", elos_conferem(editada))
-reescrita = []
-for evento in editada:
-    reescrita = anexar(reescrita, evento)
-print("reescrita consistente:", elos_conferem(reescrita))
-print("mesma cabeça:", hash_evento(reescrita[-1]) == checkpoint[1])
-</code></pre>
-<p>Mude também o resultado do primeiro evento e repita. O efeito se propaga pelos hashes posteriores. Remover o último evento, por outro lado, deixa os vínculos restantes consistentes: sem saber qual cabeça esperar, o verificador pode receber apenas um prefixo antigo.</p>
-
-<h3 id="aula-2-1-s3">3. O checkpoint fica fora da história apresentada</h3>
-<p>Um <strong>checkpoint</strong> associa uma posição a um hash de cabeça. No experimento, guardamos a dupla antes da edição. Num sistema real, ela precisa chegar por uma fonte que o apresentador da cadeia não possa substituir junto com os eventos: uma cópia previamente conferida, um checkpoint assinado por uma chave confiável ou uma publicação localizada na rede esperada.</p>
-<p>Publicar a dupla em uma transação permite voltar ao compromisso observado. É preciso conferir o publicador esperado e a inclusão; aceitar qualquer transação com outro hash permitiria trocar a referência. A rede preserva a publicação, mas não avalia o resultado do teste.</p>
-<p>Um checkpoint de três eventos compromete aquele prefixo. Uma cadeia com quatro eventos pode preservá-lo. Isso não demonstra que o quarto é o mais recente, que nenhum evento deixou de ser capturado ou que todos os resultados são corretos. Para avaliar atualidade, obtenha também a cabeça mais recente pela rota definida para o registro.</p>
-
-<h3 id="aula-2-1-s4">4. Corrigir por acréscimo</h3>
-<p>A revisão do arquivo de origem revela que o resultado deveria ser reprovado. O sistema acrescenta o evento 4 com tipo <code>correcao</code>, resultado <code>reprovado</code>, motivo e dois vínculos diferentes: <code>prev</code> aponta para o evento 3, enquanto <code>alvo</code> aponta para o hash do evento 2. O primeiro continua a cadeia; o segundo identifica a declaração corrigida.</p>
-<p>A visão passa a mostrar reprovado e deve permitir abrir a correção. O histórico ainda mostra que houve um resultado aprovado e uma notificação. Acrescentar uma correção não desfaz a notificação nem elimina a necessidade de avisar seu destinatário.</p>
-<p>Se a correção declara <code>ocorrido_em = 2026-09-10T10:00:00Z</code> e seu checkpoint foi observado às 11:30, esses horários descrevem coisas diferentes. O primeiro foi declarado pelo emissor; o segundo registra a consulta da publicação. Bloco e slot localizam a inclusão. Nenhum deles comprova que o teste ocorreu às 10:00. Não reordene a cadeia pelo horário declarado para “consertar” essa diferença.</p>
-
-<div class="activity" data-progress-id="event-checkpoint-prefix-activity">
-<div class="box-label">Atividade: aceite a correção, rejeite a reescrita</div>
-<p>O verificador abaixo já confere os elos, mas esquece o checkpoint e termina com <code>True</code>. Repare sua conclusão: rejeite uma cadeia menor que <code>quantidade</code> e compare o hash na posição comprometida com <code>cabeca</code>. Não exija que a cadeia termine nessa posição, pois correções podem ter sido acrescentadas. O contrato recebe checkpoints com quantidade positiva.</p>
-<pre data-python-runner="true" data-exercise-id="event-checkpoint-prefix" data-exercise-version="1" data-validator="event-checkpoint-prefix-tests"><code class="language-python">import hashlib
-import json
-
-def hash_evento(evento):
-    dados = json.dumps(evento, sort_keys=True,
-        ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(b"GUIA-EVENTO:v1\x00" + dados).hexdigest()
-
-def anexar(cadeia, campos):
-    return cadeia + [dict(campos, seq=len(cadeia) + 1,
-        prev=hash_evento(cadeia[-1]) if cadeia else None)]
-
-def verificar(cadeia, quantidade, cabeca):
-    anterior = None
-    for seq, evento in enumerate(cadeia, 1):
-        if evento["seq"] != seq or evento["prev"] != anterior:
-            return False
-        anterior = hash_evento(evento)
-    return True
-
-cadeia = []
-for tipo in ["criado", "resultado", "notificado"]:
-    cadeia = anexar(cadeia, {"tipo": tipo})
-cabeca = hash_evento(cadeia[-1])
-corrigida = anexar(cadeia, {
-    "tipo": "correcao", "alvo": hash_evento(cadeia[1]),
-    "resultado": "reprovado", "motivo": "erro de leitura",
-})
-print("prefixo preservado:", verificar(corrigida, 3, cabeca))
-print("cauda omitida:", verificar(cadeia[:2], 3, cabeca))
-</code></pre>
-<details class="answer" id="answer-event-checkpoint"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Antes da comparação, teste <code>len(cadeia) &lt; quantidade</code> e retorne <code>False</code> nesse caso. Caso contrário, a conclusão é <code>hash_evento(cadeia[quantidade - 1]) == cabeca</code>. A subtração converte a posição contada a partir de 1 em índice Python. A saída correta é <code>True</code> para a correção acrescentada e <code>False</code> para a cauda omitida.</p><p>Comparar apenas o último hash rejeitaria uma extensão legítima. Aceitar apenas os elos permitiria a reescrita consistente. Precisamos das duas conferências.</p></div></details>
+<text class="foot" x="570" y="278">O objeto é o mesmo. Endpoint, projeto e chave de API determinam o destino.</text>
+</svg>
 </div>
-<script type="application/json" id="event-checkpoint-prefix-tests">
-{"version":1,"tests":[
-{"name":"Cabeça original","code":"assert verificar(cadeia, 3, cabeca) is True, 'Uma cadeia intacta deve corresponder ao checkpoint.'"},
-{"name":"Correção depois do checkpoint","code":"assert len(corrigida) == 4 and corrigida[:3] == cadeia, 'Preserve os eventos fornecidos e acrescente a correção.'\nassert verificar(corrigida, 3, cabeca) is True, 'Compare na posição do checkpoint, não necessariamente no último evento recebido.'"},
-{"name":"Truncamento e cadeia vazia","code":"assert verificar(cadeia[:2], 3, cabeca) is False, 'Faltam eventos para alcançar o checkpoint; não aceite um prefixo menor.'\nassert verificar([], 3, cabeca) is False, 'Uma lista vazia não alcança o checkpoint.'"},
-{"name":"Reescrita internamente consistente","code":"outra = []\nfor evento in cadeia:\n    outra = anexar(outra, dict(evento, tipo='reescrito'))\nassert verificar(outra, 3, cabeca) is False, 'Elos consistentes não bastam: compare a cabeça com a referência independente.'"},
-{"name":"Posição diferente e cabeça incorreta","code":"assert verificar(corrigida, 1, hash_evento(cadeia[0])) is True, 'Use a quantidade recebida, sem fixar a posição 3.'\nassert verificar(cadeia, 3, '00' * 32) is False, 'Não ignore o hash esperado.'"},
-{"name":"Quebra depois do checkpoint","code":"from copy import deepcopy\nquebrada = deepcopy(corrigida)\nquebrada[-1]['prev'] = hash_evento(cadeia[0])\nassert verificar(quebrada, 3, cabeca) is False, 'Continue conferindo todos os elos, inclusive os posteriores ao checkpoint.'"}
-]}
-</script>
+<figcaption>Mainnet e Preprod diferem no valor, não nas regras: a Preprod usa os mesmos parâmetros da rede de produção. Preview e devnet existem para antecipar mudanças e para simular sem publicar.</figcaption>
+</figure>
+<p>Mainnet é a rede de produção. Preprod e Preview são redes de teste com históricos separados: o saldo observado em uma não existe na outra. As práticas deste guia usam Preprod e ADA de teste, o tADA. Não use uma carteira com fundos reais nos exercícios.</p>
+<p>Para desenvolver sem publicar estado intermediário, existe a rede local. O Yaci DevKit levanta um conjunto pequeno de nós na sua máquina, com ADA sem valor e reset livre, e permite controlar tamanho de bloco e cadência para testar hipóteses. É o ambiente adequado quando o que você está construindo ainda não pode aparecer em um histórico público.</p>
+<p>Na ferramenta, quase tudo é igual entre os ambientes. O que muda é o endereço de acesso: endpoint, projeto e chave de API no provedor, ou URL no caso da rede local. No Blockfrost, projetos diferentes atendem redes diferentes. Os endereços também mudam de prefixo, e isso é proteção: um endereço de teste começa com <code>addr_test</code> e não deve ser confundido com um endereço de produção.</p>
+<p>Um endereço com <code>addr_test</code> indica que o contexto é de teste, e não distingue Preprod de Preview sozinho. A configuração da aplicação precisa registrar qual rede está em uso, além do endereço e do identificador da transação. Sem isso, uma consulta ao ambiente errado produz uma conclusão errada.</p>
 
+<div class="activity"><div class="box-label">Atividade 2: o explorer da rede errada</div>
+<p>Atende ao Objetivo 4. Uma equipe constrói e assina uma transação apontando para a Preprod. Meia hora depois, procura o identificador no explorer da Mainnet e não encontra nada. Alguém conclui que a transação se perdeu e propõe assinar novamente.</p>
+<form class="activity-quiz" id="quiz-aula-2-1-explorer" data-answer="answer-aula-2-1-explorer">
+<fieldset class="quiz-question"><legend>Qual conclusão se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-1-explorer" type="radio" value="a"/><span class="quiz-option-text">A transação se perdeu, porque o identificador deveria aparecer em qualquer explorer da Cardano.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-explorer" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A busca foi feita no ambiente errado: o histórico da Mainnet não contém transações da Preprod, e a verificação válida é no explorer da rede usada.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-explorer" type="radio" value="c"/><span class="quiz-option-text">A transação não foi incluída, porque a ausência no explorer é prova de que o nó não a propagou.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-explorer" type="radio" value="d"/><span class="quiz-option-text">É preciso assinar novamente, porque o identificador muda quando a transação não é encontrada.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-2-1-explorer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Cada ambiente mantém o próprio histórico, e o identificador só faz sentido na rede em que a transação foi submetida. A opção A supõe um histórico único para redes separadas. A opção C trata a ausência no ambiente errado como evidência sobre propagação, o que a observação não permite concluir. A opção D inventa uma mudança de identificador: o identificador vem do corpo e não muda por não ter sido encontrado.</p>
+</div></details>
+</div>
+
+<h3 id="aula-2-1-aplicacao">7. O que continua na aplicação</h3>
+<p>Desabilitar um botão de envio evita um engano na tela. Não impede que alguém construa a mesma operação por outro programa. Quando uma autorização é exigida pelo protocolo, os nós a verificam independentemente da interface usada, e por isso vale saber quais restrições existem apenas no seu software e quais também serão verificadas pela rede.</p>
+<p>A aplicação também decide o que publica. Dados pessoais, documentos internos e informações sob sigilo precisam de armazenamento e controle de acesso próprios. Usar a rede não exige publicar o conteúdo do sistema; exige escolher o que pode aparecer em uma transação pública. Depois de publicada, uma informação pode ser copiada e consultada fora da aplicação, e retirá-la de uma tela não apaga a publicação.</p>
+<p>Um sistema de relatórios pode ler os mesmos registros com outra finalidade. A aplicação que criou uma transação não é a única capaz de consultá-la, e a interface, os documentos e os serviços privados continuam precisando de hospedagem e manutenção.</p>
+
+<h3 id="aula-2-1-acesso">8. Como a aplicação alcança a rede</h3>
+<p>Ler e escrever usam caminhos diferentes. Toda escrita acontece por uma transação submetida a um ponto de acesso. A leitura costuma passar por uma camada que organiza os dados para consulta, porque o nó, sozinho, não responde consultas complexas com a velocidade que uma aplicação precisa.</p>
+<p>O <strong>indexador</strong> lê os dados do nó e os organiza em um banco, permitindo consultas por período, por endereço ou por identificador sem percorrer o histórico inteiro. A aplicação fala com uma <strong>API</strong>, que pode ser a de um provedor ou a sua. Rodar o próprio nó dá controle sobre o acesso e exige cuidar de atualização, disponibilidade e capacidade.</p>
+<!-- Visual sources: cardano-workshop-visual-language/assets/svg/objects/system.svg e objects/network.svg. -->
+<figure class="fig deck-figure" id="aula-2-1-acesso-fig">
+<style>
+#aula-2-1-acesso-fig .ac-scene { display:block; width:100%; min-width:680px; height:auto; font-family:var(--font-sans); }
+#aula-2-1-acesso-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2.5; }
+#aula-2-1-acesso-fig .t { font-size:16px; font-weight:700; fill:var(--ink); }
+#aula-2-1-acesso-fig .s { font-size:11px; fill:var(--ink-dim); }
+#aula-2-1-acesso-fig .mono { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-2-1-acesso-fig .node { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2.5; }
+#aula-2-1-acesso-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2.5; stroke-dasharray:8 7; stroke-linecap:round; }
+#aula-2-1-acesso-fig .foot { font-size:11px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Aplicação, camada de acesso e rede Cardano">
+<svg class="ac-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 262" role="img" aria-labelledby="ac-title ac-desc">
+<title id="ac-title">A aplicação alcança a rede por uma camada de acesso</title>
+<desc id="ac-desc">A aplicação envia consultas e transações a uma camada de acesso, que pode ser uma API de provedor, um indexador próprio ou um nó. Essa camada fala com os nós da rede Cardano, que aplicam as mesmas regras.</desc>
+<defs><marker id="ac-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker></defs>
+<rect class="box" x="20" y="70" width="180" height="110" rx="4"/>
+<text class="t" x="38" y="106">Aplicação</text>
+<text class="s" x="38" y="130">interface e serviços</text>
+<text class="s" x="38" y="152">consultas e envios</text>
+<path class="flow" d="M204 125 H282" marker-end="url(#ac-arrow)"/>
+<text class="mono" x="243" y="112">rota de acesso</text>
+<rect class="box" x="290" y="70" width="200" height="110" rx="4"/>
+<text class="t" x="308" y="106">Camada de acesso</text>
+<text class="s" x="308" y="130">API de provedor</text>
+<text class="s" x="308" y="152">indexador próprio ou nó</text>
+<path class="flow" d="M494 125 H634" marker-end="url(#ac-arrow)"/>
+<path d="M660 84 L740 50 L820 84 L740 118 Z M660 84 H820 M740 50 V118" fill="none" stroke="var(--deck-blue)" stroke-width="3" stroke-linejoin="round"/>
+<circle class="node" cx="660" cy="84" r="16"/><circle class="node" cx="740" cy="50" r="16"/><circle class="node" cx="820" cy="84" r="16"/><circle class="node" cx="740" cy="118" r="16"/>
+<text class="mono" x="740" y="158">REDE CARDANO</text>
+<text class="foot" x="430" y="240">A rota muda a responsabilidade de quem opera; não muda as regras do destino.</text>
+</svg>
+</div>
+<figcaption>Três rotas levam à mesma rede. O provedor mantém nós, indexadores e API; o indexador próprio processa o histórico que interessa; o nó próprio fala direto com o protocolo.</figcaption>
+</figure>
+<p>Um provedor pode exigir cadastro, limitar consultas ou cobrar pelo acesso. Essas condições pertencem ao serviço, e trocar de provedor pode exigir novas credenciais e ajustes no formato das respostas, embora a aplicação continue falando com a mesma rede.</p>
+<p>Se a API parar de responder, a aplicação fica sem os dados que precisa mostrar. Isso indica uma falha naquele caminho de consulta e não informa, por si só, se os nós continuam aceitando operações. O mesmo vale para uma resposta atrasada, quando o serviço ainda não acompanhou os registros mais recentes.</p>
+<p>Quem opera o nó escolhe uma implementação. O <a href="https://github.com/IntersectMBO/cardano-node"><code>cardano-node</code></a> é a implementação de referência, em Haskell. Existem outras, como o <a href="https://github.com/pragma-org/amaru">Amaru</a>, em Rust, e o <a href="https://github.com/blinklabs-io/dingo">Dingo</a>, em Go. Para participar da mesma rede, elas precisam ser compatíveis na comunicação e aplicar as mesmas regras de verificação. Antes de operar, confira no repositório quais funções e redes a versão suporta e se os mantenedores recomendam uso em produção.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: acompanhe a consulta e o envio</div>
+<p>Atende aos Objetivos 3 e 5. Uma aplicação usa a API de um provedor para consultar registros e enviar transações. Em cada situação, escolha a conclusão sustentada pelo que foi observado.</p>
+<form class="activity-quiz" id="quiz-aula-2-1-caminho" data-answer="answer-aula-2-1-caminho">
+<fieldset class="quiz-question"><legend>1. Ao consultar um histórico, a aplicação recebe “serviço indisponível” e nenhum dado. O que ela pode afirmar ao usuário?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-1-c1" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">Não foi possível consultar o histórico por este serviço.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c1" type="radio" value="b"/><span class="quiz-option-text">A rede Cardano está temporariamente sem produzir blocos.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c1" type="radio" value="c"/><span class="quiz-option-text">O histórico está vazio; nenhuma operação foi registrada.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<fieldset class="quiz-question"><legend>2. Ao enviar, o serviço responde “recebida para encaminhamento”, sem informar bloco. O que isso confirma?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-1-c2" type="radio" value="a"/><span class="quiz-option-text">A transação foi incluída; falta apenas a consulta atualizar.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c2" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">O serviço recebeu o envio; ainda é preciso acompanhar a inclusão.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c2" type="radio" value="c"/><span class="quiz-option-text">A transação foi recusada, porque a resposta não identifica um bloco.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<fieldset class="quiz-question"><legend>3. Um nó recusa a transação por falta de uma assinatura. A aplicação reenvia os mesmos dados por outro provedor, sem assinar. O que muda?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-1-c3" type="radio" value="a"/><span class="quiz-option-text">A credencial da nova API autoriza o gasto que ficou sem assinatura.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c3" type="radio" value="b"/><span class="quiz-option-text">O novo provedor registra a operação e solicita a assinatura depois.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c3" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">Muda o caminho de envio; a condição continua não satisfeita.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<fieldset class="quiz-question"><legend>4. Um site passa a ocultar um registro já publicado, mudando apenas o filtro de exibição. Qual é o alcance da alteração?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-2-1-c4" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">O registro some dessa página, mas continua publicado e consultável por outros sistemas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c4" type="radio" value="b"/><span class="quiz-option-text">O registro some também das consultas de outras aplicações no mesmo provedor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-2-1-c4" type="radio" value="c"/><span class="quiz-option-text">A alteração será refletida na rede quando os indexadores sincronizarem a remoção.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 4 perguntas respondidas.</p></div>
+</form>
+<details class="answer" id="answer-aula-2-1-caminho"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<ol>
+<li>A primeira alternativa descreve o que foi observado: a consulta falhou naquele serviço. Uma falha ao obter dados não demonstra que o histórico está vazio nem que a produção de blocos parou.</li>
+<li>A segunda distingue o recebimento da inclusão. A ausência de um bloco nessa resposta também não demonstra rejeição; é preciso acompanhar o identificador até o explorer.</li>
+<li>A terceira mantém a exigência da assinatura. Credenciais permitem usar o serviço de acesso, e não autorizam o gasto. O novo provedor pode receber o envio; os mesmos dados continuam sem atender à condição.</li>
+<li>A primeira limita a mudança à página em que o filtro foi aplicado. O site não apagou o registro da rede nem alterou o serviço usado por outras aplicações.</li>
+</ol>
+</div></details>
+</div>
 
 <div class="closing"><h3>O que aprendemos</h3><ul>
-<li>A visão atual aplica regras aos eventos; ela não substitui o histórico.</li>
-<li>Elos detectam inconsistências locais. Um checkpoint independente permite comparar a história com um prefixo conhecido.</li>
-<li>Uma correção aponta para a cabeça anterior e identifica separadamente o evento corrigido.</li>
-<li>Horário declarado, inclusão e observação da publicação não são o mesmo instante.</li>
-</ul></div>
-<div class="bridge"><h3>Próxima aula</h3><p>Na Aula 2.2 construiremos uma árvore Merkle. Ela permitirá conferir um item de um lote com poucos hashes, sem receber a cadeia ou o lote inteiro.</p></div>
+<li>Uma transação é um pacote de campos verificáveis, e não a frase que motivou o envio.</li>
+<li>A construção do corpo não exige chave nem conexão, mas depende dos parâmetros vigentes da rede.</li>
+<li>A assinatura cobre um hash do corpo; por isso o corpo não muda depois de assinado e as testemunhas ficam fora dele.</li>
+<li>Construir, assinar e submeter podem acontecer em lugares, momentos e por atores diferentes.</li>
+<li>Aceitar na submissão, incluir em bloco e tratar como confirmada são três estados distintos.</li>
+<li>O ambiente se escolhe antes da construção, e procurar a transação em outra rede não verifica nada.</li>
+<li>As regras da interface não substituem as da rede, e uma falha no caminho de consulta não é uma falha da rede.</li>
+</ul><p>Se você não conseguir explicar por que reenviar a mesma transação por outro provedor não resolve uma assinatura que falta, releia a seção 4, refaça a Atividade 3 e consulte as referências do módulo no fim do guia.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-2-2">Aula 2.2: Criar e financiar uma carteira</a>. Vamos criar uma carteira descartável em Preprod, entender o que a frase de recuperação representa e financiar o endereço por duas rotas.</p></div>

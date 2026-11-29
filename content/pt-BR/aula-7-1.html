@@ -1,0 +1,298 @@
+---
+title: Regras de assinaturas e tempo
+map_title: Regras de assinaturas e tempo
+summary: 'All, Any e NofK, limites de slot e o que a regra verifica no gasto de uma saída.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>construir uma condição de gasto com assinaturas e limites de validade;</li>
+<li>explicar por que o script completo precisa entrar na transação que tenta gastar;</li>
+<li>distinguir o uso da mesma estrutura como credencial de gasto e como política de emissão;</li>
+<li>separar o que a regra verifica do que depende da independência e da autoridade dos responsáveis.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome corpo, witnesses e intervalo de validade na <a href="#aula-6-1">Aula 6.1</a>, além da coleta de assinaturas na <a href="#aula-6-2">Aula 6.2</a>. Vamos aplicar esses mecanismos ao gasto de uma saída, sem precisar criar outro ativo.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como impedir que uma pessoa movimente sozinha uma reserva compartilhada?</p></div></div>
+
+<h3 id="aula-7-1-reserva">1. Uma reserva com mais de um responsável</h3>
+<p>Um laboratório mantém uma reserva de teste que só pode ser movimentada com duas aprovações. Se o saldo estiver em uma saída controlada apenas pela chave de Ana, a aplicação pode pedir a aprovação de Bruno na tela, mas Ana ainda consegue construir a transação por outro programa. Pedir não é exigir: se a rede deve recusar a operação sem a segunda assinatura, a restrição precisa estar na condição de gasto da saída.</p>
+<p>Um <strong>native script</strong> é o contrato mínimo da Cardano. Ele não executa código arbitrário e combina apenas assinaturas, composições de assinaturas e limites de tempo. Qualquer nó avalia a mesma estrutura do mesmo jeito, com custo previsível, e é por isso que o formato serve para regras que precisam durar anos sem manutenção.</p>
+<p>A regra responde a uma pergunta booleana. No gasto: esta transação pode consumir esta saída? Na emissão: esta transação pode criar ou destruir estas unidades? O ledger avalia a estrutura, obtém verdadeiro ou falso e segue.</p>
+<p>O endereço do script não tem chave privada. O que existe é o hash de uma estrutura, e a estrutura viaja dentro da transação que tenta gastar. Não há um segredo do endereço que substitua a regra, e é por isso que perder uma das chaves de uma regra 2 de 2 significa perder o valor, não recuperá-lo por outra via.</p>
+<p>Na regra 2 de 2, Ana e Bruno revisam e assinam o mesmo corpo. As witnesses podem ser coletadas em computadores diferentes e reunidas antes do envio. Se alguém alterar destino, taxa ou qualquer outro campo do corpo depois disso, as assinaturas anteriores não autorizam o novo corpo. Compartilhar CBOR transporta o pacote; não dispensa cada responsável de conferir o que assina.</p>
+
+<h3 id="aula-7-1-primitivas">2. Três famílias de primitivas, composição em camadas</h3>
+<p>O conjunto é pequeno e se organiza em três famílias. Na assinatura, <code>sig</code> exige a assinatura de uma chave. Na composição, <code>all</code> exige todas as regras da lista, <code>any</code> aceita uma delas e <code>atLeast</code> exige um número mínimo de regras satisfeitas. No tempo, <code>after</code> e <code>before</code> limitam a validade a uma faixa.</p>
+<p>A comparação é com os limites da própria transação. <code>after 100</code> exige limite inferior pelo menos 100; <code>before 200</code> exige limite superior no máximo 200. O ledger também verifica se o slot de processamento pertence ao intervalo. Uma assinatura criada antes do prazo não autoriza inclusão depois dele.</p>
+<p>O slot corrente vem da rede. O relógio do computador não serve de referência, então quem monta uma transação com prazo precisa consultar o slot atual antes de definir a janela.</p>
+<p>O uso mais comum do tempo é liberar, não bloquear para sempre. Um contrato de vesting prende um valor até um slot e o libera a partir dele, como uma ação que o funcionário recebe depois de um período. A mesma primitiva fecha a janela pelo outro lado, como uma política que só aceita emissão até uma data.</p>
+<p>As junções aceitam outras junções dentro. Um <code>all</code> pode conter um <code>atLeast</code>, que contém duas chaves, e a regra cresce em camadas sem sair dessas três famílias. O limite não está na expressividade do formato; está no que o ledger consegue observar.</p>
+<figure class="fig deck-figure" id="aula-7-1-primitivas-fig">
+<style>
+#aula-7-1-primitivas-fig .np-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-7-1-primitivas-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-7-1-primitivas-fig .n { font-family:var(--font-mono); font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-7-1-primitivas-fig .d { font-size:10.5px; fill:var(--ink-dim); }
+#aula-7-1-primitivas-fig .m { font-family:var(--font-mono); font-size:12px; font-weight:700; text-anchor:middle; }
+#aula-7-1-primitivas-fig .box-o { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-7-1-primitivas-fig .box-b { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-7-1-primitivas-fig .flat { fill:var(--paper); stroke:var(--ink); stroke-width:1.6; stroke-linejoin:round; }
+#aula-7-1-primitivas-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2; stroke-linecap:round; }
+#aula-7-1-primitivas-fig .ext { fill:none; stroke:var(--ink-dim); stroke-width:1.6; stroke-linecap:round; }
+#aula-7-1-primitivas-fig .rule { stroke:var(--rule); stroke-width:1.5; }
+#aula-7-1-primitivas-fig .tin { stroke:var(--deck-blue); stroke-width:2; stroke-linecap:round; }
+#aula-7-1-primitivas-fig .band { stroke:var(--deck-blue); stroke-width:7; stroke-linecap:round; }
+#aula-7-1-primitivas-fig .mark { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três famílias de primitivas de native script e a derivação do hash">
+<svg class="np-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 600" role="img" aria-labelledby="np-title np-desc">
+<title id="np-title">Primitivas de native script e derivação do hash</title>
+<desc id="np-desc">Três famílias de primitivas. A assinatura exige a assinatura de uma chave. A composição combina regras com all, any ou n de m. O tempo limita a validade a uma faixa de slots. Uma regra composta é resumida por hash, e esse hash serve como policy id para emissão ou como credencial de script para endereço.</desc>
+<defs>
+<marker id="np-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+<marker id="np-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+</defs>
+
+<line class="rule" x1="380" y1="16" x2="380" y2="330"/>
+<line class="rule" x1="760" y1="16" x2="760" y2="330"/>
+
+<text class="k" x="24" y="38">ASSINATURA</text>
+<circle cx="76" cy="92" r="16" class="box-o"/>
+<circle cx="76" cy="92" r="6" fill="none" stroke="var(--deck-orange-dark)" stroke-width="2"/>
+<path class="ext" d="M92 92 H150"/>
+<path class="box-o" d="M150 78 H240 L256 92 L240 106 H150 Z"/>
+<text class="m" x="200" y="96" style="fill:var(--deck-orange-dark)">chave</text>
+<path class="flow" d="M256 92 H286" marker-end="url(#np-blue)"/>
+<text class="n" x="186" y="152" text-anchor="middle">ScriptPubkey</text>
+<text class="d" x="186" y="176" text-anchor="middle">exige a assinatura de uma chave</text>
+<text class="d" x="24" y="250">A primitiva mais simples do conjunto. Ela não olha</text>
+<text class="d" x="24" y="268">valor, destino nem prazo: confere apenas se a chave</text>
+<text class="d" x="24" y="286">exigida assinou aquela transação.</text>
+
+<text class="k" x="400" y="38">COMPOSIÇÃO</text>
+<path class="tin" d="M404 68 H452 M404 86 H452 M404 104 H452"/>
+<rect class="box-b" x="452" y="58" width="64" height="56" rx="3"/>
+<text class="m" x="484" y="93" style="font-size:14px;fill:var(--deck-blue)">ALL</text>
+<path class="flow" d="M516 86 H540" marker-end="url(#np-blue)"/>
+<text class="n" x="556" y="82">ScriptAll</text>
+<text class="d" x="556" y="100">todas as regras</text>
+
+<path class="tin" d="M404 138 H452 M404 156 H452 M404 174 H452"/>
+<path class="box-b" d="M452 130 Q484 140 516 156 Q484 172 452 182 Q466 156 452 130 Z"/>
+<text class="m" x="484" y="161" style="font-size:12px;fill:var(--deck-blue)">ANY</text>
+<path class="flow" d="M516 156 H540" marker-end="url(#np-blue)"/>
+<text class="n" x="556" y="152">ScriptAny</text>
+<text class="d" x="556" y="170">pelo menos uma</text>
+
+<path class="tin" d="M404 208 H452 M404 226 H452 M404 244 H452"/>
+<path class="box-o" d="M452 200 H496 L516 226 L496 252 H452 L432 226 Z"/>
+<text class="m" x="474" y="231" style="font-size:11px;fill:var(--deck-orange-dark)">2/3</text>
+<path class="flow" d="M516 226 H540" marker-end="url(#np-blue)"/>
+<text class="n" x="556" y="222">ScriptNofK</text>
+<text class="d" x="556" y="240">duas de três</text>
+<text class="d" x="404" y="292">As junções aceitam outras junções dentro, então a composição</text>
+<text class="d" x="404" y="310">cresce em camadas sem sair dessas três famílias.</text>
+
+<text class="k" x="780" y="38">TEMPO</text>
+<line x1="800" y1="120" x2="1108" y2="120" stroke="var(--rule)" stroke-width="4" stroke-linecap="round"/>
+<line class="band" x1="868" y1="120" x2="1032" y2="120"/>
+<rect class="mark" x="860" y="86" width="16" height="68" rx="3"/>
+<rect class="mark" x="1024" y="86" width="16" height="68" rx="3"/>
+<text class="m" x="950" y="74" style="font-size:9.5px;fill:var(--deck-blue)">FAIXA VÁLIDA</text>
+<text class="n" x="868" y="184" text-anchor="middle">InvalidBefore</text>
+<text class="d" x="868" y="204" text-anchor="middle">válida a partir do slot</text>
+<text class="n" x="1032" y="184" text-anchor="middle">InvalidHereAfter</text>
+<text class="d" x="1032" y="204" text-anchor="middle">válida antes do slot</text>
+<text class="d" x="780" y="252">O slot atual vem da rede, não do relógio</text>
+<text class="d" x="780" y="270">do computador. Sem consultar, não há como saber</text>
+<text class="d" x="780" y="288">se a transação cai dentro da faixa.</text>
+
+<line class="rule" x1="24" y1="350" x2="1116" y2="350"/>
+<text class="k" x="24" y="382">EXEMPLO COMPOSTO</text>
+<rect class="box-b" x="24" y="398" width="408" height="46" rx="23"/>
+<text x="228" y="427" text-anchor="middle" style="font-family:var(--font-mono);font-size:12px;font-weight:700;fill:var(--ink)">ScriptNofK(2,[A,B,C]) + InvalidHereAfter(950)</text>
+<path class="flow" d="M436 421 H486" marker-end="url(#np-blue)"/>
+<path class="box-o" d="M490 396 H580 L604 421 L580 446 H490 L466 421 Z"/>
+<text x="535" y="426" text-anchor="middle" style="font-family:var(--font-mono);font-size:12px;font-weight:700;fill:var(--deck-orange-dark)">hash(script)</text>
+<path class="flow" d="M604 421 H640"/>
+<circle cx="644" cy="421" r="4" fill="var(--deck-blue)"/>
+<path class="flow" d="M648 421 C676 421 676 400 704 400" marker-end="url(#np-blue)"/>
+<path class="flow" d="M648 421 C676 421 676 470 704 470" marker-end="url(#np-blue)"/>
+<rect class="box-b" x="708" y="376" width="408" height="48" rx="3"/>
+<text x="724" y="396" style="font-family:var(--font-mono);font-size:11px;font-weight:700;fill:var(--deck-blue)">policy_id</text>
+<text x="724" y="414" class="d">autoriza emitir e queimar unidades sob essa política</text>
+<rect class="box-b" x="708" y="446" width="408" height="48" rx="3"/>
+<text x="724" y="466" style="font-family:var(--font-mono);font-size:11px;font-weight:700;fill:var(--deck-blue)">script credential</text>
+<text x="724" y="484" class="d">identifica o endereço que guarda valor sob essa regra</text>
+<text class="d" x="24" y="536">A estrutura define a regra. O hash identifica essa estrutura no ponto de uso do ledger,</text>
+<text class="d" x="24" y="554">e é por isso que qualquer alteração na regra muda o endereço e o identificador.</text>
+</svg>
+</div>
+<figcaption>As três famílias de primitivas ocupam a metade de cima. A faixa de baixo mostra o único passo que não é primitiva: o hash que transforma a regra em identificador de uso.</figcaption>
+</figure>
+<p>A faixa de baixo da figura é o assunto da próxima seção. Antes dela, veja a estrutura em código. Em PyCardano, <code>ScriptNofK(2, ...)</code> exige duas das condições de assinatura e <code>ScriptAll</code> combina esse limiar com as duas condições temporais. As credenciais abaixo são hashes de três chaves públicas de estudo.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="native-policy-cbor" data-exercise-version="1"><code class="language-python">from pycardano import (
+    VerificationKeyHash, ScriptPubkey, ScriptNofK, ScriptAll,
+    InvalidBefore, InvalidHereAfter,
+)
+
+chaves = [
+    VerificationKeyHash(bytes.fromhex("70e402284201ec81d7aa495d17e52209c8bb47489395b16bcd7a2a67")),
+    VerificationKeyHash(bytes.fromhex("b44173e4bc81916bb53443b01ce8d8d635b618ca7fa197265a0cb2a2")),
+    VerificationKeyHash(bytes.fromhex("d5c6555b5a7c12cc53893955e9b779c9320afb2411994a5c70cee206")),
+]
+assinaturas = ScriptNofK(2, [ScriptPubkey(chave) for chave in chaves])
+politica = ScriptAll([InvalidBefore(100), InvalidHereAfter(200), assinaturas])
+print("CBOR:", politica.to_cbor_hex())
+print("policy ID:", politica.hash().payload.hex())
+</code></pre>
+<p>Execute e depois troque o limite 200 por 201. A política mudou, portanto seu CBOR e seu policy ID também mudam. Restaure 200. Para satisfazer a política original, uma transação pode usar o intervalo <code>[120, 180)</code> e assinaturas válidas de duas dessas chaves. Serializar o script não executa a validação do ledger.</p>
+<p>O exemplo serializa uma regra 2 de 3 para estudar o limiar e a janela de validade. Ele não bloqueia nem movimenta ADA. A prática com duas carteiras usará 2 de 2; os dois desenhos combinam as mesmas primitivas, com conjuntos de chaves e limiares diferentes.</p>
+<div class="activity" data-progress-id="native-multisig-window-activity"><div class="box-label">Atividade 1: não conte a mesma chave duas vezes</div>
+<p>Atende ao Objetivo 1. A função deve construir a mesma política de duas entre três chaves distintas, dentro da janela recebida. Mas uma credencial aparece duas vezes. Corrija a referência repetida, sem mudar o limiar nem os limites, e use <strong>Validar solução</strong>.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="native-multisig-window" data-exercise-version="2" data-validator="native-multisig-window-tests"><code class="language-python">from pycardano import (
+    VerificationKeyHash, ScriptPubkey, ScriptNofK, ScriptAll,
+    InvalidBefore, InvalidHereAfter,
+)
+
+def criar_politica(chaves, inicio, fim):
+    assinaturas = ScriptNofK(2, [
+        ScriptPubkey(chaves[0]), ScriptPubkey(chaves[0]), ScriptPubkey(chaves[2])
+    ])
+    return ScriptAll([InvalidBefore(inicio), InvalidHereAfter(fim), assinaturas])
+
+chaves = [
+    VerificationKeyHash(bytes.fromhex("70e402284201ec81d7aa495d17e52209c8bb47489395b16bcd7a2a67")),
+    VerificationKeyHash(bytes.fromhex("b44173e4bc81916bb53443b01ce8d8d635b618ca7fa197265a0cb2a2")),
+    VerificationKeyHash(bytes.fromhex("d5c6555b5a7c12cc53893955e9b779c9320afb2411994a5c70cee206")),
+]
+politica = criar_politica(chaves, 100, 200)
+print("CBOR:", politica.to_cbor_hex())
+print("policy ID:", politica.hash().payload.hex())
+</code></pre>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Troque a segunda ocorrência de <code>chaves[0]</code> por <code>chaves[1]</code>. Com A, A e C, a mesma assinatura de A pode satisfazer as duas condições repetidas. Com A, B e C, o limiar exige duas credenciais distintas. PyCardano serializa ambas as versões: produzir CBOR não garante que você escreveu a política pretendida. Os testes conferem a estrutura construída, sem simular a aceitação de uma transação pelo ledger.</p></div></details>
+</div>
+<script type="application/json" id="native-multisig-window-tests">
+{
+  "version": 1,
+  "tests": [
+    {
+      "name": "Política CBOR com três credenciais e limiar dois",
+      "code": "from pycardano import NativeScript\nfor credenciais, inicio, fim in ((chaves, 100, 200), (chaves[::-1], 120, 240)):\n    obtida = criar_politica(credenciais, inicio, fim)\n    esperada = ScriptAll([InvalidBefore(inicio), InvalidHereAfter(fim), ScriptNofK(2, [ScriptPubkey(c) for c in credenciais])])\n    assert isinstance(obtida, ScriptAll), 'Construa um native script, não uma resposta booleana.'\n    assert NativeScript.from_cbor(obtida.to_cbor()).to_cbor() == esperada.to_cbor(), 'Preserve as três credenciais, o limiar e a janela recebida.'"
+    },
+    {
+      "name": "Uma credencial não ocupa duas condições",
+      "code": "politica = criar_politica(chaves, 100, 200)\nlimiar = politica.native_scripts[2]\nassert isinstance(limiar, ScriptNofK) and limiar.n == 2, 'Mantenha duas de três condições.'\nids = [s.key_hash.payload for s in limiar.native_scripts]\nassert len(ids) == 3 and len(set(ids)) == 3, 'Use três credenciais distintas, não A, A e C.'\nassert ids == [c.payload for c in chaves], 'Use as credenciais recebidas na função.'"
+    },
+    {
+      "name": "Policy ID compromete a política nativa",
+      "code": "import hashlib\np = criar_politica(chaves, 100, 200)\nassert p.hash().payload == hashlib.blake2b(b'\\x00' + p.to_cbor(), digest_size=28).digest()\nassert p.hash() != criar_politica(chaves, 100, 201).hash(), 'Alterar o prazo altera a política e seu ID.'"
+    }
+  ]
+}
+</script>
+
+<h3 id="aula-7-1-usos">3. A mesma estrutura, dois pontos de uso</h3>
+<p>O hash da estrutura composta serve a dois pontos de uso do ledger, e o que muda é onde ele é aplicado. Como <strong>credencial de gasto</strong>, ele entra no endereço e define quem pode consumir a saída. Como <strong>política</strong>, ele vira o policy ID e define quem pode emitir ou queimar unidades.</p>
+<p>No gasto, o script completo precisa estar na transação, como mais uma testemunha. O endereço carrega apenas o hash, então o ledger não tem como avaliar a regra sem recebê-la. Para native scripts não existe referência a um script já publicado, como existe em Plutus: a estrutura viaja junto com a tentativa de gasto, sempre.</p>
+<p>Alterar a regra muda o hash. O hash mudado aponta para outro endereço e outro policy ID, então não se trata da mesma política com outro prazo: é outra política, com outro histórico pela frente.</p>
+<p>O nome “policy ID” impresso pelo exemplo é só o hash da estrutura. O mesmo valor pode travar uma saída em um endereço de script. O que decide o efeito é a operação que a transação tenta realizar, não o nome do campo.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: o que a transação de gasto carrega</div>
+<p>Atende ao Objetivo 2. Uma saída está em um endereço de script derivado de um native script 2 de 2. Duas pessoas assinam o corpo da transação que gasta essa saída.</p>
+<form class="activity-quiz" id="quiz-aula-7-1-script" data-answer="answer-aula-7-1-script">
+<fieldset class="quiz-question"><legend>O que a transação precisa conter para ser aceita?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-7-1-script" type="radio" value="a"/><span class="quiz-option-text">As duas assinaturas, porque o endereço já informa a regra ao ledger.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-7-1-script" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">As duas assinaturas e o script completo, para o ledger recalcular o hash e avaliar a regra.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-7-1-script" type="radio" value="c"/><span class="quiz-option-text">A chave privada do endereço do script, que substitui a regra no momento do gasto.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-7-1-script" type="radio" value="d"/><span class="quiz-option-text">O datum com a lista de chaves autorizadas, guardado dentro da saída.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-7-1-script"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O endereço é o hash da estrutura, e o hash não permite reconstruir a regra: sem o script, o nó não tem o que avaliar. A opção A confunde identificação com prova. A opção C supõe uma chave privada que o endereço de script não tem. A opção D descreve um mecanismo de Plutus, em que o dado acompanha a saída; o native script não lê datum.</p>
+</div></details>
+</div>
+
+<h3 id="aula-7-1-decisao">4. Duas chaves não demonstram duas decisões independentes</h3>
+<p>O script verifica as credenciais exigidas, não os cargos das pessoas. Ana pode controlar duas chaves diferentes; duas pessoas podem compartilhar o mesmo dispositivo; uma delas pode assinar sem entender o destino. As assinaturas continuam sendo fatos técnicos verificáveis, e a independência da revisão depende de como os responsáveis trabalham.</p>
+<p>Imagine três setores, emissão, processo e governança, com duas assinaturas exigidas. A regra não sabe se os três setores são três pessoas, três sistemas ou três nomes da mesma pessoa. Ela só sabe que duas daquelas três credenciais assinaram.</p>
+<p>Defina quem controla cada chave, qual operação cada pessoa deve revisar e o que acontece em caso de ausência ou comprometimento. Uma regra 2 de 2 bloqueia o gasto se uma das duas chaves ficar indisponível. Uma regra 2 de 3 permite que duas das três satisfaçam o limiar, mas exige avaliar quais combinações devem ter esse poder. Trocar o limiar altera a distribuição de autoridade e as possibilidades de recuperação.</p>
+<p>O tempo tem um limite parecido. Uma regra que recusa uma transação fora da janela não envia outra transação quando o prazo chega, nem garante que alguém conseguirá submetê-la a tempo. O builder e os operadores precisam organizar a execução dentro da condição definida.</p>
+<figure class="fig deck-figure" id="aula-7-1-deliberacao-fig">
+<style>
+#aula-7-1-deliberacao-fig .dl-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-7-1-deliberacao-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; }
+#aula-7-1-deliberacao-fig .b { font-size:11px; fill:var(--ink); }
+#aula-7-1-deliberacao-fig .m { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--ink-dim); }
+#aula-7-1-deliberacao-fig .panel-ok { fill:var(--deck-teal-fill); stroke:var(--deck-teal); stroke-width:2; }
+#aula-7-1-deliberacao-fig .panel-no { fill:var(--deck-red-fill); stroke:var(--deck-red); stroke-width:2; }
+#aula-7-1-deliberacao-fig .dot-ok { fill:var(--deck-teal); }
+#aula-7-1-deliberacao-fig .dot-no { fill:var(--deck-red); }
+#aula-7-1-deliberacao-fig .case { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-7-1-deliberacao-fig .thesis { fill:var(--ink); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O que a regra de assinaturas prova e o que ela não prova">
+<svg class="dl-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 420" role="img" aria-labelledby="dl-title dl-desc">
+<title id="dl-title">Assinatura não é deliberação</title>
+<desc id="dl-desc">Duas colunas. A regra prova que N assinaturas válidas estão na transação, que o slot respeita a janela e que a lógica de composição foi satisfeita. A regra não prova que houve deliberação, que os signatários são independentes ou que as chaves estavam sob o controle correto. Dois exemplos, o quórum de duas de três e a janela temporal, mostram o limite em cada caso.</desc>
+<rect class="panel-ok" x="5" y="5" width="552" height="176" rx="3"/>
+<text class="k" x="25" y="34" style="fill:var(--deck-teal)">A REGRA PROVA</text>
+<circle class="dot-ok" cx="32" cy="64" r="4"/><text class="b" x="46" y="68">que N assinaturas válidas estão na transação</text>
+<circle class="dot-ok" cx="32" cy="98" r="4"/><text class="b" x="46" y="102">que o slot da transação respeita a janela definida</text>
+<circle class="dot-ok" cx="32" cy="132" r="4"/><text class="b" x="46" y="136">que a lógica de all, any ou n de m foi satisfeita</text>
+<text class="m" x="25" y="164">É o que o ledger consegue calcular sozinho, sem consultar ninguém.</text>
+
+<rect class="panel-no" x="583" y="5" width="552" height="176" rx="3"/>
+<text class="k" x="603" y="34" style="fill:var(--deck-red)">A REGRA NÃO PROVA</text>
+<circle class="dot-no" cx="610" cy="64" r="4"/><text class="b" x="624" y="68">que houve deliberação real entre as partes</text>
+<circle class="dot-no" cx="610" cy="98" r="4"/><text class="b" x="624" y="102">que os signatários são independentes entre si</text>
+<circle class="dot-no" cx="610" cy="132" r="4"/><text class="b" x="624" y="136">que as chaves estavam íntegras e sob o controle correto</text>
+<text class="m" x="603" y="164">Nada disso deixa rastro na transação, mesmo quando a regra aceita.</text>
+
+<rect class="case" x="5" y="200" width="552" height="120" rx="3"/>
+<text x="25" y="226" style="font-family:var(--font-mono);font-size:11px;font-weight:700;fill:var(--deck-blue)">ScriptNofK(2, [A, B, C])</text>
+<text class="b" x="25" y="252">A transação passa se duas chaves assinarem.</text>
+<text class="b" x="25" y="272">O ledger não sabe se A, B e C são pessoas</text>
+<text class="b" x="25" y="292">diferentes, se entenderam a decisão ou se</text>
+<text class="b" x="25" y="312">apenas seguiram uma instrução.</text>
+
+<rect class="case" x="583" y="200" width="552" height="120" rx="3"/>
+<text x="603" y="226" style="font-family:var(--font-mono);font-size:11px;font-weight:700;fill:var(--deck-blue)">InvalidHereAfter(950)</text>
+<text class="b" x="603" y="252">A transação vale antes do slot 950.</text>
+<text class="b" x="603" y="272">O ledger não sabe se esse prazo veio de uma</text>
+<text class="b" x="603" y="292">política aprovada, de um procedimento interno</text>
+<text class="b" x="603" y="312">ou de uma emergência do momento.</text>
+
+<rect x="5" y="340" width="1130" height="70" rx="3" fill="var(--deck-neutral-fill)" stroke="var(--rule)" stroke-width="1.5"/>
+<text x="570" y="368" text-anchor="middle" class="thesis" style="font-size:12.5px;font-weight:700">O ledger verifica se a regra foi satisfeita.</text>
+<text x="570" y="390" text-anchor="middle" class="thesis" style="font-size:12.5px;font-weight:700">A deliberação, a independência real e a legitimidade da decisão ficam no processo, fora da rede.</text>
+</svg>
+</div>
+<figcaption>A coluna da esquerda é o que o protocolo calcula. A da direita é o que a organização precisa ter construído antes de assinar.</figcaption>
+</figure>
+
+<div class="activity"><div class="box-label">Atividade 3: o que a regra realmente confere</div>
+<p>Atende ao Objetivo 4. Uma saída exige as chaves de Ana e Bruno. Ambos assinam o corpo com destino X. Antes de submeter, o coordenador troca X por Y, mas conserva as witnesses. Em outra tentativa, o corpo permanece igual, porém Ana controla os dois dispositivos e produz as duas assinaturas.</p>
+<p>Qual tentativa falha na verificação das assinaturas? Qual pode satisfazer o limiar sem demonstrar revisão independente?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Trocar o destino muda o corpo e seu hash, e as witnesses anteriores não autorizam o corpo revisado. A segunda tentativa pode apresentar assinaturas válidas das duas chaves exigidas, supondo que Ana realmente as controle. O ledger não descobre, a partir dessas assinaturas, que uma única pessoa tomou as duas decisões. Esse risco precisa ser tratado pela custódia e pelos procedimentos de revisão.</p></div></details>
+</div>
+
+<h3 id="aula-7-1-limites">5. O que a regra não alcança</h3>
+<p>O native script não lê datum, redeemer nem metadata, e não inspeciona nome ou quantidade de ativo. Uma regra de duas assinaturas antes do prazo não impõe, por si só, limite de emissão de 100 unidades nem garante emissão única. Essas condições exigem outra camada, dentro ou fora da rede.</p>
+<p>O mesmo bloqueio temporal vale para os dois sentidos do uso como política. Se a política deixa de aceitar emissão depois de um slot, o mesmo prazo pode impedir a queima, porque o script é o mesmo. Uma retirada de circulação planejada para depois precisa de uma janela que a permita, ou de outra política.</p>
+<p>Assinatura não é deliberação. O ledger verifica que a regra foi satisfeita, e nada além disso. Quem decide se duas chaves representam duas pessoas, se o prazo veio de uma política aprovada e se a decisão foi legítima é o processo que existe fora da rede.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: a janela que fecha os dois lados</div>
+<p>Atende ao Objetivo 3. Uma política 2 de 3 é publicada com <code>InvalidHereAfter(950)</code> e usada para emitir 1.000 unidades no slot 900. Nada na regra menciona quantidade.</p>
+<p>Depois do slot 950, o que continua possível e o que deixa de ser? O que teria de mudar para permitir a queima das unidades já emitidas?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Depois do slot 950, as mesmas duas assinaturas deixam de autorizar tanto a emissão quanto a queima, porque o script é o mesmo e a janela vale para os dois sentidos. Para queimar, seria preciso outra política, publicada com uma janela que permita a operação, e as unidades antigas não migram sozinhas para ela. A quantidade também não foi limitada: quem reunir duas das três chaves dentro da janela podia emitir mais do que 1.000, porque a regra só olha assinaturas e tempo.</p></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Native scripts combinam assinaturas, composição e tempo, e o ledger avalia a regra sem executar código arbitrário.</li>
+<li>O endereço do script carrega apenas o hash: o script completo entra na transação que tenta gastar.</li>
+<li>O mesmo hash serve como credencial de gasto ou como policy ID, e a operação que a transação tenta realizar decide o efeito.</li>
+<li>Alterar a regra altera o hash, portanto muda o endereço e o policy ID.</li>
+<li>Escolher o limiar define quais combinações podem autorizar e quais falhas de disponibilidade são toleradas.</li>
+<li>Identidade, independência e qualidade da decisão continuam dependendo dos responsáveis e de seus procedimentos.</li>
+</ul><p>Se você não conseguir explicar por que o endereço do script não dispensa o script, releia a seção 3, refaça a Atividade 2 e consulte as referências do módulo no fim do guia.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-7-2">Aula 7.2: Travar e liberar tADA com duas carteiras</a>. A regra precisa agora acompanhar um fluxo de bloqueio, revisão, coleta de witnesses e gasto autorizado.</p></div>

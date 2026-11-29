@@ -1,38 +1,454 @@
 ---
-title: Ouroboros, slots, epochs e stake
-map_title: Ouroboros
-summary: Raciocinar sobre produção de blocos e políticas de confirmação.
-description: Entender o relógio do protocolo e formular conclusões proporcionais sobre produção e confirmação.
+title: Registros e confiança
+map_title: Registros e confiança
+summary: 'Disponibilidade, integridade, autoridade e verdade do fato: o que uma rede pública verifica, o que exige evidência externa e o que fica fora do alcance.'
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><p>Ao final desta aula, você será capaz de:</p><ol class="objective-list"><li>distinguir slot, bloco e epoch;</li><li>explicar em alto nível como stake participa da seleção de líderes;</li><li>formular uma política de confirmação sem prometer finalização instantânea.</li></ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome as funções de consenso e ledger na Aula 1.2.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Todo slot contém um bloco, e um bloco observado torna uma transação irreversível?</p></div></div>
-<h3 id="aula-1-3-s1">1. Slots, blocos e epochs</h3>
-<p>Slots são intervalos numerados usados pelo protocolo. Epochs agrupam slots e servem de referência para parâmetros e atividades que evoluem em ciclos. Um slot pode não produzir bloco, e um bloco pode conter várias transações. Portanto, slot, bloco e transação não formam uma relação de um para um.</p>
-<p>Horários exibidos por uma interface são conversões feitas por ferramentas. Para uma observação reproduzível, preserve rede, slot, bloco, fonte e horário da consulta. Uma data amigável sem o contexto da rede não substitui o identificador técnico.</p>
-<h3 id="aula-1-3-s2">2. Stake, pools e liderança</h3>
-<p>Quem possui ADA pode delegar a participação associada a esse valor, chamada <strong>stake</strong>, a um pool. O operador do pool mantém a infraestrutura para produzir blocos. A delegação não transfere a propriedade do ADA nem entrega a chave de pagamento: o operador não pode gastar os valores do delegador.</p>
-<p>Na família Ouroboros, o stake ativo associado ao pool influencia sua chance de produzir blocos. Uma parcela maior aumenta essa chance, mas não garante um bloco em cada intervalo. A seleção segue regras verificáveis do protocolo, sem um coordenador central escolhendo o próximo produtor.</p>
-<p>O produtor de um bloco propõe uma extensão da cadeia. Os demais nós ainda verificam o bloco e aplicam as regras de consenso e ledger. Produzir não significa ter autoridade para alterar arbitrariamente as regras.</p>
-<h3 id="aula-1-3-s3">3. Inclusão observada e confiança operacional</h3>
-<p>Uma transação observada em um bloco está incluída na cadeia vista por aquela fonte naquele momento. Perto da ponta podem existir cadeias candidatas concorrentes. Aplicações aguardam profundidade adicional ou outra condição operacional conforme valor, risco e tolerância.</p>
-<p>O protocolo oferece propriedades probabilísticas sob premissas de segurança. A aplicação precisa declarar sua política, em vez de escrever apenas “final”. Uma interface pode distinguir pelo menos três estados: submetida ao endpoint, incluída na cadeia observada e aceita pela política interna após a condição definida.</p>
-<div class="sp-box note"><span class="sp-col-title">Conclusão proporcional</span><p>“Incluída no bloco observado e aceita após a política de confirmação configurada” é mais precisa que “irreversível”. A política deve registrar sua fonte, condição e versão.</p></div>
-<h3 id="aula-1-3-s4">4. O que consenso não prova</h3>
-<p>Consenso organiza uma história de transações válidas. Ele não verifica automaticamente a identidade jurídica de quem controla uma chave, a finalidade institucional de uma transferência nem a verdade de um documento citado por hash. Essas perguntas reaparecem nas aulas sobre assinaturas, metadata e evidência.</p>
-<div class="activity"><div class="box-label">Atividade 1: reconheça o estado da transação</div><p>Uma aplicação submeteu uma transação e depois encontrou seu identificador em um explorer. O sistema só deve liberar o relatório após cumprir a política de confirmação definida pela equipe.</p><form class="activity-quiz" data-answer="answer-aula-1-3-a1" id="quiz-aula-1-3-a1"><fieldset class="quiz-question"><legend>Qual texto evita confundir observação com garantia absoluta?</legend><div class="quiz-options">
-<label class="quiz-option"><input data-correct="true" name="q-aula-1-3-a1" type="radio" value="a"/><span class="quiz-option-text">Incluída no bloco observado; aguardando a condição definida pela política interna antes do relatório final.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-3-a1" type="radio" value="b"/><span class="quiz-option-text">Recebida pelo endpoint, portanto irreversível e correta em qualquer sistema externo.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-3-a1" type="radio" value="c"/><span class="quiz-option-text">Todo slot produz um bloco, portanto basta aguardar exatamente um slot.</span><span class="quiz-verdict"></span></label>
-</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset><div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div></form>
-<details class="answer" id="answer-aula-1-3-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Submetida: o endpoint recebeu o pacote. Incluída: uma fonte identificada mostra o tx id em um bloco e slot. Aceita internamente: a condição de profundidade, tempo ou corroboração definida pela operação foi atendida. A primeira alternativa registra o estado sem extrapolar a evidência.</p></div></details>
-</div>
-<div class="closing"><h3>O que aprendemos</h3>
-<ul>
-<li>Slots organizam oportunidades de produção de blocos; epochs agrupam slots. Slot e bloco não são a mesma coisa.</li>
-<li>Stake participa da seleção de líderes e da segurança do protocolo.</li>
-<li>Observar a inclusão de uma transação e aceitá-la operacionalmente são decisões diferentes. A política de confirmação precisa ser explícita.</li>
-<li>O consenso não comprova a verdade de um fato externo registrado na transação.</li>
-</ul></div>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>separar, em um mesmo caso, quatro perguntas: disponibilidade do arquivo, integridade dos bytes, identidade e autoridade do emissor, e verdade do fato;</li>
+<li>classificar um problema de registro entre o que uma rede pública verifica, o que exige evidência externa e o que fica fora do alcance do protocolo;</li>
+<li>comparar um registro sob controle de um operador com um registro mantido por participantes independentes;</li>
+<li>explicar por que uma publicação aceita pela rede não comprova o fato que ela declara.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>As aulas <a href="#aula-1-1">1.1</a> e <a href="#aula-1-2">1.2</a> trataram da distribuição de autoridade e do que uma rede ponto a ponto tornou possível. Agora vamos usar essas ideias em um problema concreto: um registro que precisa ser conferido anos depois, por alguém que não participou da emissão.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O registro existe. O que exatamente ele permite afirmar?</p></div></div>
 
-<div class="bridge"><h3>Próxima aula</h3><p>Os nós aplicam os parâmetros vigentes da rede, mas esses valores podem mudar. Na próxima aula, veremos como propostas técnicas e decisões de governança se relacionam com mudanças que afetam a construção de transações.</p></div>
+<h3 id="aula-1-3-cenas">1. Três registros, três problemas diferentes</h3>
+<p>Uma terceirizada analisa um lote para uma indústria e entrega o resultado em um PDF. A empresa arquiva o arquivo no servidor. Dois anos depois, a terceirizada encerra as atividades, e uma auditoria pede o relatório.</p>
+<p>O arquivo está lá, e você o entrega. A pergunta que vem em seguida é outra: como saber que esse é o mesmo arquivo que foi emitido? Um PDF não carrega prova de que não foi editado. Quem altera uma linha e salva produz um arquivo que ninguém distingue do original.</p>
+<p>Segundo caso. Um fornecedor entrega um lote de equipamentos de proteção com o certificado de conformidade. O documento traz o logotipo do instituto, o número de registro, o nome do engenheiro responsável e uma assinatura.</p>
+<p>Você confere: o nome não consta no conselho profissional e o número não aparece na base do instituto. O certificado pode ser legítimo, emitido por um profissional que deixou o conselho e não renovou o registro. Também pode ser inteiramente forjado, com logotipo copiado e número inventado. O papel não informa qual dos dois casos é o seu.</p>
+<p>Terceiro caso. Uma empresa mede o ruído das máquinas de uma oficina. O técnico passa dez minutos e vai embora. Uma semana depois chega o laudo: todas as máquinas dentro da norma, assinado, datado, com o número do registro profissional.</p>
+<p>Seis meses depois, alguém relata um zumbido persistente e o caso é investigado. Descobre-se que o técnico vinha repetindo os mesmos números havia três anos, sem ligar o medidor. O documento é autêntico: foi ele quem assinou, e nunca foi adulterado. O conteúdo, porém, nunca descreveu uma medição.</p>
+<p>Os três casos têm a mesma forma. Existe um registro, e a pergunta que interessa não está respondida dentro dele. Cada caso pede uma evidência diferente, e é por isso que a resposta de uma tecnologia não serve para os três. As três cenas são hipotéticas e compostas para isolar um problema por vez.</p>
+<figure class="fig deck-figure" id="aula-1-3-cenas-fig">
+<style>
+#aula-1-3-cenas-fig .cf-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-1-3-cenas-fig .k { font-family:var(--font-mono); font-size:11px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#aula-1-3-cenas-fig .t { font-size:17px; font-weight:700; fill:var(--ink); }
+#aula-1-3-cenas-fig .c { font-size:12.5px; fill:var(--ink-dim); }
+#aula-1-3-cenas-fig .q { font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-1-3-cenas-fig .tag { font-family:var(--font-mono); font-size:10.5px; font-weight:700; letter-spacing:.1em; text-anchor:middle; }
+#aula-1-3-cenas-fig .mono { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-1-3-cenas-fig .mono-ink { font-family:var(--font-mono); font-size:11px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-1-3-cenas-fig .panel-1 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-1-3-cenas-fig .panel-2 { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-1-3-cenas-fig .panel-3 { fill:var(--deck-red-fill); stroke:var(--deck-red); stroke-width:2; }
+#aula-1-3-cenas-fig .rule-1 { stroke:var(--deck-blue); stroke-width:4; }
+#aula-1-3-cenas-fig .rule-2 { stroke:var(--deck-orange); stroke-width:4; }
+#aula-1-3-cenas-fig .rule-3 { stroke:var(--deck-red); stroke-width:4; }
+#aula-1-3-cenas-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-1-3-cenas-fig .box-soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-1-3-cenas-fig .fold { fill:var(--rule-soft); stroke:var(--ink); stroke-width:1.5; stroke-linejoin:round; }
+#aula-1-3-cenas-fig .line { stroke:var(--ink-dim); stroke-width:1.5; stroke-linecap:round; }
+#aula-1-3-cenas-fig .arrow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-1-3-cenas-fig .red { fill:var(--deck-red); }
+#aula-1-3-cenas-fig .tag-1 { fill:var(--deck-blue); }
+#aula-1-3-cenas-fig .tag-2 { fill:var(--deck-orange-dark); }
+#aula-1-3-cenas-fig .tag-3 { fill:var(--deck-red); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três registros, três problemas diferentes">
+<svg class="cf-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 430" role="img" aria-labelledby="aic-title aic-desc">
+<title id="aic-title">Três registros, três problemas diferentes</title>
+<desc id="aic-desc">Três painéis. No primeiro, o relatório em PDF existe mas a fonte encerrou as atividades, e a pergunta é sobre disponibilidade e integridade. No segundo, o certificado traz assinatura e número de registro que não consta no conselho, e a pergunta é sobre identidade e autoridade. No terceiro, o laudo é autêntico mas o medidor estava desligado, e a pergunta é sobre a verdade do fato.</desc>
+<defs>
+<marker id="aic-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+</defs>
+
+<rect class="panel-1" x="8" y="8" width="348" height="414" rx="3"/>
+<line class="rule-1" x1="8" y1="11" x2="356" y2="11"/>
+<text class="k" x="28" y="40">CENA 1 · ARQUIVO</text>
+<text class="t" x="28" y="68">O relatório que desapareceu</text>
+<rect class="box" x="40" y="92" width="92" height="112" rx="2"/>
+<path class="fold" d="M112 92 L132 112 L112 112 Z"/>
+<text class="mono-ink" x="86" y="154">PDF</text>
+<path class="arrow" d="M140 148 H196" marker-end="url(#aic-arrow)"/>
+<rect class="box" x="202" y="96" width="126" height="64" rx="3"/>
+<text class="mono" x="265" y="124">SERVIDOR</text>
+<text class="mono" x="265" y="144">cópia do lote</text>
+<text class="mono red" x="265" y="186">origem indisponível</text>
+<text class="c" x="28" y="272">A cópia existe. A fonte sumiu.</text>
+<text class="q" x="28" y="308">Os bytes são os mesmos</text>
+<text class="q" x="28" y="326">que foram emitidos?</text>
+<text class="tag tag-1" x="182" y="392">DISPONIBILIDADE + INTEGRIDADE</text>
+
+<rect class="panel-2" x="366" y="8" width="348" height="414" rx="3"/>
+<line class="rule-2" x1="366" y1="11" x2="714" y2="11"/>
+<text class="k" x="386" y="40">CENA 2 · AUTORIDADE</text>
+<text class="t" x="386" y="68">A assinatura não reconhecida</text>
+<rect class="box" x="400" y="92" width="104" height="120" rx="2"/>
+<path class="fold" d="M484 92 L504 112 L484 112 Z"/>
+<text class="mono" x="452" y="126">CERTIFICADO</text>
+<line class="line" x1="416" y1="142" x2="488" y2="142"/>
+<line class="line" x1="416" y1="158" x2="470" y2="158"/>
+<line class="line" x1="416" y1="174" x2="482" y2="174"/>
+<path class="line" d="M414 196 C424 186 428 204 438 194 C448 184 452 202 462 190"/>
+<path class="arrow" d="M510 152 H556" marker-end="url(#aic-arrow)"/>
+<rect class="box-soft" x="562" y="120" width="126" height="60" rx="3"/>
+<text class="mono" x="625" y="146">CONSELHO</text>
+<text class="mono red" x="625" y="166">sem registro</text>
+<text class="c" x="386" y="272">A assinatura existe. O vínculo, não.</text>
+<text class="q" x="386" y="308">Essa chave estava autorizada</text>
+<text class="q" x="386" y="326">para esse escopo e período?</text>
+<text class="tag tag-2" x="540" y="392">IDENTIDADE + AUTORIDADE</text>
+
+<rect class="panel-3" x="724" y="8" width="348" height="414" rx="3"/>
+<line class="rule-3" x1="724" y1="11" x2="1072" y2="11"/>
+<text class="k" x="744" y="40">CENA 3 · FATO</text>
+<text class="t" x="744" y="68">O laudo que nunca aconteceu</text>
+<rect class="box" x="756" y="104" width="104" height="72" rx="3"/>
+<line class="line" x1="772" y1="124" x2="844" y2="124"/>
+<line class="line" x1="772" y1="140" x2="826" y2="140"/>
+<circle class="box" cx="782" cy="188" r="10"/>
+<circle class="box" cx="834" cy="188" r="10"/>
+<text class="mono" x="808" y="230">MÁQUINA</text>
+<path d="M872 128 Q884 140 872 152 M882 114 Q902 140 882 166" fill="none" stroke="var(--deck-red)" stroke-width="2" stroke-linecap="round"/>
+<rect class="box" x="912" y="96" width="76" height="112" rx="6"/>
+<rect x="924" y="110" width="52" height="34" rx="2" fill="var(--deck-blue-fill)" stroke="var(--ink)" stroke-width="1.5"/>
+<text class="mono-ink" x="950" y="132">82 dB</text>
+<text class="mono red" x="950" y="176">OFF</text>
+<text class="mono" x="950" y="230">MEDIDOR</text>
+<text class="c" x="744" y="272">O documento é autêntico. O medidor, desligado.</text>
+<text class="q" x="744" y="308">Que evidência sustenta</text>
+<text class="q" x="744" y="326">a medição?</text>
+<text class="tag tag-3" x="898" y="392">VERDADE DO FATO</text>
+</svg>
+</div>
+<figcaption>Cada painel mostra o que está disponível e o que falta: a comparação dos bytes, o vínculo de autoridade e a evidência do processo.</figcaption>
+</figure>
+<div class="table-scroll"><table><thead><tr><th>Problema</th><th>O que responde</th><th>O que permanece em aberto</th></tr></thead><tbody>
+<tr><td><strong>Disponibilidade e integridade.</strong> Os bytes recebidos são os que foram emitidos?</td><td>Comparação com uma referência preservada.</td><td>Quem tinha autoridade para emitir e se o ensaio foi feito.</td></tr>
+<tr><td><strong>Identidade e autoridade.</strong> A chave que assinou estava autorizada, para esse escopo, naquele período?</td><td>Assinatura e um registro de vínculo, papel e validade.</td><td>Se a medição corresponde ao que foi entregue.</td></tr>
+<tr><td><strong>Verdade do fato.</strong> O documento descreve o que aconteceu no mundo?</td><td>Evidência do processo: método, equipamento, amostra.</td><td>Onde essa evidência estará disponível em uma auditoria futura.</td></tr>
+</tbody></table></div>
+<p>Uma rede pública responde bem ao primeiro caso e mal aos outros dois. As seções seguintes separam o que ela verifica, o que ela apenas transfere para outro lugar e o que fica fora do alcance dela.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: o que a publicação sustenta</div>
+<p>Atende ao Objetivo 1. Um fornecedor entrega um relatório e afirma: “este é o mesmo arquivo que registramos na rede em março”. Ele mostra a transação, que contém o hash do relatório, e entrega o arquivo.</p>
+<form class="activity-quiz" id="quiz-aula-1-3-publicacao" data-answer="answer-aula-1-3-publicacao">
+<fieldset class="quiz-question"><legend>Sem outra evidência, o que essa publicação permite concluir?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-1-3-publicacao" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">Que o arquivo entregue corresponde aos bytes registrados em março, se o hash recalculado coincidir.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-publicacao" type="radio" value="b"/><span class="quiz-option-text">Que o laboratório tinha autorização para emitir esse relatório naquele período.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-publicacao" type="radio" value="c"/><span class="quiz-option-text">Que a medição descrita no relatório corresponde ao lote que foi entregue.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-publicacao" type="radio" value="d"/><span class="quiz-option-text">Que o relatório continuará disponível para consulta em uma auditoria futura.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-3-publicacao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa A é a correta. A transação registra um compromisso sobre um conjunto de bytes, e recalcular esse compromisso sobre o arquivo recebido testa a igualdade. Ela não diz quem podia emitir o laudo nem se o ensaio foi realizado: essas duas respostas dependem do sistema de evidência e do vínculo entre a chave e a instituição. A disponibilidade também fica fora, porque a rede guarda a referência, não o documento.</p>
+</div></details>
+</div>
+
+<h3 id="aula-1-3-camadas">2. O fato não entra na rede sozinho</h3>
+<p>Entre o que acontece na fábrica e o que aparece no registro público há três camadas, e cada uma resolve um problema diferente.</p>
+<p>No <strong>mundo físico</strong>, a máquina operou e o sensor registrou um sinal. A rede não observa nada disso: não sabe se houve medição, se o equipamento estava calibrado ou se a amostra era a do lote entregue.</p>
+<p>No <strong>sistema de evidência</strong>, alguém com autoridade transforma o sinal em documento. É aqui que se define quem pode declarar, com qual método, sob qual procedimento e onde o original fica guardado. Essa camada também sustenta a identidade do emissor, a delegação de competência, a validade da autorização e a sua revogação. Nada disso é decidido pelo protocolo.</p>
+<p>No <strong>registro público</strong>, entra um compromisso: uma referência aos bytes, a assinatura de quem declarou e o momento em que aquilo foi aceito. É o que a rede sabe conferir, e ela confere isso muito bem: os bytes e as assinaturas da transação, a inclusão e a ordem no histórico e as atualizações ou revogações publicadas.</p>
+<figure class="fig deck-figure" id="aula-1-3-camadas-fig">
+<style>
+#aula-1-3-camadas-fig .ly-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-1-3-camadas-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-1-3-camadas-fig .t { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-1-3-camadas-fig .p { font-size:11px; fill:var(--ink-dim); }
+#aula-1-3-camadas-fig .b { font-size:11px; fill:var(--ink); }
+#aula-1-3-camadas-fig .badge { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.09em; text-anchor:middle; }
+#aula-1-3-camadas-fig .mono { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-1-3-camadas-fig .mono-ink { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-1-3-camadas-fig .panel-1 { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-1-3-camadas-fig .panel-2 { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-1-3-camadas-fig .panel-3 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-1-3-camadas-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-1-3-camadas-fig .box-soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-1-3-camadas-fig .tx { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-1-3-camadas-fig .blk { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-1-3-camadas-fig .anc { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-1-3-camadas-fig .line { stroke:var(--ink-dim); stroke-width:1.4; stroke-linecap:round; }
+#aula-1-3-camadas-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2.5; stroke-linecap:round; }
+#aula-1-3-camadas-fig .ext { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-1-3-camadas-fig .alabel { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-1-3-camadas-fig .b-red { fill:var(--deck-red); }
+#aula-1-3-camadas-fig .b-org { fill:var(--deck-orange-dark); }
+#aula-1-3-camadas-fig .b-blue { fill:var(--deck-blue); }
+#aula-1-3-camadas-fig .dot-1 { fill:var(--deck-orange-dark); }
+#aula-1-3-camadas-fig .dot-2 { fill:var(--ink-dim); }
+#aula-1-3-camadas-fig .dot-3 { fill:var(--deck-blue); }
+#aula-1-3-camadas-fig .red { fill:var(--deck-red); }
+#aula-1-3-camadas-fig .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três camadas entre o fato físico e o registro público">
+<svg class="ly-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 470" role="img" aria-labelledby="ly-title ly-desc">
+<title id="ly-title">Três camadas entre o fato e o registro público</title>
+<desc id="ly-desc">Três painéis ligados por setas. No mundo físico, a máquina opera e o sensor mede; a medição real, o vínculo com o produto e a verdade do conteúdo ficam fora do alcance direto. No sistema de evidência, o emissor produz o laudo e o original fica sob guarda externa; identidade, disponibilidade e estado atual exigem evidência externa. No registro público, a transação autorizada entra em um bloco; bytes, assinaturas, inclusão e ordem são verificados diretamente.</desc>
+<defs>
+<marker id="ly-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+<marker id="ly-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="panel-1" x="5" y="5" width="330" height="398" rx="3"/>
+<text class="k" x="25" y="36">CAMADA 1 · MUNDO FÍSICO</text>
+<text class="t" x="25" y="62">A máquina operou</text>
+<text class="p" x="25" y="84">Qual evento físico está sendo alegado?</text>
+<rect class="box" x="34" y="104" width="100" height="64" rx="3"/>
+<line class="line" x1="48" y1="122" x2="118" y2="122"/>
+<line class="line" x1="48" y1="138" x2="102" y2="138"/>
+<circle class="box" cx="58" cy="180" r="9"/>
+<circle class="box" cx="110" cy="180" r="9"/>
+<text class="mono" x="84" y="206">MÁQUINA</text>
+<path d="M146 126 Q158 138 146 150 M156 112 Q176 138 156 164" fill="none" stroke="var(--deck-orange)" stroke-width="2" stroke-linecap="round"/>
+<rect class="box" x="172" y="98" width="66" height="100" rx="6"/>
+<rect x="182" y="110" width="46" height="30" rx="2" fill="var(--deck-blue-fill)" stroke="var(--ink)" stroke-width="1.4"/>
+<text class="mono-ink" x="205" y="130">82 dB</text>
+<text class="mono red" x="205" y="168" style="font-size:9px">OFF</text>
+<text class="mono" x="205" y="216">SENSOR</text>
+<text class="badge b-red" x="170" y="264">FORA DO ALCANCE DIRETO</text>
+<circle class="dot-1" cx="30" cy="298" r="3.5"/><text class="b" x="42" y="302">a medição real</text>
+<circle class="dot-1" cx="30" cy="326" r="3.5"/><text class="b" x="42" y="330">o vínculo com o produto</text>
+<circle class="dot-1" cx="30" cy="354" r="3.5"/><text class="b" x="42" y="358">a verdade do conteúdo</text>
+
+<path class="ext" d="M339 150 H396" marker-end="url(#ly-orange)"/>
+<text class="alabel" x="367" y="138">declara</text>
+
+<rect class="panel-2" x="405" y="5" width="330" height="398" rx="3"/>
+<text class="k" x="425" y="36">CAMADA 2 · SISTEMA DE EVIDÊNCIA</text>
+<text class="t" x="425" y="62">O laudo foi emitido</text>
+<text class="p" x="425" y="84">Quem declarou, com qual método?</text>
+<circle class="box" cx="452" cy="126" r="10"/>
+<path d="M430 176 Q452 144 474 176 M452 136 V164" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+<text class="mono" x="452" y="200">EMISSOR</text>
+<rect class="box" x="496" y="100" width="120" height="120" rx="2"/>
+<path d="M596 100 L616 120 L596 120 Z" fill="var(--rule-soft)" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>
+<text class="mono" x="552" y="126" style="font-size:8.5px">LAUDO #431</text>
+<text class="p" x="508" y="150" style="font-family:var(--font-mono);font-size:8.5px">resultado: 82 dB</text>
+<text class="p" x="508" y="170" style="font-family:var(--font-mono);font-size:8.5px">método: ISO 9612</text>
+<text class="p" x="508" y="190" style="font-family:var(--font-mono);font-size:8.5px">emissor: lab-07</text>
+<text class="p" x="508" y="210" style="font-family:var(--font-mono);font-size:8.5px">status: vigente</text>
+<path class="line" d="M478 140 H492"/>
+<rect class="box-soft" x="640" y="112" width="82" height="96" rx="3"/>
+<text class="mono" x="681" y="132" style="font-size:8px">SISTEMA</text>
+<path class="box" d="M658 146 H704 L716 158 V192 H658 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+<text class="mono" x="686" y="176" style="font-size:8px;fill:var(--deck-blue)">ORIGINAL</text>
+<text class="mono" x="681" y="226">ORIGEM</text>
+<text class="badge b-org" x="570" y="264">EXIGE EVIDÊNCIA EXTERNA</text>
+<circle class="dot-2" cx="430" cy="298" r="3.5"/><text class="b" x="442" y="302">identidade e autoridade</text>
+<circle class="dot-2" cx="430" cy="326" r="3.5"/><text class="b" x="442" y="330">disponibilidade do original</text>
+<circle class="dot-2" cx="430" cy="354" r="3.5"/><text class="b" x="442" y="358">estado atual fora da rede</text>
+
+<path class="ext" d="M739 150 H796" marker-end="url(#ly-orange)"/>
+<text class="alabel" x="767" y="132" style="font-size:8px">publica</text>
+<text class="alabel" x="767" y="145" style="font-size:8px">8a2f…</text>
+
+<rect class="panel-3" x="805" y="5" width="330" height="398" rx="3"/>
+<text class="k" x="825" y="36">CAMADA 3 · REGISTRO PÚBLICO</text>
+<text class="t" x="825" y="62">O compromisso foi confirmado</text>
+<text class="p" x="825" y="84">Quais bytes foram autorizados?</text>
+<rect class="tx" x="816" y="100" width="118" height="106" rx="3"/>
+<text class="mono" x="875" y="122" style="font-size:8.5px;fill:var(--deck-blue)">TRANSAÇÃO</text>
+<text class="p" x="828" y="146" style="font-family:var(--font-mono);font-size:8.5px">issuer_ref: lab-07</text>
+<text class="p" x="828" y="164" style="font-family:var(--font-mono);font-size:8.5px">metadata: claim</text>
+<text class="p" x="828" y="182" style="font-family:var(--font-mono);font-size:8.5px">witness: ed25519…</text>
+<rect class="anc" x="970" y="118" width="128" height="104" rx="3" opacity="0.35"/>
+<rect class="anc" x="978" y="126" width="128" height="104" rx="3" opacity="0.6"/>
+<rect class="tx" x="986" y="134" width="128" height="104" rx="3"/>
+<text class="mono" x="1050" y="152" style="font-size:8.5px;fill:var(--deck-blue)">BLOCO</text>
+<text x="1050" y="174" text-anchor="middle" style="font-size:14px;font-weight:700;fill:var(--ink)">slot S</text>
+<rect x="1004" y="186" width="92" height="28" rx="2" fill="var(--deck-orange-fill)" stroke="var(--deck-orange)" stroke-width="1.5"/>
+<text class="mono" x="1050" y="200" style="font-size:8px">TX f93c…</text>
+<text class="mono" x="1050" y="212" style="font-size:8px;fill:var(--deck-orange-dark)">hash 8a2f…</text>
+<path class="flow" d="M938 150 H964" marker-end="url(#ly-blue)"/>
+<text class="badge b-blue" x="970" y="264">VERIFICA DIRETAMENTE</text>
+<circle class="dot-3" cx="830" cy="298" r="3.5"/><text class="b" x="842" y="302">bytes e assinaturas da transação</text>
+<circle class="dot-3" cx="830" cy="326" r="3.5"/><text class="b" x="842" y="330">inclusão e ordem no histórico</text>
+<circle class="dot-3" cx="830" cy="354" r="3.5"/><text class="b" x="842" y="358">atualizações e revogações</text>
+
+<line x1="300" y1="418" x2="840" y2="418" stroke="var(--deck-red)" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text class="foot" x="570" y="442">Confidencialidade e apagamento limitam o que pode ser publicado.</text>
+</svg>
+</div>
+<figcaption>Entre um painel e o outro, a evidência muda de natureza: a medição vira documento, e o documento vira uma referência que a rede consegue conferir.</figcaption>
+</figure>
+<p>É comum concluir que, se a informação passou por uma rede pública, então ela é verdadeira. A conclusão parece razoável, porque a rede confere tudo o que recebe. Mas o que ela confere é outra coisa: que a operação está assinada por quem devia assinar, que os bytes não foram alterados e que ela entrou no histórico naquele ponto. Se o laudo foi escrito sem medição, o registro preserva o erro com precisão e o apresenta com data e assinatura.</p>
+<p>Quando a origem é um sensor, esse limite tem nome: <strong>problema do oráculo</strong>. A rede não tem acesso ao mundo. Alguém transforma o mundo em dado antes de qualquer transação, e essa transformação não é verificável pelo protocolo.</p>
+<p>Também ajuda não confundir a rede com o lugar onde o dado mora. O que ela guarda é uma sequência de operações que só cresce: cria e referencia, sem alterar e sem apagar. O arquivo continua em outro sistema, com as regras de acesso e de descarte que aquele sistema tiver.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: a leitura da madrugada</div>
+<p>Atende ao Objetivo 4. Uma câmara fria publica a temperatura em uma transação a cada hora, assinada pela chave do operador. Um auditor recebe o histórico e pergunta se a câmara ficou abaixo de 8 °C durante a madrugada.</p>
+<form class="activity-quiz" id="quiz-aula-1-3-sensor" data-answer="answer-aula-1-3-sensor">
+<fieldset class="quiz-question"><legend>O que o auditor pode concluir das transações?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-1-3-sensor" type="radio" value="a"/><span class="quiz-option-text">Que as leituras são verdadeiras, porque toda transação aceita pela rede foi validada.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-sensor" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que as leituras publicadas não foram alteradas desde a inclusão e qual chave as declarou, mas não que o sensor estava calibrado ou dentro da câmara.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-sensor" type="radio" value="c"/><span class="quiz-option-text">Que a câmara esteve abaixo de 8 °C, desde que as leituras cubram a madrugada inteira.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-sensor" type="radio" value="d"/><span class="quiz-option-text">Nada, porque uma rede pública não permite verificar dados vindos de sensores.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-3-sensor"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. As transações provam integridade, autoria da chave e ordem no histórico. A opção A confunde validação de transação com veracidade da leitura, que é o problema do oráculo. A opção C confunde cobertura de amostragem com prova: mais leituras não corrigem um sensor descalibrado. A opção D exagera o limite, porque dá para verificar o que foi publicado, e é isso que o auditor faz antes de pedir a calibração.</p>
+</div></details>
+</div>
+
+<h3 id="aula-1-3-triagem">3. O que a rede verifica, o que exige evidência externa e o que fica fora do alcance</h3>
+<p>Três resultados possíveis aparecem misturados na conversa sobre blockchain, e separá-los muda a decisão.</p>
+<div class="table-scroll"><table><thead><tr><th>Resultado</th><th>O que acontece</th><th>No caso do laudo</th></tr></thead><tbody>
+<tr><td><strong>Verifica diretamente</strong></td><td>O registro sobrevive ao emissor e ao servidor, a alteração fica detectável, qualquer pessoa confere sem pedir acesso, e um cancelamento também fica visível.</td><td>O laudo continua verificável depois que a terceirizada fechar.</td></tr>
+<tr><td><strong>Exige evidência externa</strong></td><td>A garantia passa a depender de outro sistema: quem é o emissor, quem o autorizou, o que aconteceu depois da emissão e onde o original está guardado.</td><td>A rede não diz se o laboratório existia nem se o arquivo continuará disponível.</td></tr>
+<tr><td><strong>Fica fora do alcance</strong></td><td>A verdade do conteúdo, o sigilo do que foi publicado e a exclusão de um dado.</td><td>Um laudo escrito sem medição continua publicado como laudo.</td></tr>
+</tbody></table></div>
+<p>A segunda linha é a mais difícil de aceitar, porque a mesma assinatura que prova autoria parece provar autoridade. Por isso vale dar nome aos três deslocamentos. O primeiro é a <strong>autenticidade do emissor</strong>: a rede mostra qual chave assinou, não quem era a pessoa nem se ela tinha competência para aquele escopo. O segundo é o <strong>estado atual contínuo</strong>: cada transação registra um instante. Uma balança calibrada hoje pode descalibrar amanhã, e a rede não acompanha o que muda depois da publicação. O terceiro é a <strong>disponibilidade do original</strong>: o compromisso aponta para bytes que precisam existir em algum lugar.</p>
+<p>A terceira linha merece atenção separada. Uma rede pública é publicação: o que entra pode ser lido por qualquer pessoa, e não existe operação que retire um dado do histórico. Um nome publicado ali fica ali, e não existe ajuste de tecnologia na mesma camada que o remova. A restrição muda o que pode ser publicado.</p>
+<p>“Blockchain elimina a necessidade de confiar em alguém” é a frase que mais atrapalha, e ela parece verdadeira porque o registro deixa mesmo de depender de uma empresa específica. O que a rede retira é o operador que decide sozinho o que o registro aceita. O resto continua dependendo de alguém: da custódia das chaves, do sistema que produziu o documento e da instituição que reconhece aquela chave como autorizada.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: classifique as três afirmações</div>
+<p>Atende ao Objetivo 2. Um fornecedor publica três afirmações sobre o mesmo laudo, todas apoiadas em uma transação já incluída na rede:</p>
+<ol><li>“O arquivo que estou entregando é idêntico ao que foi publicado em março.”</li>
+<li>“O engenheiro que assinou tinha registro ativo no conselho naquele mês.”</li>
+<li>“A medição foi feita com o equipamento calibrado.”</li></ol>
+<p>Classifique cada afirmação como algo que a rede verifica, que exige evidência externa ou que fica fora do alcance do protocolo. Depois, diga qual delas nenhuma publicação na rede pode sustentar.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A primeira é verificada pela rede: recalcular o hash do arquivo e comparar com a referência publicada testa a igualdade dos bytes. A segunda exige evidência externa: a transação mostra qual chave assinou, e o vínculo com o conselho é um registro que precisa ser consultado e que muda com o tempo. A terceira fica fora do alcance: calibração e realização da medição são evidência do processo, e a rede recebe apenas o que alguém declarou sobre elas. Classificar a segunda como verificada é o erro mais comum, porque a assinatura é verificável e a autoridade não.</p></div></details>
+</div>
+
+<h3 id="aula-1-3-registro">4. Registro centralizado e o que muda em uma rede pública</h3>
+<p>No desenho mais simples, o laboratório mantém um banco de dados e um portal. O comprador abre a página, informa o número do laudo e recebe o resultado. O operador controla a escrita, o acesso e a continuidade do serviço. O arranjo funciona quando as partes aceitam essa autoridade e ela cumpre os requisitos de acesso e auditoria, e é o desenho mais comum em sistemas industriais.</p>
+<p>Suponha que, dois anos depois, haja uma disputa sobre qual versão foi entregue. Se a única cópia consultável está no portal do laboratório, o comprador depende da organização envolvida na disputa para obter a própria evidência. Um backup feito pelo mesmo operador ajuda na recuperação, mas não cria um meio independente de conferência.</p>
+<div class="table-scroll"><table><thead><tr><th>Propriedade</th><th>Registro sob um operador</th><th>Registro em rede pública</th></tr></thead><tbody>
+<tr><td>Integridade contra quem administra</td><td>Quem tem a chave do banco altera o registro e assina de novo.</td><td>Não existe administrador; alterar exige uma operação que as regras aceitem.</td></tr>
+<tr><td>Durabilidade além do operador</td><td>Depende do servidor, do contrato de hospedagem e do backup.</td><td>Cópias mantidas por participantes independentes.</td></tr>
+<tr><td>Verificação sem permissão</td><td>Exige acesso, API ou exportação concedida por alguém.</td><td>Quem tem os dados públicos confere por conta própria.</td></tr>
+<tr><td>Revogação</td><td>Pode acontecer sem que ninguém fora da operação fique sabendo.</td><td>Um cancelamento também é uma operação pública.</td></tr>
+</tbody></table></div>
+<p>A diferença entre as colunas tem nome: descentralização, no sentido da aula 1.1, em que a decisão sobre o que o registro aceita está repartida entre participantes independentes. E ela não vem de graça. Sem administrador, alguém precisa manter os nós, pagar energia e conectividade, e a operação passa a depender de incentivos e de regras que todos seguem. Em uma aplicação industrial, isso é custo e coordenação, não apenas uma escolha técnica.</p>
+<h4 id="aula-1-3-nos">Uma rede pública</h4>
+<p>Cardano é uma rede pública de computadores conectados pela internet e operados por pessoas e organizações diferentes. Esses computadores são os <strong>nós</strong>, e o conjunto de regras que orienta a comunicação e as verificações entre eles é o <strong>protocolo</strong>.</p>
+<p>Os operadores dos nós podem ser pessoas ou organizações diferentes, e cada nó confere as operações que recebe. Se um operador modificar o software do seu nó para aceitar uma operação sem a assinatura exigida, os outros nós que seguem o protocolo vão rejeitá-la.</p>
+<figure class="fig deck-figure" id="aula-1-3-registro-fig">
+<style>
+#aula-1-3-registro-fig .rg-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-1-3-registro-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-1-3-registro-fig .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-1-3-registro-fig .b { font-size:11px; fill:var(--ink); }
+#aula-1-3-registro-fig .mono { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-1-3-registro-fig .mono-blue { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-1-3-registro-fig .ctl { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-1-3-registro-fig .panel-a { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-1-3-registro-fig .panel-b { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-1-3-registro-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-1-3-registro-fig .box-soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-1-3-registro-fig .tx { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-1-3-registro-fig .node { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; }
+#aula-1-3-registro-fig .line { stroke:var(--ink-dim); stroke-width:1.4; stroke-linecap:round; }
+#aula-1-3-registro-fig .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-1-3-registro-fig .ctl-arrow { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-linecap:round; }
+#aula-1-3-registro-fig .query { fill:none; stroke:var(--deck-blue); stroke-width:2; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-1-3-registro-fig .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+#aula-1-3-registro-fig .role { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O mesmo registro sob um operador e em uma rede pública">
+<svg class="rg-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 350" role="img" aria-labelledby="rg-title rg-desc">
+<title id="rg-title">O mesmo registro em dois arranjos</title>
+<desc id="rg-desc">À esquerda, o emissor grava o laudo em um banco de dados que um administrador autoriza, edita e remove, e o auditor consulta por uma API com login. À direita, o emissor assina uma transação que três nós independentes validam e replicam sob as mesmas regras, e o auditor lê o mesmo registro por outro ponto de acesso. Nenhum operador isolado reescreve o histórico aceito pela rede.</desc>
+<defs>
+<marker id="rg-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="rg-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+<marker id="rg-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="panel-a" x="5" y="5" width="558" height="340" rx="3"/>
+<text class="k" x="25" y="34">REGISTRO SOB UM OPERADOR</text>
+<text class="t" x="25" y="58">O registro centralizado depende de um operador</text>
+
+<circle class="box" cx="80" cy="118" r="10"/>
+<path d="M58 168 Q80 136 102 168 M80 128 V156" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+<text class="role" x="80" y="190">EMISSOR</text>
+
+<path class="flow" d="M112 126 H152" marker-end="url(#rg-gray)"/>
+<rect class="box" x="158" y="96" width="152" height="96" rx="4"/>
+<line class="line" x1="158" y1="114" x2="310" y2="114"/>
+<text class="mono" x="234" y="138">BANCO DE DADOS</text>
+<text class="mono" x="234" y="158" style="fill:var(--ink)">Laudo #431</text>
+<text class="mono" x="234" y="174">lote: 18 · status: aprovado</text>
+<text class="ctl" x="234" y="214">autoriza · edita · remove</text>
+
+<rect class="box-soft" x="158" y="228" width="152" height="46" rx="3"/>
+<text class="mono" x="234" y="256" style="fill:var(--ink)">API · login</text>
+
+<path class="query" d="M314 250 H452" marker-end="url(#rg-blue)"/>
+<text class="mono-blue" x="368" y="240" style="font-size:8px">consulta externa</text>
+
+<circle class="box" cx="470" cy="118" r="10"/>
+<path d="M448 168 Q470 136 492 168 M470 128 V156" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+<text class="role" x="470" y="190">AUDITOR</text>
+<text class="foot" x="284" y="316">Escrita, acesso e continuidade sob um único controle.</text>
+
+<rect class="panel-b" x="583" y="5" width="552" height="340" rx="3"/>
+<text class="k" x="603" y="34">OPERADORES INDEPENDENTES · MESMAS REGRAS</text>
+<text class="t" x="603" y="58">O mesmo registro em uma rede pública</text>
+
+<circle class="box" cx="636" cy="118" r="10"/>
+<path d="M614 168 Q636 136 658 168 M636 128 V156" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+<text class="role" x="636" y="190">EMISSOR</text>
+
+<path class="flow" d="M668 126 H686" marker-end="url(#rg-gray)"/>
+<rect class="tx" x="692" y="96" width="112" height="96" rx="3"/>
+<text class="mono-blue" x="748" y="118">TRANSAÇÃO</text>
+<text class="mono" x="748" y="140" style="fill:var(--ink)">claim: aprovado</text>
+<text class="mono" x="748" y="158">evidence_hash</text>
+<text class="mono" x="748" y="174">assinatura: lab-07</text>
+
+<path class="flow" d="M808 144 H822" marker-end="url(#rg-gray)"/>
+<rect class="node" x="826" y="112" width="50" height="62" rx="3"/>
+<text class="mono-blue" x="851" y="146">NÓ A</text>
+<rect class="node" x="884" y="112" width="50" height="62" rx="3"/>
+<text class="mono-blue" x="909" y="146">NÓ B</text>
+<rect class="node" x="942" y="112" width="50" height="62" rx="3"/>
+<text class="mono-blue" x="967" y="146">NÓ C</text>
+<text class="mono" x="909" y="196">consenso ordena</text>
+<text class="mono" x="909" y="210">ledger aplica regras</text>
+
+<path class="query" d="M996 144 H1018" marker-end="url(#rg-blue)"/>
+<text class="mono-blue" x="1004" y="128" style="font-size:8px">lê</text>
+
+<circle class="box" cx="1064" cy="118" r="10"/>
+<path d="M1042 168 Q1064 136 1086 168 M1064 128 V156" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+<text class="role" x="1064" y="190">AUDITOR</text>
+<text class="foot" x="859" y="316">Nenhum operador isolado reescreve o histórico aceito pela rede.</text>
+</svg>
+</div>
+<figcaption>Emissor e auditor aparecem nos dois arranjos. O que muda é quem decide o que o registro aceita: um administrador com a chave do banco, ou o conjunto de operadores que aplica as mesmas regras.</figcaption>
+</figure>
+<p>No caso do laudo, o laboratório pode manter o documento fora da rede e publicar uma referência que permita conferir sua versão. O comprador consulta o registro por outro nó ou serviço, em vez de depender exclusivamente do portal do laboratório. Isso acrescenta um caminho de verificação do que foi publicado; a disponibilidade do documento e a competência do laboratório continuam sendo sustentadas fora.</p>
+<p>O registro também não sabe que o lote existe. Ele verifica operações expressas em dados, de acordo com seu protocolo. O vínculo entre esses dados e o objeto físico é construído pela aplicação e pelo processo de inspeção. Confundir as duas coisas levaria o comprador a tratar uma publicação bem-sucedida como se fosse um novo ensaio.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: onde o registro deve morar</div>
+<p>Atende ao Objetivo 3. Duas empresas discutem onde guardar o registro de inspeções. A primeira propõe um banco PostgreSQL com cada registro assinado e uma API com login para auditores. A segunda propõe publicar um compromisso em uma rede pública e manter o laudo no servidor da empresa.</p>
+<form class="activity-quiz" id="quiz-aula-1-3-arranjo" data-answer="answer-aula-1-3-arranjo">
+<fieldset class="quiz-question"><legend>Qual justificativa se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-1-3-arranjo" type="radio" value="a"/><span class="quiz-option-text">A assinatura em cada registro torna o banco resistente ao próprio administrador, porque qualquer alteração invalidaria a assinatura.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-arranjo" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">O banco assinado continua dependendo de quem administra para conceder acesso e manter o serviço, e a rede pública muda essa dependência, não a verdade do laudo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-arranjo" type="radio" value="c"/><span class="quiz-option-text">A rede pública dispensa o sistema de evidência, porque qualquer auditor passa a conferir o laudo direto no registro.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-3-arranjo" type="radio" value="d"/><span class="quiz-option-text">Os dois arranjos são equivalentes, porque ambos usam hash e assinatura para registrar a inspeção.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-3-arranjo"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O banco assinado protege contra a alteração casual, e não contra quem tem a chave do sistema: o administrador altera o registro e assina de novo, e o auditor externo não distingue uma ação legítima de uma indevida. A opção C troca as camadas, porque o laudo e o ensaio continuam fora do registro, e a rede verifica o que foi publicado. A opção D apaga a diferença que interessa, que é quem decide o que o registro aceita e quem consegue conferi-lo sem pedir permissão.</p>
+</div></details>
+</div>
+
+<h3 id="aula-1-3-escolha">5. Defina o efeito desejado</h3>
+<p>Antes de escolher uma tecnologia, escreva a operação que precisa melhorar. “Conferir o laudo sem depender do portal original” é um requisito que pode ser testado. “Colocar o laudo na blockchain” já escolhe um mecanismo sem explicar qual problema ele resolve.</p>
+<p>Em muitos casos, distribuir um documento assinado e manter um arquivo de auditoria é suficiente. Em outros, entregar ao comprador um pacote que ele consiga conservar e verificar resolve o problema sem rede nenhuma. Quando participantes independentes precisam consultar um histórico comum ou concordar sobre operações que disputam o mesmo recurso, uma rede pública pode compor a solução, e ainda será necessário especificar o que entra no registro e o que permanece em outros sistemas.</p>
+<p>Os mesmos mecanismos servem a inspeção, contabilidade ou controle de acesso. A finalidade vem do problema e das regras escolhidas, não do nome da tecnologia.</p>
+
+<div class="activity"><div class="box-label">Atividade 5: peça a evidência adequada</div>
+<p>Atende aos Objetivos 1 e 4. Um fornecedor apresenta um laudo e diz: “o arquivo foi registrado em uma blockchain, portanto o lote está aprovado”. Você descobre que a publicação contém o hash do arquivo e foi autorizada por uma chave que o fornecedor controla.</p>
+<ol><li>Que comparação você pode fazer se conseguir obter o arquivo e a referência publicada?</li><li>O que falta para reconhecer a chave como autorizada pelo laboratório?</li><li>Que evidência ainda é necessária para aceitar a conclusão sobre o lote?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Você pode calcular o hash dos bytes recebidos e compará-lo com a referência publicada. Para avaliar a autorização, precisa do vínculo da chave com o laboratório, do papel que ela exercia e da validade no momento da emissão. Para aceitar a conclusão sobre o lote, precisa da evidência do ensaio e da ligação entre a amostra e o produto entregue. A publicação não substitui nenhum desses vínculos externos, e a frase do fornecedor troca a primeira garantia pelas outras duas.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Disponibilidade, integridade, autoridade e verdade do fato são perguntas distintas, e cada uma exige uma evidência própria.</li>
+<li>O fato físico não entra na rede: alguém produz um documento sobre ele, e a rede recebe um compromisso sobre os bytes desse documento.</li>
+<li>A rede verifica bytes, assinaturas, inclusão, ordem e revogações publicadas.</li>
+<li>Ela exige evidência externa para a autenticidade do emissor, para o estado atual do objeto e para a disponibilidade do original.</li>
+<li>Ela não resolve a verdade do conteúdo, o sigilo nem a exclusão de um dado já publicado.</li>
+<li>Sem administrador, mudam as garantias e também os custos de operar, manter chaves e coordenar.</li>
+<li>A escolha começa pelo efeito que precisa ser verificável, não pela tecnologia.</li>
+</ul><p>Se você não conseguir explicar por que um laudo íntegro ainda pode estar errado, releia a seção 2, refaça a Atividade 2 e consulte as referências do módulo no fim do guia.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-1-4">Aula 1.4: Dos dados aos bytes e ao hash</a>. Vamos distinguir o conteúdo interpretado de um documento dos bytes exatos usados em sua verificação.</p></div>

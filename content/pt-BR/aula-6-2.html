@@ -1,0 +1,319 @@
+---
+title: Quem guarda a chave e quem autoriza
+map_title: Quem guarda a chave e quem autoriza
+summary: Onde a signing key mora, o que cada rota de custódia delega, como o CIP-30 transporta corpo e witness e como mesclar a assinatura devolvida.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>distinguir as três rotas de custódia e dizer o que cada uma delega;</li>
+<li>explicar por que a mesma frase de recuperação reproduz a mesma chave em carteiras diferentes e em um script;</li>
+<li>usar o contrato CIP-30 para conectar, ler, assinar e enviar sem transferir a custódia da chave ao dApp;</li>
+<li>mesclar o witness devolvido ao mesmo corpo, preservando os componentes que já estavam no pacote.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>A aula <a href="#aula-5-3">5.3</a> mostrou a passagem da frase de recuperação para a chave de assinatura, e a aula <a href="#aula-6-1">6.1</a> separou corpo, witnesses e identificador. Agora a pergunta muda de lugar: onde essa chave mora e quem consegue assinar com ela.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Quem precisa conseguir assinar para que a operação aconteça, e quem responde quando essa pessoa erra?</p></div></div>
+
+<h3 id="aula-6-2-cofre">1. A carteira não é o cofre</h3>
+<p>Você instala uma extensão no navegador, cria uma carteira e recebe 24 palavras. Daí em diante, a extensão guarda essas palavras e mostra saldo, endereços e os botões de enviar e receber. Nada disso é a rede: é a interface da carteira. O que não é interface são as 24 palavras, que dão acesso a uma chave.</p>
+<p>A frase de recuperação funciona como login e senha ao mesmo tempo. Quem tem as 24 palavras na ordem certa reproduz a mesma chave em outra carteira, em outro aplicativo, em outro computador e também em um script. No workshop, foi o que fizemos ao copiar a seed de teste para um arquivo e ler a mesma carteira no código.</p>
+<p>É comum tratar a carteira como o cofre e concluir que trocar de aplicativo muda a custódia. A troca de aplicativo não muda a custódia: o que a define é quem consegue ler a frase de recuperação ou a chave derivada dela. A extensão, o aplicativo de celular e o script são três portas para o mesmo segredo, e cada porta aberta é uma exposição a mais.</p>
+<p>A carteira também não é um site. A extensão roda no seu navegador, no seu computador, e continua funcionando quando o site do projeto sai do ar. O que depende de terceiros fica em outra camada: o serviço que responde às consultas, o nó que recebe a transação e o provedor que cobra pela submissão.</p>
+<p>Por isso a primeira decisão de custódia não é qual carteira instalar. É onde o segredo fica e quem consegue assinar com ele.</p>
+
+<h3 id="aula-6-2-rotas">2. Onde fica a signing key</h3>
+<p>O corpo da transação e o body hash não mudam com a rota. O que muda é onde a signing key mora, quem aprova cada assinatura e quem responde quando ela vaza ou se perde. Há duas famílias de arranjo, e a segunda tem duas variantes.</p>
+<p>Na <strong>rota A</strong>, a chave fica no servidor. Um worker ou serviço consulta a rede, monta o corpo, assina e submete, sem ninguém no meio. É o arranjo de fila, política e automação que roda de madrugada. Em produção, a chave mora em cofre ou HSM, com política de acesso, registro do que foi assinado e resposta a incidente. O que atravessa a fronteira do módulo é o digest do corpo, não a transação: o serviço monta o pacote, calcula o hash e pede a assinatura daqueles 32 bytes.</p>
+<p>Na <strong>rota B</strong>, a chave fica no dispositivo. A variante B1 é uma carteira embutida no próprio aplicativo, que deriva a chave e guarda no keystore do sistema. A variante B2 é uma carteira externa, conectada ao dApp por CIP-30: o dApp monta o corpo, a carteira revisa e assina, e o witness devolvido volta para quem construiu. A chave nunca atravessa a fronteira do dApp.</p>
+<p>A lista real é maior do que as três caixas: extensão no navegador, chave em um backend, carteira de hardware, HSM e esquemas de múltiplas assinaturas. Todas cabem em uma dessas rotas, e a escolha depende de três perguntas. Quem aprova cada assinatura? O que acontece se a chave vazar? O que para quando o signer fica indisponível?</p>
+<figure class="fig deck-figure" id="aula-6-2-rotas-fig">
+<style>
+#aula-6-2-rotas-fig .rt-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-6-2-rotas-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-6-2-rotas-fig .mono { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); }
+#aula-6-2-rotas-fig .mono-ink { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink); }
+#aula-6-2-rotas-fig .t { font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-6-2-rotas-fig .n { font-size:9.5px; fill:var(--ink-dim); }
+#aula-6-2-rotas-fig .ticket { fill:var(--deck-neutral-fill); stroke:var(--ink); stroke-width:2; }
+#aula-6-2-rotas-fig .chip { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-6-2-rotas-fig .route-a { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-6-2-rotas-fig .route-b { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-6-2-rotas-fig .hub { fill:var(--ink); }
+#aula-6-2-rotas-fig .hub-t { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--paper); text-anchor:middle; }
+#aula-6-2-rotas-fig .num { fill:var(--ink); }
+#aula-6-2-rotas-fig .num-t { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--paper); text-anchor:middle; }
+#aula-6-2-rotas-fig .flow { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-linecap:round; }
+#aula-6-2-rotas-fig .kblue { fill:var(--deck-blue); }
+#aula-6-2-rotas-fig .korg { fill:var(--deck-orange-dark); }
+#aula-6-2-rotas-fig .foot { font-size:10px; fill:var(--ink-dim); }
+#aula-6-2-rotas-fig .brk { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-orange-dark); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O mesmo corpo de transação e três rotas de custódia da chave">
+<svg class="rt-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 530" role="img" aria-labelledby="rt-title rt-desc">
+<title id="rt-title">Quem pode assinar o mesmo corpo de transação</title>
+<desc id="rt-desc">À esquerda, o corpo da transação com body hash e sem witness, seguido da pergunta sobre quem pode assinar. À direita, três rotas: rota A no servidor, com worker e cofre ou HSM; rota B1 com wallet embutida no app; rota B2 com wallet externa conectada por CIP-30.</desc>
+<defs>
+<marker id="rt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="ticket" x="24" y="92" width="196" height="196" rx="3"/>
+<text class="k kblue" x="42" y="120">CORPO DA TX</text>
+<line x1="42" y1="132" x2="202" y2="132" stroke="var(--ink)" stroke-width="1.5"/>
+<text class="mono" x="42" y="162">BODY HASH</text>
+<text class="mono-ink" x="42" y="184">8a2f…</text>
+<text class="mono" x="42" y="222">WITNESS</text>
+<text class="mono korg" x="42" y="244" style="font-size:10px">ausente</text>
+<text class="n" x="24" y="312">O pacote já está fechado.</text>
+<text class="n" x="24" y="327">Falta autorizar os 32 bytes.</text>
+
+<path class="flow" d="M224 190 H262" marker-end="url(#rt-arrow)"/>
+<circle class="hub" cx="314" cy="190" r="48"/>
+<text class="hub-t" x="314" y="184">QUEM PODE</text>
+<text class="hub-t" x="314" y="199">ASSINAR?</text>
+
+<path class="flow" d="M366 128 H402 V84 H410" marker-end="url(#rt-arrow)"/>
+<path class="flow" d="M366 190 H410" marker-end="url(#rt-arrow)"/>
+<path class="flow" d="M366 252 H402 V380 H410" marker-end="url(#rt-arrow)"/>
+
+<rect class="route-a" x="416" y="16" width="712" height="136" rx="8"/>
+<text class="k kblue" x="440" y="44">ROTA A · NO SERVIDOR</text>
+<rect class="chip" x="440" y="58" width="214" height="76" rx="4"/>
+<text class="t" x="456" y="86">Worker / serviço</text>
+<text class="n" x="456" y="106">fila · política · automação 24/7</text>
+<path class="flow" d="M658 96 H692" marker-end="url(#rt-arrow)"/>
+<rect class="chip" x="698" y="58" width="148" height="76" rx="4"/>
+<text class="t" x="714" y="86">Cofre / HSM</text>
+<text class="n" x="714" y="106">chave não exportável</text>
+<text class="mono kblue" x="870" y="86">CUSTÓDIA NO SERVIDOR</text>
+<text class="n" x="870" y="106">alta disponibilidade · logs</text>
+<text class="n" x="870" y="121">resposta a incidentes</text>
+
+<rect class="route-b" x="416" y="172" width="712" height="136" rx="8"/>
+<text class="k korg" x="440" y="200">B1 · WALLET EMBUTIDA NO APP</text>
+<rect class="chip" x="440" y="214" width="214" height="76" rx="4"/>
+<text class="t" x="456" y="242">App local + SDK</text>
+<text class="n" x="456" y="262">a chave é derivada no dispositivo</text>
+<path class="flow" d="M658 252 H692" marker-end="url(#rt-arrow)"/>
+<rect class="chip" x="698" y="214" width="148" height="76" rx="4"/>
+<text class="t" x="714" y="242">Signer no app</text>
+<text class="n" x="714" y="262">keystore do sistema</text>
+<text class="mono korg" x="870" y="242">CUSTÓDIA LOCAL DO APP</text>
+<text class="n" x="870" y="262">backup e recuperação</text>
+<text class="n" x="870" y="277">sob sua responsabilidade</text>
+
+<rect class="route-b" x="416" y="328" width="712" height="136" rx="8"/>
+<text class="k korg" x="440" y="356">B2 · WALLET EXTERNA VIA CIP-30</text>
+<rect class="chip" x="440" y="370" width="214" height="76" rx="4"/>
+<text class="t" x="456" y="398">dApp</text>
+<text class="n" x="456" y="418">envia o corpo sem witness</text>
+<path class="flow" d="M658 408 H692" marker-end="url(#rt-arrow)"/>
+<rect class="chip" x="698" y="370" width="148" height="76" rx="4"/>
+<text class="t" x="714" y="398">Wallet externa</text>
+<text class="n" x="714" y="418">revisão e aprovação</text>
+<text class="mono korg" x="870" y="398">CUSTÓDIA FORA DO DAPP</text>
+<text class="n" x="870" y="418">aprovação por evento</text>
+<text class="n" x="870" y="433">a chave nunca vai ao dApp</text>
+
+<text class="foot" x="24" y="502">A rota decide quem responde pela chave: servidor em A, dispositivo local em B1 e B2. O protocolo que valida a transação é o mesmo.</text>
+</svg>
+</div>
+<figcaption>O corpo e o body hash são os mesmos nas três rotas. O que muda é onde a signing key mora, quem aprova a assinatura e quem responde quando ela vaza ou se perde.</figcaption>
+</figure>
+
+<div class="activity"><div class="box-label">Atividade 1: escolha a rota pela exigência</div>
+<p>Atende aos Objetivos 1 e 2. Uma empresa emite 400 certificados por dia e não quer ninguém aprovando transação na mão. O time de operações sugeriu instalar a extensão no notebook de um analista e copiar a seed para o backend, para que o script assine sozinho.</p>
+<form class="activity-quiz" id="quiz-aula-6-2-rota" data-answer="answer-aula-6-2-rota">
+<fieldset class="quiz-question"><legend>Qual avaliação se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-6-2-rota" type="radio" value="a"/><span class="quiz-option-text">Como a extensão e o script derivam a mesma chave da mesma seed, as duas opções têm o mesmo risco operacional.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-6-2-rota" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A extensão exige aprovação por evento e não sustenta esse volume; copiar a seed para o backend transfere a custódia ao servidor, e a automação pede a rota A com a chave protegida.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-6-2-rota" type="radio" value="c"/><span class="quiz-option-text">O backend pode assinar sem a seed, desde que conheça o endereço da carteira.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-6-2-rota" type="radio" value="d"/><span class="quiz-option-text">A rota B2 resolve o volume, porque a wallet permite aprovar várias transações de uma vez.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-6-2-rota"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A extensão é feita para aprovação por evento, e 400 pedidos por dia transformariam o analista em gargalo. Copiar a seed para o backend não muda a criptografia, mas muda a custódia: o segredo passa a existir em dois lugares, um deles sem keystore. A opção A confunde reprodutibilidade com risco, que são coisas diferentes. A opção C ignora que assinar exige a chave, e o endereço é público. A opção D descreve um recurso que a interface da carteira não oferece como padrão.</p>
+</div></details>
+</div>
+
+<h3 id="aula-6-2-caminho-a">3. Caminho A: o processo assina</h3>
+<p>No caminho A, o processo lê a chave, monta o corpo, assina e submete. No workshop, isso apareceu como um arquivo de texto com a seed da carteira de teste, lido pelo script. O ganho é automação: ninguém precisa aprovar cada transação, e a operação segue fora do horário comercial.</p>
+<p>O custo é que a chave passa a viver no ambiente do serviço. Qualquer processo que consiga ler o arquivo, a variável de ambiente ou o cofre consegue assinar, e a única barreira entre um erro e uma transação aceita é a política do serviço. Em produção, a chave não deveria ser um arquivo de texto: o arranjo comum é cofre ou HSM, com chave que não sai do módulo, política de acesso e registro do que foi assinado.</p>
+<p>O critério prático cabe em uma pergunta: o servidor consegue assinar sem que ninguém consiga exportar a chave dele? Se a resposta for não, automatizar saiu mais caro do que parecia, porque cada cópia do segredo vira uma custódia concorrente.</p>
+
+<h3 id="aula-6-2-caminho-b">4. Caminho B2: a wallet assina e o backend submete</h3>
+<p>No caminho B2, o backend monta o corpo e para. O corpo vai para a carteira externa, que mostra destino, valor e taxa; a pessoa aprova; a carteira devolve apenas o witness set; o backend mescla esse retorno ao mesmo corpo e submete. O CIP-30 padroniza essa conversa no navegador, em quatro etapas: conectar, ler, assinar e enviar. Na tela, o conjunto de testemunhas aparece vazio antes da aprovação e com uma entrada depois; os outros campos do pacote seguem iguais.</p>
+<figure class="fig deck-figure" id="aula-6-2-cip30-fig">
+<style>
+#aula-6-2-cip30-fig .cp-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-6-2-cip30-fig .stage { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-6-2-cip30-fig .t { font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-6-2-cip30-fig .d { font-size:9px; fill:var(--ink-dim); }
+#aula-6-2-cip30-fig .mono { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); }
+#aula-6-2-cip30-fig .mono-b { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-blue); }
+#aula-6-2-cip30-fig .badge { fill:var(--ink); }
+#aula-6-2-cip30-fig .badge-t { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--paper); text-anchor:middle; }
+#aula-6-2-cip30-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2.5; stroke-linecap:round; }
+#aula-6-2-cip30-fig .back { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-6-2-cip30-fig .alab { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-6-2-cip30-fig .alab-o { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-6-2-cip30-fig .foot { font-size:10px; fill:var(--ink-dim); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Quatro etapas do fluxo CIP-30">
+<svg class="cp-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 340" role="img" aria-labelledby="cp-title cp-desc">
+<title id="cp-title">CIP-30 em quatro etapas</title>
+<desc id="cp-desc">O dApp pede acesso com enable, a wallet entrega UTxOs e endereço de troco, o usuário revisa e assina o corpo CBOR, e a transação completa é enviada. O witness set volta para o dApp, que o mescla ao mesmo corpo. A chave permanece na wallet.</desc>
+<defs>
+<marker id="cp-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+<marker id="cp-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="stage" x="8" y="56" width="250" height="168" rx="6"/>
+<rect class="badge" x="38" y="26" width="104" height="26" rx="13"/>
+<text class="badge-t" x="90" y="43">01 · CONECTAR</text>
+<text class="t" x="26" y="88">dApp pede acesso</text>
+<text class="mono-b" x="26" y="112">enable()</text>
+<text class="d" x="26" y="136">O usuário concede permissão.</text>
+<text class="d" x="26" y="152">Nenhuma chave atravessa.</text>
+
+<path class="flow" d="M262 140 H286" marker-end="url(#cp-blue)"/>
+
+<rect class="stage" x="290" y="56" width="250" height="168" rx="6"/>
+<rect class="badge" x="320" y="26" width="84" height="26" rx="13" fill="var(--deck-blue)"/>
+<text class="badge-t" x="362" y="43">02 · LER</text>
+<text class="t" x="308" y="88">Wallet informa</text>
+<text class="mono-b" x="308" y="112">getUtxos() · getChangeAddress()</text>
+<text class="d" x="308" y="136">UTxOs e troco em CBOR hex.</text>
+<text class="d" x="308" y="152">Não é o cofre dos fundos.</text>
+
+<path class="flow" d="M544 140 H568" marker-end="url(#cp-blue)"/>
+
+<rect class="stage" x="572" y="56" width="250" height="168" rx="6"/>
+<rect class="badge" x="602" y="26" width="104" height="26" rx="13"/>
+<text class="badge-t" x="654" y="43">03 · ASSINAR</text>
+<text class="t" x="590" y="88">Usuário revisa</text>
+<text class="mono-b" x="590" y="112">signTx(cbor)</text>
+<text class="d" x="590" y="136">A wallet assina o body hash.</text>
+<text class="d" x="590" y="152">Devolve só o witness set.</text>
+
+<path class="flow" d="M826 140 H850" marker-end="url(#cp-blue)"/>
+
+<rect class="stage" x="854" y="56" width="278" height="168" rx="6"/>
+<rect class="badge" x="884" y="26" width="92" height="26" rx="13"/>
+<text class="badge-t" x="930" y="43">04 · ENVIAR</text>
+<text class="t" x="872" y="88">Transação completa</text>
+<text class="mono-b" x="872" y="112">submitTx() ou backend</text>
+<text class="d" x="872" y="136">Corpo mais witness na rede.</text>
+<text class="d" x="872" y="152">Submissão não é inclusão.</text>
+
+<path class="back" d="M690 224 V252 H420 V224" marker-end="url(#cp-orange)"/>
+<text class="alab-o" x="556" y="270">o witness volta para o merge no backend</text>
+<text class="foot" x="8" y="308">A chave fica na wallet em todas as etapas. O dApp transporta o corpo e recebe o witness, e o backend mescla antes de submeter.</text>
+</svg>
+</div>
+<figcaption>A ordem importa: sem o contrato de leitura, o builder trabalha com dados de outra fonte; sem o merge, o witness devolvido não se junta ao corpo que foi assinado.</figcaption>
+</figure>
+<div class="table-scroll"><table><thead><tr><th>Chamada CIP-30</th><th>Objeto que atravessa a fronteira</th><th>Trabalho que ainda falta</th></tr></thead><tbody>
+<tr><td><code>signTx(txCborHex, true)</code></td><td>Entra a transação CBOR; sai somente o witness set produzido pela wallet.</td><td>Validar e mesclar o retorno à mesma transação.</td></tr>
+<tr><td><code>submitTx(txCompletaCborHex)</code></td><td>Entra a transação completa; retorna seu transaction ID.</td><td>Observar inclusão em bloco na rede correta.</td></tr>
+</tbody></table></div>
+<p>A carteira pode enviar direto ou devolver a transação assinada para que o backend envie depois. Na extensão usada no workshop, o envio automático pode ser desligado, e a transação assinada pode ser baixada e submetida de outro lugar. Isso separa a aprovação da submissão, que é o que permite revisar o pacote em uma estação e enviá-lo de outra.</p>
+<p>Do lado dos dados, o dApp consulta <code>getNetworkId()</code>, <code>getUtxos()</code> e <code>getChangeAddress()</code>. O ID de rede 0 identifica ambiente de teste, mas não distingue Preprod de Preview: carteira e serviço de construção ainda precisam apontar para a mesma rede. Os UTxOs retornam como CBOR em hexadecimal, e o endereço de troco também vem em representação binária, não necessariamente no texto Bech32 exibido na tela.</p>
+<p><code>partialSign=true</code> permite que a carteira assine apenas a parte que consegue. Com <code>false</code>, ela deve retornar erro se não puder assinar a transação inteira. Um retorno parcial não demonstra que todas as condições foram satisfeitas: a aplicação precisa reunir os demais signers e preservar scripts, datums e redeemers existentes.</p>
+<p>Conectar não é autorizar tudo. <code>enable()</code> abre a interface para o dApp, e cada transação continua exigindo aprovação. Um dApp sério nunca pede a frase de recuperação; se o pedido aparecer, está errado, independentemente de quem assina do outro lado.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: o retorno que apaga assinaturas</div>
+<p>Atende ao Objetivo 3. Um dApp recebe da carteira o witness set de uma assinatura nova e o coloca no lugar do conjunto que já tinha outras duas assinaturas. Em seguida, submete a transação.</p>
+<form class="activity-quiz" id="quiz-aula-6-2-merge" data-answer="answer-aula-6-2-merge">
+<fieldset class="quiz-question"><legend>O que acontece?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-6-2-merge" type="radio" value="a"/><span class="quiz-option-text">A transação é recusada, porque o witness set não pode ser alterado depois que a primeira assinatura foi produzida.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-6-2-merge" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">As duas assinaturas anteriores se perdem; o corpo continua válido, mas as condições que dependiam delas deixam de ser satisfeitas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-6-2-merge" type="radio" value="c"/><span class="quiz-option-text">O identificador da transação muda, e a rede passa a tratá-la como outra operação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-6-2-merge" type="radio" value="d"/><span class="quiz-option-text">A carteira assinou duas vezes o mesmo corpo, e a rede recusa a duplicidade.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-6-2-merge"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O witness set é substituível, e é justamente por isso que ele precisa ser mesclado em vez de trocado. As opções A e C supõem que a assinatura faz parte do corpo, o que não é o caso: o corpo e o identificador continuam os mesmos. A opção D confunde a quantidade de assinaturas no envelope com uma regra de recusa por duplicidade, que não existe nesse ponto.</p>
+</div></details>
+</div>
+
+<h3 id="aula-6-2-merge">5. Mesclar sem perder a primeira assinatura</h3>
+<p>Primeiro, veja o que uma assinatura produz. O digest abaixo é um body hash de 32 bytes, do mesmo tipo que a aula anterior mediu. Uma chave descartável assina esses bytes; <code>VerificationKeyWitness</code> reúne a chave pública e a assinatura. A verificação usa a chave pública, a mesma mensagem e a assinatura recebida.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="key-witness-sign-verify" data-exercise-version="2"><code class="language-python">from pycardano import PaymentSigningKey, VerificationKeyWitness, TransactionWitnessSet
+from nacl.signing import VerifyKey
+
+mensagem = bytes.fromhex("1a2232772e3aeca8ec28f1f2bc82d36761ef1ca7084b9e010786245157a6e0f1")
+chave = PaymentSigningKey.generate()
+witness = VerificationKeyWitness(chave.to_verification_key(), chave.sign(mensagem))
+VerifyKey(witness.vkey.payload).verify(mensagem, witness.signature)
+pacote = TransactionWitnessSet(vkey_witnesses=[witness])
+print("chave pública:", len(witness.vkey.payload), "bytes")
+print("assinatura:", len(witness.signature), "bytes")
+print("witness set CBOR:", pacote.to_cbor_hex())
+</code></pre>
+<p>Troque apenas a mensagem passada a <code>verify</code> por <code>bytes(32)</code>. A verificação deve falhar: a assinatura continua tendo 64 bytes, mas pertence a outro corpo. Restaure a mensagem. As chaves geradas aqui são descartáveis e não controlam fundos.</p>
+<p>Um retorno CIP-30 traz o witness set em CBOR. <code>TransactionWitnessSet.from_cbor()</code> recupera seus componentes. No exercício seguinte, os dois conjuntos já têm assinaturas compatíveis com o mesmo corpo. O recorte reúne vkey witnesses e scripts nativos. No CBOR, o campo 0 é a lista de witnesses de chave; scripts nativos, scripts Plutus, datums e redeemers ocupam outros campos, e cada um exige tratamento próprio no merge.</p>
+<div class="activity" data-progress-id="cip30-witness-merge-activity"><div class="box-label">Atividade 3: preserve o pacote já reunido</div>
+<p>Atende ao Objetivo 4. O primeiro conjunto contém uma assinatura e um script. O segundo acrescenta outra assinatura. A função já copia o pacote e reúne scripts sem repetição, mas deixa de incluir a primeira assinatura. Corrija o argumento <code>None</code> na chamada a <code>unir</code> e use <strong>Validar solução</strong>. O resultado deve ter duas assinaturas e um script.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="cip30-witness-merge" data-exercise-version="3" data-validator="cip30-witness-merge-tests"><code class="language-python">from copy import deepcopy
+from pycardano import TransactionWitnessSet, NonEmptyOrderedSet
+
+def unir(a, b):
+    return NonEmptyOrderedSet([*(a or []), *(b or [])]) or None
+
+def mesclar(existentes, recebidas):
+    resultado = deepcopy(existentes)
+    resultado.vkey_witnesses = unir(None, recebidas.vkey_witnesses)
+    resultado.native_scripts = unir(existentes.native_scripts, recebidas.native_scripts)
+    return resultado
+
+existentes = TransactionWitnessSet.from_cbor(
+    "a200818258207ba06f84ca4c85d83b1ab9e73fb37dd5a005658c2515b026a0cf"
+    "26f5130ad42a5840907414df5ba4ef1d1a362e2eabd3dd40081a24d9b4b6bb8b"
+    "5e78e76c98345eed277f427ba99fc70d5980ae4604d1175f3b4ced3a16f7ccc2"
+    "7b2a69d77e21260601818200581c70e402284201ec81d7aa495d17e52209c8bb"
+    "47489395b16bcd7a2a67"
+)
+recebidas = TransactionWitnessSet.from_cbor(
+    "a100818258209be9aca30d6e4c708ec6c0642454e623edbeabf6975013520337"
+    "780b3d7fa0ea5840fb04a8dafb497689bc14f7d9432f538b30953667772d9596"
+    "8f99dff898213254175e9925b6e49159890a21ad3d1c49378c569c3eafcef571"
+    "a2f52dbdf18f9102"
+)
+resultado = mesclar(existentes, recebidas)
+print("assinaturas:", len(resultado.vkey_witnesses or []))
+print("scripts:", len(resultado.native_scripts or []))
+</code></pre>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Substitua <code>None</code> por <code>existentes.vkey_witnesses</code>. A função passa a reunir as duas coleções, e <code>NonEmptyOrderedSet</code> evita repetir componentes iguais. A cópia preserva os scripts e mantém os pacotes de entrada intactos. O merge não modifica o corpo nem substitui a verificação das assinaturas mostrada antes da atividade.</p></div></details>
+</div>
+<script type="application/json" id="cip30-witness-merge-tests">
+{
+  "version": 1,
+  "tests": [
+    {
+      "name": "Duas witnesses reais verificáveis após o merge",
+      "code": "from nacl.signing import VerifyKey\nr = TransactionWitnessSet.from_cbor(mesclar(existentes, recebidas).to_cbor())\nassert len(r.vkey_witnesses or []) == 2, 'Inclua a assinatura que já estava no pacote.'\nassert len(r.native_scripts or []) == 1, 'Preserve o script existente.'\nmensagem = bytes.fromhex('1a2232772e3aeca8ec28f1f2bc82d36761ef1ca7084b9e010786245157a6e0f1')\nfor w in r.vkey_witnesses:\n    VerifyKey(w.vkey.payload).verify(mensagem, w.signature)"
+    },
+    {
+      "name": "Retorno vazio não apaga dados",
+      "code": "vazio = TransactionWitnessSet()\nr = mesclar(existentes, vazio)\nassert [w.to_cbor() for w in (r.vkey_witnesses or [])] == [w.to_cbor() for w in existentes.vkey_witnesses], 'Um retorno vazio não apaga assinaturas.'\nassert [s.to_cbor() for s in (r.native_scripts or [])] == [s.to_cbor() for s in existentes.native_scripts]\nassert mesclar(vazio, vazio).is_empty(), 'Não crie conjuntos não vazios sem componentes.'"
+    },
+    {
+      "name": "Componentes sem duplicação e entradas intactas",
+      "code": "from pycardano import ScriptPubkey\na, b = deepcopy(existentes), deepcopy(recebidas)\nb.vkey_witnesses = [*a.vkey_witnesses, *b.vkey_witnesses]\nb.native_scripts = [*a.native_scripts, ScriptPubkey(b.vkey_witnesses[-1].vkey.hash())]\nantes = (a.to_cbor(), b.to_cbor())\nr = mesclar(a, b)\nassert len(r.vkey_witnesses or []) == 2 and len(r.native_scripts or []) == 2, 'Mantenha todos os componentes uma única vez.'\nassert (a.to_cbor(), b.to_cbor()) == antes, 'Não modifique os pacotes recebidos.'\nassert r is not a and r is not b, 'Devolva um novo objeto.'"
+    }
+  ]
+}
+</script>
+<p>Ao recusar a assinatura ou quando a janela expira, a aplicação interrompe o envio. O retorno de <code>submitTx</code> indica submissão, não inclusão. Se houver timeout, consulte o ID antes de criar outra operação: falta de resposta não demonstra ausência na rede.</p>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>A custódia está na frase de recuperação e na chave derivada dela, não no aplicativo que você instalou.</li>
+<li>A mesma seed reproduz a mesma chave em carteiras diferentes e em um script, e cada cópia do segredo é uma exposição a mais.</li>
+<li>As três rotas mudam quem responde pela chave, quem aprova cada assinatura e o que falha quando o signer para.</li>
+<li>O CIP-30 transporta corpo e witness; a chave não atravessa a fronteira do dApp em nenhuma etapa.</li>
+<li>Conectar não autoriza gastos futuros, e um dApp nunca pede a frase de recuperação.</li>
+<li>O witness devolvido precisa ser mesclado ao mesmo corpo, preservando o que já existia no pacote.</li>
+<li>Submissão não é inclusão, e um timeout não demonstra ausência na rede.</li>
+</ul><p>Se você não conseguir dizer por que copiar a seed para o backend muda a custódia, releia a seção 1, refaça a Atividade 1 e consulte as referências do módulo no fim do guia.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-7-1">Aula 7.1: Regras de assinaturas e tempo</a></p></div>

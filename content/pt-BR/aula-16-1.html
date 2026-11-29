@@ -1,15 +1,17 @@
 ---
-title: Escala, lotes, custos e Hydra
-map_title: Escala e Hydra
-summary: Medir publicações e espera por lote e acompanhar o ciclo de vida de um Hydra Head.
+title: Escolher a frequência de publicação
+map_title: Escolher a frequência de publicação
+summary: Batching, custos, latência e alternativas de escala, incluindo L2.
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Separar quantidade de eventos, publicações e bytes preservados fora da rede.</li>
-<li>Estimar o efeito de uma janela de lote sobre custo e latência.</li>
-<li>Explicar inicialização, commit, snapshots, fechamento, contestação e fanout de um Hydra Head.</li>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>separar quantidade de eventos, publicações e bytes preservados fora da rede;</li>
+<li>estimar o efeito de uma janela de lote sobre custo e latência;</li>
+<li>reconhecer o que a publicação por lotes não elimina na operação: ingestão, forma canônica, árvore, provas, retenção e entrega;</li>
+<li>decidir entre publicação periódica na L1 e um Head, explicando commit, snapshots, fechamento, contestação e fanout.</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a raiz e a prova Merkle da Aula 2.2, além de inputs, outputs e taxas do Módulo 1. O fluxo de eventos é uma hipótese de cálculo. Tamanho e taxa da publicação vêm da medição com PyCardano na Aula 1.8, não de um preço atual garantido.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Dois eventos por segundo exigem duas transações por segundo?</p></div></div>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a raiz e a prova Merkle da Aula 15.1, além de inputs e outputs do módulo 3 e taxas do módulo 6. O fluxo de eventos é uma hipótese de cálculo. Tamanho e taxa da publicação vêm da medição com PyCardano na Aula 6.1, não de um preço atual garantido.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Dois eventos por segundo exigem duas transações por segundo?</p></div></div>
 
 <h3 id="aula-2-3-s1">1. A janela transforma eventos em publicações</h3>
 <p>Um serviço recebe dois eventos por segundo durante uma hora: 7.200 eventos. Seu requisito é permitir que cada evento seja verificado contra um compromisso público. Isso não determina uma transação por evento. O serviço pode fechar lotes e publicar uma raiz Merkle por lote.</p>
@@ -74,13 +76,13 @@ summary: Medir publicações e espera por lote e acompanhar o ciclo de vida de u
 <p>Uma janela maior reduz publicações, mas aumenta a espera. Com chegadas aproximadamente uniformes, a espera média pelo fechamento fica perto de meia janela. Isso não é uma promessa de latência total: fila, construção, submissão, inclusão e a política de confirmações também entram na medição.</p>
 
 <h3 id="aula-2-3-s2">2. Faça as contas sem transformar o exemplo em orçamento</h3>
-<p>Na <a href="#aula-1-8-s2">Aula 1.8</a>, o pacote com uma raiz de 32 bytes e uma assinatura mediu 306 bytes. Com os parâmetros de Preprod consultados em 17/09/2026, <code>a = 44</code> e <code>b = 155381</code>, seu mínimo foi 168845 lovelace. Reutilizaremos essa medição para comparar frequências de publicação, sem reconstruir o pacote aqui.</p>
+<p>Na <a href="#aula-6-1-tamanho">Aula 6.1</a>, o pacote com uma raiz de 32 bytes e uma assinatura mediu 306 bytes. Com os parâmetros de Preprod consultados em 17/09/2026, <code>a = 44</code> e <code>b = 155381</code>, seu mínimo foi 168845 lovelace. Reutilizaremos essa medição para comparar frequências de publicação, sem reconstruir o pacote aqui.</p>
 <pre data-python-runner="true" data-exercise-id="batch-cost-window-demo" data-exercise-version="2"><code class="language-python">from math import ceil
 
 segundos = 3600
 eventos_por_segundo = 2
 bytes_por_evento = 200
-bytes_por_transacao = 306  # Pacote medido na Aula 1.8.
+bytes_por_transacao = 306  # Pacote medido na Aula 6.1.
 a, b = 44, 155_381  # Consulta de Preprod usada naquela medição.
 taxa = a * bytes_por_transacao + b
 eventos = segundos * eventos_por_segundo
@@ -100,8 +102,8 @@ for janela in (60, 300, 900):
 <p>Os 7200 registros de 200 bytes somam 1440000 bytes. Agrupar reduz o número de transações, mas a aplicação continua precisando guardar os registros completos.</p>
 <p>Uma aplicação também pode levar várias raízes na mesma transação. Isso reduz envios, mas aumenta os bytes do anexo e pode exigir aguardar outros lotes. É outro desenho, que precisa de nova medição.</p>
 
-<div class="activity" data-progress-id="batch-publication-count-activity"><div class="box-label">Atividade: uma publicação por minuto com registros</div>
-<p>Seis registros chegam nos segundos <code>0, 1, 59, 60, 61 e 180</code>. Vamos juntar os que chegam no mesmo minuto:</p>
+<div class="activity" data-progress-id="batch-publication-count-activity"><div class="box-label">Atividade 1: uma publicação por minuto com registros</div>
+<p>Atende aos Objetivos 1 e 2. Seis registros chegam nos segundos <code>0, 1, 59, 60, 61 e 180</code>. Vamos juntar os que chegam no mesmo minuto:</p>
 <ul>
 <li>De 0 a 59 segundos: três registros.</li>
 <li>De 60 a 119 segundos: dois registros.</li>
@@ -132,8 +134,110 @@ print("Publicações:", publicacoes)
 </script>
 
 
-<h3 id="aula-2-3-s3">3. Quando o problema é interação frequente</h3>
-<p>Publicar raízes na camada 1, ou L1, resolve o compromisso periódico com lotes. Outro problema aparece quando participantes definidos precisam executar muitas transferências entre si com baixa latência. Um <strong>Hydra Head</strong> é um canal de estado multiparticipante: UTxOs são comprometidas na L1, transações evoluem o estado fora dela e um protocolo permite resolver o estado final na L1.</p>
+<h3 id="aula-16-1-arquivo">3. Publicar menos não é operar menos</h3>
+<p>Reduzir o número de transações não reduz o trabalho de manter o registro. Alguém continua recebendo os eventos, decidindo a forma canônica de cada um, montando a árvore, guardando as provas e entregando-as quando um auditor pedir.</p>
+<p>O mesmo evento pode chegar duas vezes. Um ERP reenvia o lote depois de um tempo esgotado, o coletor reconecta e relê a fila, o operador repete a importação. Sem uma chave de idempotência, a aplicação cria duas folhas para o mesmo fato e a raiz deixa de corresponder ao que aconteceu. A forma também precisa ser acordada: dois sistemas descrevem o mesmo evento com campos em ordem diferente e números com casas diferentes, e a folha só reproduz se os bytes forem exatamente os mesmos.</p>
+<p>O produto dessa etapa é um arquivo operacional: a árvore de cada lote, a prova de cada folha, as raízes publicadas e o vínculo entre elas. Esse arquivo tem prazo de retenção, controle de acesso e monitoramento. Se ele desaparece, a publicação continua no histórico e ninguém consegue abrir o compromisso.</p>
+<p>É comum concluir que, ao publicar uma raiz, a guarda do registro passou para a rede. A conclusão parece razoável porque a raiz está no histórico e não desaparece. Mas a raiz prova que um conjunto existiu naquele momento; ela não contém o conjunto. Quem responde ao pedido de um auditor anos depois é a aplicação, com o evento e a prova na mão.</p>
+<figure class="fig deck-figure" id="aula-16-1-arquivo-fig">
+<style>
+#aula-16-1-arquivo-fig .arq-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-16-1-arquivo-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-16-1-arquivo-fig .t { font-size:12.5px; font-weight:700; fill:var(--ink); }
+#aula-16-1-arquivo-fig .b { font-size:10.5px; fill:var(--ink-dim); }
+#aula-16-1-arquivo-fig .mono { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-16-1-arquivo-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-16-1-arquivo-fig .box-blue { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-16-1-arquivo-fig .box-org { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-16-1-arquivo-fig .flow { fill:none; stroke:var(--deck-blue); stroke-width:2.5; stroke-linecap:round; }
+#aula-16-1-arquivo-fig .ext { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-16-1-arquivo-fig .label { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-16-1-arquivo-fig .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+#aula-16-1-arquivo-fig .red { fill:var(--deck-red); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O caminho de um evento até a prova, e o que a rede guarda">
+<svg class="arq-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 400" role="img" aria-labelledby="arq-title arq-desc">
+<title id="arq-title">O que a publicação por lotes reduz e o que ela mantém</title>
+<desc id="arq-desc">Os sistemas de origem enviam eventos ao coletor, que define a forma canônica, trata repetições e monta a árvore. A árvore e as provas ficam em um arquivo operacional com retenção, acesso e monitoramento. De cada lote sai uma raiz publicada na Cardano. Anos depois, o auditor pede o evento 042 ao arquivo operacional, recebe o dado e a prova, e compara com a raiz publicada.</desc>
+<defs>
+<marker id="arq-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+<marker id="arq-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<text class="k" x="20" y="22">SISTEMAS DE ORIGEM</text>
+<rect class="box" x="20" y="32" width="196" height="96" rx="3"/>
+<text class="b" x="34" y="56">ERP · MES · laboratório</text>
+<text class="t" x="34" y="78">10.000 eventos por dia</text>
+<text class="b" x="34" y="100">eventos canônicos e assinados</text>
+<text class="b" x="34" y="118">o mesmo evento pode repetir</text>
+
+<path class="flow" d="M220 80 H240" marker-end="url(#arq-blue)"/>
+<text class="k" x="246" y="22">COLETOR + ÁRVORE</text>
+<rect class="box-blue" x="246" y="32" width="200" height="96" rx="3"/>
+<text class="t" x="260" y="56">Monta o lote</text>
+<text class="b" x="260" y="78">canonicalização</text>
+<text class="b" x="260" y="96">retries e idempotência</text>
+<text class="b" x="260" y="114">uma folha por evento</text>
+
+<path class="flow" d="M450 80 H470" marker-end="url(#arq-blue)"/>
+<text class="k" x="476" y="22">ARQUIVO OPERACIONAL</text>
+<rect class="box-org" x="476" y="32" width="210" height="96" rx="3"/>
+<text class="t" x="490" y="56">Árvore, provas e raízes</text>
+<text class="b" x="490" y="78">retenção pelo prazo útil</text>
+<text class="b" x="490" y="96">acesso controlado</text>
+<text class="b" x="490" y="114">monitoramento e restauração</text>
+
+<path class="flow" d="M690 80 H710" marker-end="url(#arq-blue)"/>
+<text class="k" x="716" y="22">TRANSAÇÃO</text>
+<rect class="box-blue" x="716" y="32" width="150" height="96" rx="3"/>
+<text class="t" x="730" y="56">1 raiz por lote</text>
+<text class="b" x="730" y="78">um envio por horário,</text>
+<text class="b" x="730" y="96">não por evento</text>
+<text class="b" x="730" y="114">fee pelo tamanho do pacote</text>
+
+<path class="flow" d="M870 80 H890" marker-end="url(#arq-blue)"/>
+<text class="k" x="896" y="22">CARDANO</text>
+<rect class="box" x="896" y="32" width="226" height="96" rx="3"/>
+<text class="t" x="910" y="56">Histórico público</text>
+<text class="b" x="910" y="78">raiz · identificadores · tempo</text>
+<text class="b" x="910" y="96">copiado por qualquer leitor</text>
+<text class="b" x="910" y="114">a raiz não contém os eventos</text>
+
+<path class="ext" d="M112 252 H336 V134" marker-end="url(#arq-org)"/>
+<text class="label" x="228" y="242">pedido 042: dado + prova</text>
+<circle class="box" cx="86" cy="258" r="11"/>
+<path d="M60 312 Q86 274 112 312 M86 269 V298" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+<text class="mono" x="86" y="332">AUDITOR</text>
+
+<path class="ext" d="M112 264 H950 V134" marker-end="url(#arq-org)"/>
+<text class="label" x="700" y="282">compara a prova com a raiz publicada</text>
+
+<line x1="120" y1="368" x2="1020" y2="368" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="foot" x="570" y="390">A rede guarda a raiz. O arquivo guarda a árvore, as provas e o dado.</text>
+</svg>
+</div>
+<figcaption>Publicar por lotes reduz a coluna da transação, não as anteriores. Sem o arquivo operacional, a raiz publicada é um compromisso que ninguém consegue abrir.</figcaption>
+</figure>
+
+<div class="activity"><div class="box-label">Atividade 2: a conta que a publicação não paga</div>
+<p>Atende ao Objetivo 3. Uma equipe reduz de 10.000 transações por dia para 24, publicando uma raiz por hora, e anuncia que o custo operacional caiu na mesma proporção.</p>
+<form class="activity-quiz" id="quiz-aula-16-1-operacao" data-answer="answer-aula-16-1-operacao">
+<fieldset class="quiz-question"><legend>Qual avaliação do anúncio se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-16-1-operacao" type="radio" value="a"/><span class="quiz-option-text">A conta está certa: 24 transações substituem 10.000, e o restante do trabalho era consequência delas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-16-1-operacao" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A queda vale para a taxa paga, e a operação permanece: ingestão, forma canônica, árvore, guarda das provas, retenção e entrega.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-16-1-operacao" type="radio" value="c"/><span class="quiz-option-text">A conta só vale se a árvore for recalculada a cada hora, porque recalcular elimina a necessidade de guardar as provas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-16-1-operacao" type="radio" value="d"/><span class="quiz-option-text">Não é possível avaliar sem o preço do ADA naquele dia.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-16-1-operacao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A publicação cai de 10.000 para 24 envios, e a taxa acompanha. O trabalho anterior à transação não desaparece: alguém precisa receber os eventos, resolver repetições, calcular as folhas sobre uma forma acordada, manter a árvore e as provas pelo prazo de retenção e responder ao pedido de cada auditor. A opção A trata a publicação como a causa da operação. A opção C inverte a relação, porque recalcular não dispensa guardar o que foi publicado. A opção D desloca a decisão para o preço e adia o problema que a publicação não resolve.</p>
+</div></details>
+</div>
+
+<h3 id="aula-2-3-s3">4. Quando o problema é interação frequente</h3>
+<p>Publicar raízes na camada 1, ou L1, resolve o compromisso periódico com lotes. A decisão de subir de camada começa pelo prazo, e não pela tecnologia: se o lote já entrega a verificação no prazo que o outro lado exige, o fluxo periódico em L1 basta. Outro problema aparece quando os mesmos participantes precisam trocar estado muitas vezes por segundo ou por minuto e esperar o fechamento do lote não serve. Um <strong>Hydra Head</strong> é um canal de estado multiparticipante: UTxOs são comprometidas na L1, transações evoluem o estado fora dela e um protocolo permite resolver o estado final na L1.</p>
+<p>Você pode pensar no Head como uma mini blockchain entre participantes que já acordaram entre si, um consórcio. Ela nasce com esse grupo, roda com a mesma arquitetura de validadores da L1 e devolve o resultado quando o grupo decide. A comparação mais próxima é o Lightning, no Bitcoin, com uma diferença de escopo: o Head começa e termina entre um conjunto definido, e o retorno à L1 não precisa acontecer a cada transação, mas na frequência que o grupo escolher.</p>
 <p>Considere três participantes, A, B e C. A figura acompanha 20 unidades didáticas, omitindo taxas da L1. Ela não é uma transação real nem promete rendimento.</p>
 <!-- Workshop visual language f4536110de13ab69c1b42311b823f84afdc2b6f7.
      Lesson-specific Hydra lifecycle, not a copied generic L2 scene.
@@ -232,7 +336,8 @@ print("Publicações:", publicacoes)
 <p>No Head aberto, os nós validam transações com regras compatíveis com o modelo eUTxO. Snapshots numerados confirmam o estado por assinaturas dos participantes. Uma transação enviada não equivale, por si só, a um snapshot confirmado. Um participante indisponível pode impedir a confirmação de novos snapshots; manter os nós responsivos faz parte da operação.</p>
 <p>Um participante pode iniciar <span lang="en">close</span> na L1 com um estado permitido pelo protocolo. Durante o período de contestação, outro apresenta um snapshot confirmado mais recente. Após o prazo aplicável, <span lang="en">fanout</span> materializa na L1 as UTxOs do estado resolvido. Guardar snapshots e monitorar a L1 permite reagir a um fechamento desatualizado.</p>
 
-<div class="activity" data-progress-id="hydra-stale-close-activity"><div class="box-label">Atividade: um fechamento desatualizado</div>
+<div class="activity" data-progress-id="hydra-stale-close-activity"><div class="box-label">Atividade 3: um fechamento desatualizado</div>
+<p>Atende ao Objetivo 4.</p>
 <form class="activity-quiz" id="quiz-hydra-stale-close" data-progress-id="hydra-stale-close-quiz" data-answer="answer-hydra-stale-close">
 <fieldset class="quiz-question"><legend>O Head fechou com o snapshot 6. B possui o snapshot 9 assinado por todos, e o prazo ainda está aberto. Qual ação preserva o estado confirmado mais recente?</legend><div class="quiz-options">
 <label class="quiz-option"><input type="radio" name="hydra-stale-close" value="a" data-correct="false"/><span class="quiz-option-text">Publicar somente a raiz Merkle do snapshot 9 em metadata comum e aguardar, sem interagir com o protocolo.</span><span class="quiz-verdict"></span></label>
@@ -243,11 +348,17 @@ print("Publicações:", publicacoes)
 <details class="answer" id="answer-hydra-stale-close"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>B precisa usar o caminho de contestação do Head. Metadata comum não substitui a evidência exigida por esse protocolo. Depois do fechamento, novas transações off-chain não sobrescrevem a disputa. O prazo torna monitoramento e disponibilidade dos snapshots requisitos concretos, não detalhes opcionais.</p></div></details>
 </div>
 <p>Hydra não é uma base privada de documentos nem um rollup genérico para qualquer carga. Os participantes compartilham informações do Head; movimentações de entrada e saída passam pela L1. Se uma raiz por minuto já atende à verificação assíncrona, abrir um Head pode apenas acrescentar operação. Compare o ciclo completo, incluindo commits, fechamento, disponibilidade dos participantes e recuperação, com a necessidade real de interação.</p>
+<p>Escolher uma camada não decide a verdade do dado, a autoridade de quem emitiu, a disponibilidade da árvore e da prova, nem a governança do processo. As quatro continuam onde estavam, e continuam sendo responsabilidade de quem opera o registro.</p>
 
 <div class="closing"><h3>O que aprendemos</h3><ul>
 <li>Uma janela agrupa eventos em publicações e acrescenta espera antes da inclusão.</li>
 <li>Taxas dependem da transação e dos parâmetros; provas e arquivos continuam exigindo armazenamento e entrega.</li>
-<li>Hydra mantém interação frequente entre participantes definidos, com snapshots confirmados fora da L1.</li>
+<li>Publicar menos reduz transações e não reduz a operação: ingestão, forma canônica, árvore, provas, retenção e entrega continuam na aplicação.</li>
+<li>A decisão de camada começa pelo prazo de verificação; a segunda camada entra quando a interação entre os mesmos participantes é frequente.</li>
+<li>Um Head é uma mini blockchain entre participantes definidos, com snapshots confirmados fora da L1 e resultado devolvido ao grupo.</li>
 <li>Fechamento, contestação no prazo e fanout resolvem o estado na L1.</li>
-</ul></div>
-<div class="bridge"><h3>Próxima aula</h3><p>Na Aula 2.4 testaremos o que um observador consegue descobrir a partir de hashes públicos e montaremos uma abertura verificável com nonce privado.</p></div>
+</ul>
+<p>Se você não conseguir explicar por que 24 publicações por dia não significam 24 operações por dia, releia a seção 3 e refaça a Atividade 3.</p>
+</div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-16-2">Aula 16.2: Decidir o que pode ficar público</a></p></div>

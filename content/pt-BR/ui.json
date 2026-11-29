@@ -34,6 +34,8 @@
   "correctFeedback": "Correto.",
   "incorrectFeedback": "Ainda não. Compare sua resposta com a indicação em cada item.",
   "checkAgain": "Conferir novamente",
+  "activityDone": "Concluída",
+  "activityWrong": "Rever",
   "correctOne": "pergunta correta",
   "correctMany": "perguntas corretas",
   "answerBelowSuffix": ". A resposta aparece abaixo.",

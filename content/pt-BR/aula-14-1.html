@@ -1,0 +1,293 @@
+---
+title: Expressar e testar a regra em Aiken
+map_title: Expressar e testar a regra em Aiken
+summary: 'Da política guardada no datum ao bytecode: expressar as três condições, escolher a linguagem de autoria e testar antes de publicar.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>descrever a política de uma saída de script como dado guardado no datum e a tentativa de gasto como efeitos observáveis no contexto;</li>
+<li>explicar por que uma regra de autorização só aceita a operação quando todas as suas condições são verdadeiras ao mesmo tempo;</li>
+<li>distinguir a linguagem de autoria, o bytecode que o ledger executa e o hash que identifica o script;</li>
+<li>verificar uma implementação com casos de teste antes de publicar, reconhecendo o que o teste não garante.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a reserva com assinaturas da <a href="#aula-7-1">Aula 7.1</a> e a distinção entre datum, redeemer e contexto da <a href="#aula-12-1">Aula 12.1</a>. Aqui a regra deixa de ser descrita e passa a ser escrita, compilada e testada.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>A regra passa nos seus casos de teste. O que ainda pode dar errado quando ela estiver protegendo valor real?</p></div></div>
+
+<h3 id="aula-14-1-reserva">1. A mesma reserva, agora com estado</h3>
+<p>Na aula 7.1, a reserva compartilhada era protegida por um native script: duas assinaturas e uma janela de validade. O ledger conferia as testemunhas e o slot, e nada mais precisava ser lido. Aquela reserva não precisava saber quanto saía nem para onde ia.</p>
+<p>A exigência mudou. A mesma reserva aceita até 1,0 tADA por operação e só permite envio para o endereço A. Nenhuma dessas duas condições aparece nas testemunhas. O native script não as enxerga, porque a estrutura dele olha apenas assinaturas e tempo.</p>
+<p>É por isso que a regra passa para um validador. Ele recebe o estado guardado na saída, o pedido declarado e a transação inteira, e com isso compara o valor que sai e o destino proposto contra uma política escrita na própria saída.</p>
+<p>Uma operação vai propor 1,4 tADA para o endereço B, assinada por duas das três chaves. As assinaturas estão corretas e a operação precisa ser recusada mesmo assim. Guarde esse caso: ele mostra que satisfazer uma condição não basta.</p>
+
+<h3 id="aula-14-1-politica">2. A política é dado, a tentativa é contexto</h3>
+<p>O datum desta reserva é a política: a lista de chaves exigidas, o limiar, o teto de valor e os destinos permitidos. Ele acompanha a saída e não muda quando alguém tenta gastá-la.</p>
+<p>O contexto traz a tentativa: quais chaves assinaram, quanto sai da saída do script para fora e para qual endereço. O redeemer diz o que a operação pretende, e o validador não precisa acreditar nele, porque os efeitos já estão na transação.</p>
+<p>É comum supor que a política mora no código do validador. Se morasse, cada ajuste de teto exigiria outro script, outro hash e outro endereço, com migração do estado. Aqui a política é dado: aumentar o teto de 1,0 para 2,0 tADA significa escrever outro datum na próxima saída, não recompilar o validador. O código é o mesmo; o estado é que muda.</p>
+<p>Essa escolha tem consequência prática. Quem consegue propor a próxima saída também propõe o próximo datum, e é justamente por isso que a regra precisa limitar esse poder. Um validador que aceita qualquer datum novo transforma a política em sugestão.</p>
+
+<h3 id="aula-14-1-condicoes">3. Três condições, uma decisão</h3>
+<p>O validador cruza três perguntas sobre o mesmo par: a política guardada e a tentativa proposta.</p>
+<figure class="fig deck-figure" id="aula-14-1-condicoes-fig">
+<style>
+#aula-14-1-condicoes-fig .tc-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-14-1-condicoes-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-14-1-condicoes-fig .t { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-14-1-condicoes-fig .m { font-family:var(--font-mono); font-size:9.5px; font-weight:650; fill:var(--ink); }
+#aula-14-1-condicoes-fig .md { font-family:var(--font-mono); font-size:9.5px; font-weight:650; fill:var(--ink-dim); }
+#aula-14-1-condicoes-fig .lbl { font-size:11px; fill:var(--ink-dim); }
+#aula-14-1-condicoes-fig .res { font-family:var(--font-mono); font-size:9.5px; font-weight:750; }
+#aula-14-1-condicoes-fig .panel-1 { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-14-1-condicoes-fig .panel-2 { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-14-1-condicoes-fig .panel-3 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-14-1-condicoes-fig .box { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-14-1-condicoes-fig .verdict { fill:var(--deck-red-fill); stroke:var(--deck-red); stroke-width:2; }
+#aula-14-1-condicoes-fig .pass { fill:var(--deck-teal); }
+#aula-14-1-condicoes-fig .fail { fill:var(--deck-red); }
+#aula-14-1-condicoes-fig .arrow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-14-1-condicoes-fig .foot { font-size:11px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Política no datum, tentativa de gasto e as três condições avaliadas pelo validador">
+<svg class="tc-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 420" role="img" aria-labelledby="tc-title tc-desc">
+<title id="tc-title">Três condições, uma decisão</title>
+<desc id="tc-desc">A política guardada no datum exige dois de três assinantes, teto de 1,0 tADA e destino A. A tentativa de gasto traz dois assinantes, 1,4 tADA e destino B. O validador aprova a condição de assinaturas e reprova valor e destino, devolvendo falso; a eUTxO permanece ativa.</desc>
+<defs>
+<marker id="tc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+</defs>
+
+<rect class="panel-1" x="5" y="5" width="350" height="360" rx="3"/>
+<text class="k" x="25" y="34">DATUM · POLÍTICA</text>
+<text class="t" x="25" y="60">O estado guardado</text>
+<rect class="box" x="25" y="78" width="310" height="130" rx="3"/>
+<text class="md" x="41" y="106">required_signers</text>
+<text class="m" x="319" y="106" text-anchor="end">[01, 02, 03]</text>
+<text class="md" x="41" y="134">threshold</text>
+<text class="m" x="319" y="134" text-anchor="end">2</text>
+<text class="md" x="41" y="162">max_lovelace</text>
+<text class="m" x="319" y="162" text-anchor="end">1 000 000</text>
+<text class="md" x="41" y="190">allowed</text>
+<text class="m" x="319" y="190" text-anchor="end">[A]</text>
+<text class="lbl" x="25" y="262">A política é dado, não código.</text>
+<text class="lbl" x="25" y="282">Mudar o teto exige outro datum.</text>
+<text class="lbl" x="25" y="316">Quem escreve o datum decide a regra</text>
+<text class="lbl" x="25" y="334">que aquele estado aceita depois.</text>
+
+<path class="arrow" d="M359 185 H391" marker-end="url(#tc-arrow)"/>
+
+<rect class="panel-2" x="395" y="5" width="350" height="360" rx="3"/>
+<text class="k" x="415" y="34">TENTATIVA DE GASTO</text>
+<text class="t" x="415" y="60">O que a transação propõe</text>
+<rect class="box" x="415" y="78" width="310" height="130" rx="3"/>
+<text class="md" x="431" y="106">signatários</text>
+<text class="m" x="709" y="106" text-anchor="end">01, 02</text>
+<text class="md" x="431" y="134">valor externo</text>
+<text class="m" x="709" y="134" text-anchor="end">1,4 tADA</text>
+<text class="md" x="431" y="162">destino</text>
+<text class="m" x="709" y="162" text-anchor="end">B</text>
+<text class="lbl" x="415" y="262">O contexto traz os efeitos da</text>
+<text class="lbl" x="415" y="282">transação, não a intenção declarada.</text>
+<text class="lbl" x="415" y="316">O redeemer não altera o que a</text>
+<text class="lbl" x="415" y="334">transação já propõe.</text>
+
+<path class="arrow" d="M749 185 H781" marker-end="url(#tc-arrow)"/>
+
+<rect class="panel-3" x="785" y="5" width="350" height="360" rx="3"/>
+<text class="k" x="805" y="34">VALIDADOR</text>
+<text class="t" x="805" y="60">Três condições</text>
+<circle class="pass" cx="815" cy="96" r="5"/>
+<text class="m" x="830" y="92">1 · quem assinou</text>
+<text class="res pass" x="830" y="108" style="fill:var(--deck-teal)">PASSA · 2 de 3</text>
+<circle class="fail" cx="815" cy="150" r="5"/>
+<text class="m" x="830" y="146">2 · quanto sai</text>
+<text class="res fail" x="830" y="162" style="fill:var(--deck-red)">FALHA · 1,4 &gt; 1,0</text>
+<circle class="fail" cx="815" cy="204" r="5"/>
+<text class="m" x="830" y="200">3 · para onde</text>
+<text class="res fail" x="830" y="216" style="fill:var(--deck-red)">FALHA · B fora de [A]</text>
+<rect class="verdict" x="805" y="246" width="310" height="62" rx="3"/>
+<text class="m" x="821" y="270" style="fill:var(--deck-red);font-weight:750">FALSE</text>
+<text class="lbl" x="821" y="290">a eUTxO não é consumida</text>
+<text class="lbl" x="805" y="336">Uma condição verdadeira não</text>
+<text class="lbl" x="805" y="354">compensa as outras duas.</text>
+
+<text class="foot" x="570" y="400">O limiar de chaves é uma condição. Valor e destino também precisam passar.</text>
+</svg>
+</div>
+<figcaption>As três condições olham para o mesmo par: política guardada e efeitos propostos. Basta uma falhar para o validador devolver falso e a saída continuar ativa.</figcaption>
+</figure>
+<p>A primeira condição conta quantas das chaves exigidas assinaram e compara com o limiar. A segunda soma o que sai da saída do script para endereços que não pertencem a ele e compara com o teto. A terceira verifica se cada destino dessa saída está na lista permitida.</p>
+<p>As três precisam ser verdadeiras. O validador devolve um único resultado, e a operação é aceita ou recusada por inteiro: não existe aceitar parcialmente. Quando a resposta é falsa, a fase de validação do script falha e a saída continua ativa no endereço do script.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: por que a operação não passa</div>
+<p>Atende ao Objetivo 2. A reserva tem a política do exemplo: chaves 01, 02 e 03, limiar 2, teto de 1,0 tADA e destino A. Uma operação proposta envia 1,4 tADA para B e traz as assinaturas de 01 e 02.</p>
+<form class="activity-quiz" id="quiz-aula-14-1-aceitar" data-answer="answer-aula-14-1-aceitar">
+<fieldset class="quiz-question"><legend>Qual alteração faria essa mesma operação ser aceita?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-14-1-aceitar" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">Mudar a operação para 0,9 tADA com destino A, mantendo as duas assinaturas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-1-aceitar" type="radio" value="b"/><span class="quiz-option-text">Acrescentar a assinatura da chave 03, chegando a três de três.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-1-aceitar" type="radio" value="c"/><span class="quiz-option-text">Trocar o redeemer de pagamento para migração.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-1-aceitar" type="radio" value="d"/><span class="quiz-option-text">Reescrever o limiar para 1 no datum antes de gastar a saída.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-14-1-aceitar"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa A é a correta, porque valor e destino são as duas condições que falharam. A opção B reforça a condição que já estava satisfeita: três assinaturas não reduzem 1,4 tADA nem mudam o destino. A opção C altera a intenção declarada, e o validador decide pelos efeitos da transação, não pelo nome do redeemer. A opção D tenta mudar a política durante o gasto, e isso não é possível: o datum pertence à saída que está sendo consumida, e quem gasta não reescreve o estado que está deixando.</p>
+</div></details>
+</div>
+
+<h3 id="aula-14-1-codigo">4. A regra em código</h3>
+<p>Escrita em Aiken, a mesma regra tem uma forma curta: ler a política do datum, calcular as três condições e devolver a conjunção delas. O trecho abaixo mostra a primeira condição e a estrutura geral. É um recorte abreviado, sem imports nem os tipos auxiliares, e serve para você reconhecer a forma, não para compilar como está.</p>
+<pre id="exemplo-validador-aiken"><code class="language-aiken">-- recorte abreviado: política no datum, três condições
+validator reserva {
+  spend(datum: Option<Politica>, _redeemer: Void, ctx: Transaction) {
+    expect Some(politica) = datum
+    let presentes = list.filter(politica.required_signers, fn(chave) {
+      list.has(ctx.extra_signatories, chave)
+    })
+    let quem = list.length(presentes) >= politica.threshold
+    let quanto = valor_externo(ctx) <= politica.max_lovelace
+    let para_onde = todos_os_destinos(ctx) em politica.allowed
+    quem && quanto && para_onde
+  }
+}</code></pre>
+<p>Duas decisões desse trecho importam mais que a sintaxe. A primeira é que a política vem do datum, e não de constantes no código. A segunda é que o contexto é lido, não presumido: as assinaturas, o valor e os destinos são os que a transação apresenta, e não os que o pedido descreve.</p>
+<p>Para acompanhar o que as três condições fazem com números concretos, o programa abaixo repete a mesma decisão em Python. Ele não é o validador: é um modelo para você mudar valores e ver o resultado da conjunção antes de ler o código compilado.</p>
+<pre data-python-runner="true" data-exercise-id="plutus-rule-three-checks" data-exercise-version="1"><code class="language-python">politica = {"signatarios": {"01", "02", "03"}, "limiar": 2,
+            "teto": 1_000_000, "destinos": {"A"}}
+tentativa = {"assinaturas": {"01", "02"}, "valor_externo": 1_400_000, "destino": "B"}
+
+presentes = politica["signatarios"] & tentativa["assinaturas"]
+quem = len(presentes) >= politica["limiar"]
+quanto = tentativa["valor_externo"] <= politica["teto"]
+para_onde = tentativa["destino"] in politica["destinos"]
+
+print("1 quem assinou:", quem, sorted(presentes))
+print("2 quanto sai:", quanto, tentativa["valor_externo"], "<=", politica["teto"])
+print("3 para onde:", para_onde, tentativa["destino"], "em", politica["destinos"])
+print("decisão:", quem and quanto and para_onde)
+</code></pre>
+<p>Troque o valor para 900 000 e o destino para A, e execute de novo. As três linhas passam a verdadeiro, e a última também. É a mesma conta que o validador faz, com a diferença de que ele a executa em bytecode, dentro das regras do ledger, e não em Python.</p>
+
+<h3 id="aula-14-1-uplc">5. O que roda não é o que você escreveu</h3>
+<p>Aiken não é o que o ledger executa. O código escrito em Aiken, em OpShin ou em plu-ts é compilado para UPLC, uma linguagem de baixo nível, próxima de um assembly, que a máquina virtual da Cardano interpreta. É esse artefato que entra na transação e é ele que define o hash do script.</p>
+<figure class="fig deck-figure" id="aula-14-1-rotas-fig">
+<style>
+#aula-14-1-rotas-fig .rt-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-14-1-rotas-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-14-1-rotas-fig .t { font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-14-1-rotas-fig .m { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink); }
+#aula-14-1-rotas-fig .md { font-family:var(--font-mono); font-size:9px; font-weight:650; fill:var(--ink-dim); }
+#aula-14-1-rotas-fig .lbl { font-size:10.5px; fill:var(--ink-dim); }
+#aula-14-1-rotas-fig .src { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-14-1-rotas-fig .src-a { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-14-1-rotas-fig .proc { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-14-1-rotas-fig .out { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-14-1-rotas-fig .tag-ok { fill:var(--deck-teal); }
+#aula-14-1-rotas-fig .tag-no { fill:var(--deck-red); }
+#aula-14-1-rotas-fig .arrow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-14-1-rotas-fig .foot { font-size:11px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três rotas de autoria compiladas para o mesmo tipo de artefato">
+<svg class="rt-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 400" role="img" aria-labelledby="a141-rotas-title a141-rotas-desc">
+<title id="a141-rotas-title">Três rotas de autoria, um artefato executável</title>
+<desc id="a141-rotas-desc">Aiken, OpShin e plu-ts são rotas alternativas de autoria. Cada uma compila para bytecode UPLC, que é o que a máquina virtual executa. O hash do script deriva desse código compilado e define o endereço do script. Das três, apenas o exemplo em Aiken cobre as três condições; as outras duas cobrem somente o limiar de assinaturas.</desc>
+<defs>
+<marker id="a141-rotas-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+</defs>
+
+<rect class="src-a" x="5" y="10" width="290" height="96" rx="3"/>
+<text class="k" x="21" y="34">ROTA A · AIKEN</text>
+<text class="m" x="21" y="56">validator.ak</text>
+<text class="lbl" x="21" y="76">rota usada na prática guiada</text>
+<text class="tag-ok" x="21" y="96" style="font-family:var(--font-mono);font-size:9px;font-weight:700">três condições</text>
+
+<rect class="src" x="5" y="118" width="290" height="96" rx="3"/>
+<text class="k" x="21" y="142">ROTA B · OPSHIN</text>
+<text class="m" x="21" y="164">validator.py</text>
+<text class="lbl" x="21" y="184">subconjunto de Python</text>
+<text class="tag-no" x="21" y="204" style="font-family:var(--font-mono);font-size:9px;font-weight:700">só o limiar</text>
+
+<rect class="src" x="5" y="226" width="290" height="96" rx="3"/>
+<text class="k" x="21" y="250">ROTA C · PLU-TS</text>
+<text class="m" x="21" y="272">validator.ts</text>
+<text class="lbl" x="21" y="292">stack TypeScript</text>
+<text class="tag-no" x="21" y="312" style="font-family:var(--font-mono);font-size:9px;font-weight:700">só o limiar</text>
+
+<path class="arrow" d="M299 58 H311" marker-end="url(#a141-rotas-arrow)"/>
+<path class="arrow" d="M299 166 H311" marker-end="url(#a141-rotas-arrow)"/>
+<path class="arrow" d="M299 274 H311" marker-end="url(#a141-rotas-arrow)"/>
+
+<rect class="proc" x="315" y="10" width="170" height="312" rx="3"/>
+<text class="k" x="331" y="38">COMPILADOR</text>
+<text class="lbl" x="331" y="150">cada rota gera</text>
+<text class="lbl" x="331" y="168">o mesmo tipo</text>
+<text class="lbl" x="331" y="186">de artefato</text>
+
+<path class="arrow" d="M489 166 H499" marker-end="url(#a141-rotas-arrow)"/>
+
+<rect class="out" x="505" y="128" width="150" height="76" rx="3"/>
+<text class="k" x="521" y="152">ARTEFATO</text>
+<text class="m" x="521" y="174">validator.uplc</text>
+<text class="md" x="521" y="192">bytecode</text>
+
+<path class="arrow" d="M659 166 H669" marker-end="url(#a141-rotas-arrow)"/>
+
+<rect class="src" x="675" y="128" width="190" height="76" rx="3"/>
+<text class="k" x="691" y="152">IDENTIDADE</text>
+<text class="m" x="691" y="174">script hash</text>
+<text class="md" x="691" y="192">deriva do bytecode</text>
+
+<path class="arrow" d="M869 166 H879" marker-end="url(#a141-rotas-arrow)"/>
+
+<rect class="src" x="885" y="128" width="250" height="76" rx="3"/>
+<text class="k" x="901" y="152">PONTO DE USO</text>
+<text class="m" x="901" y="174">script address</text>
+<text class="md" x="901" y="192">a credencial é o hash</text>
+
+<text class="foot" x="570" y="362">A especificação vale mais que a sintaxe: as três condições precisam estar no código compilado.</text>
+</svg>
+</div>
+<figcaption>As rotas são alternativas, não etapas. O que a rede executa é o bytecode, e o hash que identifica o script nasce dele, não do nome do arquivo.</figcaption>
+</figure>
+<p>Daí decorre uma consequência que costuma passar despercebida. Mudar de linguagem não muda a regra, desde que as condições sejam as mesmas. Manter a linguagem também não garante isso: um comentário reescrito ou uma variável renomeada pode não mudar o bytecode, e uma condição reordenada pode mudar o consumo de CPU e memória, que é cobrado como parte da taxa.</p>
+<p>O hash muda quando o bytecode muda. É por isso que a versão do contrato não é decidida por um campo de versão no código nem por uma etiqueta na interface, e sim pelo artefato compilado que gerou aquele endereço.</p>
+<p>Há um mal-entendido frequente nesta parte. Como as três rotas compilam para a mesma linguagem de destino, é tentador concluir que qualquer implementação serve, desde que compile. Compilar mostra que o código é sintaticamente aceitável; não mostra que ele verifica o que a especificação pedia. Nos exemplos de OpShin e plu-ts do workshop, a regra implementada cobre o limiar de assinaturas e deixa valor e destino de fora. As duas rotas produzem bytecode válido para uma regra incompleta.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: quando duas implementações são equivalentes</div>
+<p>Atende ao Objetivo 3. Uma equipe reescreve o validador da reserva em OpShin a partir do arquivo em Aiken. Os testes do novo arquivo verificam o limiar de assinaturas e passam. A equipe conclui que as duas implementações são equivalentes.</p>
+<form class="activity-quiz" id="quiz-aula-14-1-equivalencia" data-answer="answer-aula-14-1-equivalencia">
+<fieldset class="quiz-question"><legend>Qual avaliação dessa conclusão se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-14-1-equivalencia" type="radio" value="a"/><span class="quiz-option-text">Está correta, porque as duas compilam para o mesmo tipo de bytecode.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-1-equivalencia" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A equivalência depende de as três condições estarem no novo código, e testar só o limiar não mostra isso.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-1-equivalencia" type="radio" value="c"/><span class="quiz-option-text">A implementação em OpShin é inválida, porque só Aiken produz bytecode que o ledger aceita.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-14-1-equivalencia" type="radio" value="d"/><span class="quiz-option-text">O hash do script será o mesmo, porque a regra implementada é a mesma.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-14-1-equivalencia"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Compilar para UPLC é condição necessária e não suficiente: duas implementações só são equivalentes quando verificam as mesmas condições e recusam as mesmas tentativas. A opção A confunde compilar com implementar o que foi especificado. A opção C erra ao tratar Aiken como obrigatória, porque o ledger recebe UPLC, não a linguagem de origem. A opção D confunde equivalência de comportamento com igualdade de bytes: fontes diferentes geram bytecode diferente, e portanto hash e endereço diferentes.</p>
+</div></details>
+</div>
+
+<h3 id="aula-14-1-testes">6. Testar antes de publicar</h3>
+<p>Testar um validador é diferente de testar uma função comum. Uma função devolve um valor e alguém confere; um validador decide se um estado pode ser consumido, e um caso não testado é um caminho que ninguém verificou.</p>
+<p>Comece pelos casos que isolam cada condição. Uma tentativa em que só o limiar falha, uma em que só o teto falha, uma em que só o destino falha. Depois, os limites: exatamente o valor do teto, um lovelace acima, a lista de destinos vazia, o datum ausente. Por último, os casos em que o validador precisa olhar mais de uma saída, porque é aí que a maioria dos erros de agregação aparece.</p>
+<p>Uma falha que se repete em validadores reais é conferir apenas a primeira saída da transação. Se o teto for verificado em uma saída e a operação criar duas, a segunda pode levar o excedente para outro destino. O teste do limite com um único output passa, e a regra continua furada.</p>
+<p>Ferramentas de teste e de medição fazem parte do ciclo: além de verificar o resultado esperado, é preciso medir o consumo de CPU e memória, porque ele afeta a taxa e existe limite por transação. Uma condição reordenada pode reduzir custo sem mudar o resultado, e uma condição que percorre uma lista longa pode estourar o limite mesmo estando correta.</p>
+<p>O que o teste não garante também precisa ser dito. Ele não mostra que a política guardada no datum é a política certa, nem que as três chaves pertencem a pessoas independentes, nem que o datum inicial foi escrito por quem tinha autoridade para isso. Teste verifica se o código faz o que você quis; não verifica se você quis a coisa certa.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: a falha que passou nos testes</div>
+<p>Atende aos Objetivos 1 e 4. O validador foi publicado com testes de unidade para cada condição e para o valor exato do teto, todos com uma única saída. Duas semanas depois, alguém gasta a reserva criando duas saídas: 0,5 tADA para A e 0,9 tADA para B. A transação é aceita.</p>
+<p>Que condição faltava, e onde ela deveria ser verificada? Depois, diga que caso de teste teria revelado o problema antes da publicação.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Faltava somar o valor de todas as saídas que saem do script, e não apenas o da primeira, antes de comparar com o teto. A verificação pertence ao validador, sobre o conjunto de outputs da transação, e não ao builder nem à interface: quem monta a transação é justamente quem pode criar a segunda saída. O caso que revelaria o problema é o de limite com duas ou mais saídas, uma delas dentro do teto e a soma acima dele. Testar só uma saída por vez deixa o caminho agregado sem cobertura, e é o tipo de teste que passa tanto na implementação correta quanto na furada.</p></div></details>
+</div>
+
+<h3 id="aula-14-1-depois">7. O que a implementação não decide</h3>
+<p>Com o validador compilado e testado, ainda falta o que o código não decide: quem pode propor a próxima política, quem guarda as chaves, como a aplicação monta a transação e o que acontece quando for preciso trocar a regra. Um validador correto protege uma política; ele não escolhe a política nem administra o ciclo de vida dela.</p>
+<p>É aí que a implementação encontra a manutenção. Um script publicado não pode ser alterado no lugar, e corrigi-lo exige uma rota de saída que a versão atual permita. Esse é o assunto da próxima aula.</p>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>A política de uma reserva pode viver no datum, e nesse caso ajustá-la significa escrever outro estado, não recompilar o validador.</li>
+<li>O validador decide pelos efeitos da transação, e o redeemer apenas declara a intenção.</li>
+<li>As condições de uma regra são conjuntas: uma falha é suficiente para recusar a operação e preservar a saída.</li>
+<li>Aiken, OpShin e plu-ts são rotas de autoria; o ledger executa o bytecode compilado, e o hash do script nasce dele.</li>
+<li>Equivalência entre implementações é comportamental, não sintática, e testar uma condição não mostra que as outras foram implementadas.</li>
+<li>Testar antes de publicar cobre cada condição, os limites e as transações com mais de uma saída, e ainda assim não garante que a política seja a correta.</li>
+</ul><p>Se você não conseguir explicar por que a operação de 1,4 tADA é recusada mesmo com duas assinaturas válidas, releia a seção 3 e refaça a Atividade 1.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-14-2">Aula 14.2: Integrar, manter e migrar o contrato</a>. O validador pronto resolve a autorização; falta decidir como a aplicação opera, como as chaves são trocadas e como o estado chega a uma versão corrigida.</p></div>

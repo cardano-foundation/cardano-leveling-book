@@ -1,0 +1,227 @@
+---
+title: Publicar e verificar uma âncora
+map_title: Publicar e verificar uma âncora
+summary: Calcular o hash, registrar a referência e conferir os bytes contra o registro público.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar por que o arquivo fica fora da rede e o que a âncora compromete;</li>
+<li>descrever o que o sha256 produz e por que a comparação continua possível anos depois;</li>
+<li>verificar um arquivo recebido e distinguir os três desfechos da comparação;</li>
+<li>separar o momento da inclusão no histórico do momento declarado do fato.</li>
+</ol></div>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Esta aula usa o hash da <a href="#aula-1-4">Aula 1.4</a> e o anexo da <a href="#aula-4-1">Aula 4.1</a>. Você também vai consultar uma transação real de Preprod, e para isso precisa do identificador dela, não de uma carteira conectada.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como provar, anos depois, que o arquivo que você recebeu é o mesmo que foi declarado?</p></div></div>
+
+<h3 id="aula-4-2-arquivo">1. O arquivo fica fora da rede</h3>
+<p>Um laudo completo tem fotos, medições e assinaturas. Um vídeo de inspeção tem minutos de duração. Nenhum dos dois cabe em uma transação, e publicar o conteúdo inteiro traria outro problema: o que entra no histórico não sai mais.</p>
+<p>Por isso o arquivo permanece no sistema de origem, com as regras de acesso, de backup e de descarte que aquele sistema já tem. O que atravessa a fronteira é um compromisso curto sobre ele: um valor calculado a partir dos bytes, que muda se um único byte mudar.</p>
+<p>É comum querer resolver o problema publicando o arquivo, porque a intuição diz que o registro mais forte é aquele que guarda tudo. A intuição falha em três pontos que aparecem juntos: o limite de tamanho da transação, a exposição permanente do conteúdo e a impossibilidade de apagar um dado publicado por engano ou por exigência legal. O compromisso resolve a correspondência sem herdar esses três problemas.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: onde guardar o laudo</div>
+<p>Atende ao Objetivo 1. Uma empresa quer registrar um laudo de 4 MB e recebe três propostas.</p>
+<form class="activity-quiz" id="quiz-aula-4-2-onde-guardar" data-answer="answer-aula-4-2-onde-guardar">
+<fieldset class="quiz-question"><legend>Qual justificativa se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-4-2-onde-guardar" type="radio" value="a"/><span class="quiz-option-text">Dividir o arquivo em várias transações resolve o limite de tamanho, e o conteúdo fica mais protegido por estar replicado.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-onde-guardar" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Publicar o hash deixa o arquivo onde a aplicação consegue armazenar, consultar e apagar, e mantém a comparação possível.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-onde-guardar" type="radio" value="c"/><span class="quiz-option-text">Publicar um link para o arquivo torna o conteúdo verificável mesmo que o servidor saia do ar.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-onde-guardar" type="radio" value="d"/><span class="quiz-option-text">Nenhuma das três, porque a rede não aceita referências a documentos que ficam fora dela.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-4-2-onde-guardar"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O hash compromete os bytes e não carrega o conteúdo, então o arquivo continua sob a política de acesso e descarte da aplicação. A opção A ignora que o conteúdo publicado é permanente e legível por qualquer pessoa, e que dividir aumenta o custo. A opção C confunde integridade com disponibilidade: o link aponta para um servidor que pode sair do ar, e o que ele oferece não é uma comparação de bytes. A opção D contraria o que a transação aceita: o anexo pode carregar o hash de um arquivo que fica fora.</p>
+</div></details>
+</div>
+
+<h3 id="aula-4-2-hash">2. Derivar a âncora</h3>
+<p>A âncora é o SHA-256 dos bytes do arquivo, calculado antes de qualquer publicação. O resultado tem 32 bytes, escritos como 64 caracteres hexadecimais. O cálculo é determinístico: o mesmo arquivo produz sempre o mesmo valor, e é isso que permite comparar hoje o que foi publicado anos atrás.</p>
+<p>Um exemplo pequeno, com um arquivo de 39 bytes escrito para este exercício:</p>
+<pre><code class="language-text">conteúdo: "laudo 042\nresultado: aprovado\nlote: 18\n"
+sha256:   9faae734cf18ea94e4b410d5e7e1b0904ebc16b8a2e00f51c7336befe4c81a80</code></pre>
+<p>Troque o lote de <code>18</code> para <code>19</code>, e o resultado passa a <code>199dbab8ae6bae62f524fac9de4669cdea49d26d8c6dbb8ab621ca697039dadf</code>. Dos 64 caracteres, 62 mudaram. Não existe “quase igual” em hash: ou os bytes são os mesmos, ou o valor é outro.</p>
+<p>Duas condições fazem a comparação funcionar. O hash precisa ser calculado sobre os bytes exatos do arquivo, sem comprimir, sem reexportar e sem converter o conteúdo antes. E a referência publicada precisa ser preservada com o algoritmo que a produziu, porque o mesmo conteúdo com outro algoritmo gera outro valor.</p>
+
+<h3 id="aula-4-2-publicar">3. Publicar o compromisso</h3>
+<p>Publicar a âncora é anexar esse valor à transação, junto de uma referência que permita localizar o documento no sistema de origem. Uma metadata com <code>claim_hash</code> e <code>source_ref</code> resolveria o caso; um datum faria o mesmo quando a condição de gasto precisasse ler o valor.</p>
+<figure class="fig deck-figure" id="aula-4-2-ancora">
+<style>
+#aula-4-2-ancora .an-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-4-2-ancora .k { font-family:var(--font-mono); font-size:10.5px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-4-2-ancora .t { font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-4-2-ancora .mono { font-family:var(--font-mono); font-size:9px; fill:var(--ink-dim); }
+#aula-4-2-ancora .m { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--ink); }
+#aula-4-2-ancora .d { font-size:10.5px; fill:var(--ink-dim); }
+#aula-4-2-ancora .panel { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-4-2-ancora .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-4-2-ancora .box-soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-4-2-ancora .hash { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-4-2-ancora .tx { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-4-2-ancora .ok { fill:var(--deck-teal-fill); stroke:var(--deck-teal); stroke-width:1.8; }
+#aula-4-2-ancora .no { fill:var(--deck-red-fill); stroke:var(--deck-red); stroke-width:1.8; }
+#aula-4-2-ancora .gap { fill:var(--deck-neutral-fill); stroke:var(--rule); stroke-width:1.8; }
+#aula-4-2-ancora .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-4-2-ancora .rel { fill:none; stroke:var(--deck-blue); stroke-width:2.4; stroke-linecap:round; }
+#aula-4-2-ancora .foot { font-size:11.5px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Publicar a âncora e verificar um arquivo recebido">
+<svg class="an-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 424" role="img" aria-labelledby="an-title an-desc">
+<title id="an-title">Publicar uma âncora e verificar um arquivo recebido</title>
+<desc id="an-desc">À esquerda, o arquivo completo permanece no sistema de origem, o sha256 produz um hash de 32 bytes e esse hash entra na metadata da transação junto de uma referência ao documento. À direita, um verificador recebe um arquivo por outro canal, recalcula o sha256 e compara com o valor publicado. Três desfechos são possíveis: iguais, diferentes e indisponível. A âncora prova correspondência e presença pública, não a verdade nem a disponibilidade do arquivo.</desc>
+<defs>
+<marker id="an-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="an-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+
+<rect class="panel" x="8" y="8" width="552" height="330" rx="3"/>
+<text class="k" x="28" y="32">1 · PUBLICAR</text>
+<rect class="box" x="28" y="46" width="164" height="108" rx="2"/>
+<text class="m" x="40" y="68">ARQUIVO</text>
+<text class="mono" x="40" y="88">conteúdo completo</text>
+<text class="mono" x="40" y="104">PDF · JSON · imagem</text>
+<text class="mono" x="40" y="120">versão original</text>
+<text class="mono" x="40" y="140">fica onde já opera</text>
+<path class="flow" d="M196 100 H210" marker-end="url(#an-gray)"/>
+<rect class="box-soft" x="214" y="70" width="92" height="62" rx="2"/>
+<text class="m" x="260" y="94" style="text-anchor:middle">sha256</text>
+<text class="mono" x="260" y="112" style="text-anchor:middle">do arquivo</text>
+<path class="flow" d="M310 100 H324" marker-end="url(#an-gray)"/>
+<rect class="hash" x="328" y="62" width="212" height="78" rx="2"/>
+<text class="m" x="434" y="86" style="text-anchor:middle">8a2f…7a31</text>
+<text class="mono" x="434" y="106" style="text-anchor:middle">32 bytes</text>
+<text class="mono" x="434" y="124" style="text-anchor:middle">nenhuma compressão</text>
+<path class="flow" d="M434 144 V168" marker-end="url(#an-gray)"/>
+<rect class="tx" x="328" y="172" width="212" height="126" rx="2"/>
+<text class="mono" x="340" y="192" style="fill:var(--deck-blue)">TRANSAÇÃO</text>
+<text class="mono" x="340" y="212" style="fill:var(--ink)">claim_hash: 8a2f…7a31</text>
+<text class="mono" x="340" y="230">source_ref: doc-431</text>
+<text class="mono" x="340" y="248">label: 674</text>
+<text class="mono" x="340" y="272" style="fill:var(--deck-blue)">slot 140 044 833</text>
+<text class="d" x="28" y="196">O hash é calculado sobre os</text>
+<text class="d" x="28" y="210">bytes do arquivo, sem</text>
+<text class="d" x="28" y="224">comprimir nem recortar.</text>
+<text class="d" x="28" y="252">O arquivo não vai para a</text>
+<text class="d" x="28" y="266">rede. Vai o compromisso</text>
+<text class="d" x="28" y="280">sobre ele.</text>
+<text class="d" x="28" y="312">Os bytes completos não atravessam esta fronteira.</text>
+
+<rect class="panel" x="580" y="8" width="552" height="330" rx="3"/>
+<text class="k" x="600" y="32">2 · VERIFICAR</text>
+<rect class="box" x="600" y="46" width="164" height="108" rx="2"/>
+<text class="m" x="612" y="68">ARQUIVO RECEBIDO</text>
+<text class="mono" x="612" y="88">candidato a verificar</text>
+<text class="mono" x="612" y="104">obtido por outro canal</text>
+<text class="mono" x="612" y="126">pode ser outro arquivo</text>
+<path class="flow" d="M768 100 H782" marker-end="url(#an-gray)"/>
+<rect class="box-soft" x="786" y="70" width="92" height="62" rx="2"/>
+<text class="m" x="832" y="94" style="text-anchor:middle">sha256</text>
+<text class="mono" x="832" y="112" style="text-anchor:middle">localmente</text>
+<path class="flow" d="M882 100 H896" marker-end="url(#an-gray)"/>
+<rect class="hash" x="900" y="52" width="218" height="46" rx="2"/>
+<text class="mono" x="912" y="70" style="fill:var(--ink)">CALCULADO</text>
+<text class="m" x="912" y="88">8a2f…7a31</text>
+<rect class="hash" x="900" y="114" width="218" height="46" rx="2"/>
+<text class="mono" x="912" y="132" style="fill:var(--ink)">PUBLICADO</text>
+<text class="m" x="912" y="150">8a2f…7a31</text>
+
+<rect class="ok" x="600" y="190" width="170" height="52" rx="2"/>
+<text class="mono" x="612" y="210" style="fill:var(--deck-teal);font-weight:700">IGUAIS</text>
+<text class="mono" x="612" y="228">mesmos bytes</text>
+<rect class="no" x="782" y="190" width="170" height="52" rx="2"/>
+<text class="mono" x="794" y="210" style="fill:var(--deck-red);font-weight:700">DIFERENTES</text>
+<text class="mono" x="794" y="228">alterado ou outro</text>
+<rect class="gap" x="964" y="190" width="154" height="52" rx="2"/>
+<text class="mono" x="976" y="210" style="font-weight:700">INDISPONÍVEL</text>
+<text class="mono" x="976" y="228">nada a comparar</text>
+<path class="rel" d="M1009 162 V186" marker-end="url(#an-blue)"/>
+<text class="d" x="600" y="268">A comparação depende do arquivo em mãos e do valor publicado.</text>
+<text class="d" x="600" y="284">Sem o arquivo, a âncora não se verifica, mesmo estando na rede.</text>
+<text class="d" x="600" y="312">O slot mostra quando o compromisso entrou no histórico.</text>
+
+<text class="foot" x="570" y="372">A âncora prova correspondência e presença pública. Não prova verdade nem disponibilidade.</text>
+<text class="d" x="570" y="396" style="text-anchor:middle">O momento do fato declarado continua sendo uma declaração de quem publicou.</text>
+</svg>
+</div>
+<figcaption>Publicar exige um hash e uma transação. Verificar exige o arquivo e o valor publicado. Os três desfechos são diferentes, e só um indica correspondência.</figcaption>
+</figure>
+<p>O label escolhido muda a convenção, não a garantia. O <code>674</code> faz a mensagem aparecer formatada em wallets que conhecem a CIP-20. Um label próprio exige que sua aplicação saiba ler o payload. Nos dois casos, o que o ledger confere é o formato e o vínculo pelo hash.</p>
+
+<h3 id="aula-4-2-verificar">4. Verificar: três desfechos</h3>
+<p>Verificar não depende de permissão. Basta o arquivo recebido e o valor publicado, localizado pelo identificador da transação. Você recalcula o SHA-256 do arquivo em mãos e compara com o valor da metadata. A comparação tem três desfechos, e eles não são equivalentes.</p>
+<div class="table-scroll"><table><thead><tr><th>Resultado</th><th>O que significa</th><th>O que não significa</th></tr></thead><tbody>
+<tr><td><strong>Iguais</strong></td><td>Os bytes recebidos correspondem ao compromisso publicado.</td><td>Que o conteúdo é verdadeiro ou que o arquivo estará disponível depois.</td></tr>
+<tr><td><strong>Diferentes</strong></td><td>Os bytes recebidos não são os que foram comprometidos.</td><td>Que o arquivo foi alterado: pode ser outro documento, de outro lote.</td></tr>
+<tr><td><strong>Indisponível</strong></td><td>Não há arquivo para recalcular.</td><td>Que a âncora foi invalidada ou que a transação saiu do histórico.</td></tr>
+</tbody></table></div>
+<p>Com um documento curto, a verificação inteira cabe em uma comparação.</p>
+<pre data-python-runner="true"><code class="language-python">import hashlib
+
+documento = b"laudo do lote 42"
+publicado = "8382f9839a58e5237b406c70c9760da383bec93adc9c1ad5390c8264abfa1bb7"
+
+print(hashlib.sha256(documento).hexdigest() == publicado)
+</code></pre>
+<p>Troque um byte do documento e rode de novo: a comparação vira <code>False</code>. O valor publicado não muda; o arquivo é que deixou de corresponder.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: o hash não bate</div>
+<p>Atende ao Objetivo 3. Você recebe um PDF de inspeção e calcula o SHA-256. O resultado é diferente do valor publicado na metadata da transação indicada pelo fornecedor.</p>
+<form class="activity-quiz" id="quiz-aula-4-2-hash-diferente" data-answer="answer-aula-4-2-hash-diferente">
+<fieldset class="quiz-question"><legend>O que você pode concluir?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-4-2-hash-diferente" type="radio" value="a"/><span class="quiz-option-text">Que o arquivo foi alterado depois que a âncora foi publicada.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-hash-diferente" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que os bytes recebidos não são os comprometidos, sem decidir entre alteração e outro documento.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-hash-diferente" type="radio" value="c"/><span class="quiz-option-text">Que a âncora deixou de valer e a transação foi removida do histórico.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-hash-diferente" type="radio" value="d"/><span class="quiz-option-text">Que a comparação não serve para nada, porque hashes diferentes podem coincidir.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-4-2-hash-diferente"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta, e a diferença entre ela e a A é o que a comparação decide. O hash mostra que os bytes não coincidem; ele não informa a história do arquivo. Pode ser o mesmo documento editado, outro lote, outra exportação do mesmo conteúdo. A opção C confunde a âncora com a transação: a transação permanece no histórico, e o que não bate é o arquivo apresentado. A opção D troca uma probabilidade desprezível por uma impossibilidade prática.</p>
+</div></details>
+</div>
+
+<h3 id="aula-4-2-tempo">5. O slot data a inclusão, não o fato</h3>
+<p>A transação pode ser submetida e não ser incluída. Enquanto ela não entra em um bloco, não existe no histórico. Depois de incluída, ela ganha um slot, e o slot diz quando aquilo passou a fazer parte do registro: um slot dura um segundo, nem todo slot produz bloco, e o intervalo médio entre blocos fica perto de 20 segundos.</p>
+<p>O momento do fato é outra coisa. Quando a metadata traz <code>occurred_at</code>, esse campo é uma declaração de quem publicou. A rede não observa o fato e não tem como confirmar a data. O que ela oferece é mais estreito e ainda assim útil: o compromisso existia no momento em que a transação entrou no bloco daquele slot.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: a data da declaração e a data da inclusão</div>
+<p>Atende ao Objetivo 4. Uma transação traz <code>occurred_at: 2025-07-16</code> na metadata e foi incluída no slot 140.044.833, em novembro de 2026.</p>
+<form class="activity-quiz" id="quiz-aula-4-2-slot" data-answer="answer-aula-4-2-slot">
+<fieldset class="quiz-question"><legend>O que o par de informações sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-4-2-slot" type="radio" value="a"/><span class="quiz-option-text">Que o fato ocorreu em 16 de julho de 2025 e que a rede confirmou essa data ao incluir a transação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-slot" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que a declaração com aquela data já existia no momento da inclusão, e que a data do fato continua declarada.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-slot" type="radio" value="c"/><span class="quiz-option-text">Que o slot é a data do fato, porque a transação foi assinada antes de ser submetida.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-4-2-slot" type="radio" value="d"/><span class="quiz-option-text">Que a rede recusaria a transação se a data declarada estivesse errada.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-4-2-slot"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A inclusão prova que a declaração existia naquele ponto do histórico; a data do fato é conteúdo declarado. A opção A atribui à rede uma confirmação que ela não faz, e a C inverte a ordem: a assinatura pode ser anterior, e o que data o registro é a inclusão. A opção D descreve uma validação que não existe: o ledger não compara a data declarada com o calendário do fato.</p>
+</div></details>
+</div>
+
+<h3 id="aula-4-2-explorer">6. Conferir no explorer</h3>
+<p>Esta é uma transação real de Preprod, consultada na API Koios em 26/11/2026. Ela publica uma declaração com o label <code>8746</code>:</p>
+<p><code style="overflow-wrap:anywhere; white-space:normal">cd1bbb8f568b04c98d5e7aa410f2c802ee0f6eb5b597af4728cc2e942f276685</code></p>
+<p>Abra no <a href="https://preprod.cardanoscan.io/transaction/cd1bbb8f568b04c98d5e7aa410f2c802ee0f6eb5b597af4728cc2e942f276685" target="_blank" rel="noopener noreferrer">Cardanoscan</a>, no <a href="https://preprod.adastat.net/transactions/cd1bbb8f568b04c98d5e7aa410f2c802ee0f6eb5b597af4728cc2e942f276685" target="_blank" rel="noopener noreferrer">AdaStat</a> ou no <a href="https://preprod.cexplorer.io/tx/cd1bbb8f568b04c98d5e7aa410f2c802ee0f6eb5b597af4728cc2e942f276685" target="_blank" rel="noopener noreferrer">Cexplorer</a>. Os valores de referência, no momento da consulta: bloco 5.459.588, slot 140.044.833, tamanho de 537 bytes e taxa de 179.053 lovelace, ou 0,179053 ADA. Como sempre em Cardano, a rede importa: uma transação de Preprod só existe nos explorers de Preprod.</p>
+<p>No campo de metadata, o payload aparece cru, porque nenhuma convenção pública define o label <code>8746</code>. Ele traz uma versão, um tipo declarado como <code>observer_segment</code>, dois números de sequência e três valores hexadecimais de 64 caracteres: <code>head</code>, <code>prev_head</code> e <code>commitment</code>. Cada um desses valores tem 32 bytes, o tamanho de um SHA-256. O que eles comprometem não está na transação.</p>
+<p>Esse é o ponto da aula aparecendo em produção. O explorer mostra os bytes; o significado do label e dos campos pertence a quem publicou. Você consegue verificar a inclusão e o formato sem saber o que o payload quer dizer, e não consegue verificar o conteúdo sem obter os dados aos quais aqueles hashes se referem.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: leia a âncora no explorer</div>
+<p>Atende aos Objetivos 2 e 3. Abra a transação acima e localize bloco, slot, tamanho, taxa e metadata.</p>
+<ol><li>O que você pode afirmar sobre os bytes que o campo <code>head</code> compromete?</li><li>O que precisaria estar em suas mãos para verificar uma correspondência com esse campo?</li><li>Por que o explorer consegue exibir o registro e não consegue dizer o que o label significa?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Você pode afirmar que existe um compromisso de 32 bytes publicado naquele slot, ligado àquela transação pelo hash do anexo. Para verificar correspondência você precisaria dos bytes aos quais o campo se refere, obtidos por outro canal, e recalcularia o SHA-256 sobre eles. O explorer exibe o registro porque lê o ledger; ele não interpreta o label porque a convenção do <code>8746</code> não é pública e a rede não guarda o significado do payload.</p></div></details>
+</div>
+
+<h3 id="aula-4-2-limites">7. O que a âncora não faz</h3>
+<p>A âncora prova duas coisas: que os bytes apresentados correspondem ao compromisso publicado e que esse compromisso entrou no histórico em um ponto conhecido. Ela não prova que o conteúdo é verdadeiro, não garante que o arquivo continuará disponível e não estabelece que quem assinou tinha autoridade para declarar aquilo.</p>
+<p>Também não substitui o processo. Se o laudo foi escrito sem medição, a âncora preserva o erro com data, e a comparação continuará dando “iguais” por muitos anos. O que muda é que a discussão deixa de ser sobre a autenticidade do arquivo e passa a ser sobre o método, o equipamento e a competência de quem assinou. Essa parte fica fora do protocolo, e é onde o trabalho real acontece.</p>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>O arquivo fica no sistema de origem; o que vai para a transação é um compromisso sobre os bytes.</li>
+<li>O SHA-256 tem 32 bytes e muda por completo com um único byte alterado, o que permite comparar anos depois.</li>
+<li>O compromisso entra na metadata, ligado ao corpo pelo hash do anexo, e o label escolhido muda a convenção.</li>
+<li>A verificação compara o valor recalculado com o publicado e tem três desfechos: iguais, diferentes e indisponível.</li>
+<li>O slot data a inclusão no histórico; a data do fato continua sendo declarada.</li>
+</ul><p>Se você não conseguir explicar por que “diferentes” não é o mesmo que “alterado”, releia a seção 4 e refaça a Atividade 2.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-5-1">Aula 5.1: Chaves e assinaturas digitais</a>. Vamos abrir a chave que autoriza a transação e separar o que a assinatura prova do que ela apenas acompanha.</p></div>

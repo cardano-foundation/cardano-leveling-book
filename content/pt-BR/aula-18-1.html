@@ -1,0 +1,178 @@
+---
+title: Escolher e justificar uma arquitetura
+map_title: Escolher e justificar uma arquitetura
+summary: 'Quatro padrões para o mesmo passaporte, escolhidos pela frequência da mudança, pela confidencialidade, pelo número de emissores e pelo volume.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>escolher um padrão pela pressão do caso, e não pelo nome da ferramenta;</li>
+<li>descrever onde ficam os dados, as autorizações e as evidências em cada escolha;</li>
+<li>explicar o que cada padrão prova, o que continua fora do protocolo e como o desenho sobrevive à falha de um serviço.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome âncoras e metadata no <a href="#modulo-4">módulo 4</a>, regras de gasto no <a href="#modulo-12">módulo 12</a>, provas de inclusão no <a href="#modulo-15">módulo 15</a> e decisões de publicação no <a href="#modulo-16">módulo 16</a>. O objetivo agora é combinar esses mecanismos em uma solução que responda a um requisito concreto.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que um verificador precisa conseguir fazer se o fornecedor da aplicação deixar de responder?</p></div></div>
+
+<h3 id="aula-18-1-problema">1. Quando vale publicar</h3>
+<p>Uma rede de laboratórios entrega laudos a fabricantes. Hoje, cada fabricante confere um laudo entrando no portal do laboratório. Quando o portal fica indisponível ou o contrato com o fornecedor termina, a consulta para. A primeira decisão é identificar o que precisa continuar funcionando: obter o arquivo, conferir sua origem, comparar uma versão, descobrir revisões posteriores ou demonstrar que um registro pertence a um lote publicado.</p>
+<p>Essas necessidades pedem mecanismos diferentes. Uma assinatura pode permitir conferir a origem técnica do documento sem consultar o portal original, desde que o arquivo, a chave pública esperada e os registros de autoridade continuem disponíveis. Um histórico público pode acrescentar uma referência consultável por outros caminhos. Nenhuma das duas soluções recupera um arquivo que todos perderam.</p>
+<p>Três perguntas eliminam a maior parte das opções antes de qualquer desenho. Existe alguém que precisa conferir isso sem pedir permissão a quem registrou? O registro precisa sobreviver à organização que o produziu? O que ficará público é aceitável para quem aparece nele? Se nenhuma das três respostas for sim, publicar acrescenta custo e trabalho sem mudar a decisão de ninguém.</p>
+<p>Se todos aceitam um único operador como responsável pelo registro, e não há requisito de verificação independente dele, um banco de dados com controle de acesso, trilha de auditoria, backups e documentos assinados pode atender melhor. Acrescentar uma blockchain introduz novas dependências: rede, taxas, gestão de chaves e acompanhamento de inclusão. O benefício precisa corresponder a um requisito que justifique esse trabalho.</p>
+
+<h3 id="aula-18-1-ancora">2. Uma versão estável de documento</h3>
+<p>Clara responde por conformidade em uma fabricante têxtil de médio porte que exporta para a Europa. O produto tem versões: composição, materiais, orientações de descarte. Ela precisa publicar uma versão e conseguir provar, dois anos depois, que o documento apresentado é o mesmo que foi declarado. O ERP e o PIM continuam sendo a fonte, e ela não vai refazê-los para isso.</p>
+<p>Nesse caso, uma <strong>âncora estável</strong> pode bastar. O repositório de padrões a chama de Static Passport Anchor: preserve o arquivo fora da cadeia, calcule seu hash e publique a referência acompanhada das informações necessárias para identificá-la.</p>
+<p>O verificador obtém o arquivo, repete o cálculo e compara com o compromisso esperado. A igualdade sustenta a correspondência dos bytes. A assinatura e o vínculo da chave ao laboratório tratam outra pergunta: quem autorizou o registro? A calibração do equipamento e a qualidade da amostra permanecem na evidência do ensaio.</p>
+<p>Se o laudo for corrigido, publique uma nova versão identificada. Alterar o arquivo mantendo o nome e o endereço de download quebraria a comparação com a âncora anterior. A aplicação precisa preservar a distinção entre a versão original e a corrigida, além de explicar qual deve ser usada em cada consulta.</p>
+
+<h3 id="aula-18-1-eventos">3. Um histórico de mudanças</h3>
+<p>Sophie coordena a digitalização da cadeia de uma fabricante de baterias. Produção, distribuição, uso e reciclagem enviam eventos por organizações com maturidade diferente, e cada uma escreve quando consegue. Uma âncora por versão não descreve essa sequência, porque o que muda não é o documento, e sim o estado do produto.</p>
+<p>Um <strong>histórico de eventos</strong> identifica cada ocorrência, sua origem e a relação com o produto e com registros anteriores. O padrão é o Event Log. Correções entram como novos eventos, preservando o que foi declarado antes.</p>
+<p>A aplicação pode oferecer uma visão atual, como “última inspeção aprovada”, calculada a partir do histórico. Quem audita precisa entender como essa visão foi obtida e quais eventos foram considerados. O fato de haver uma publicação não demonstra que todos os eventos reais foram capturados. Um participante pode omitir uma inspeção ou associá-la ao produto errado antes de registrar qualquer coisa.</p>
+<p>Marina opera uma plataforma que conecta coletores remotos a empresas que reportam recuperação de plástico. Ela precisa sustentar que uma tonelada foi recuperada sem que a mesma claim seja contada duas vezes. O histórico mostra a reapresentação de um evento que já está registrado, e esse é um resultado útil. Ele não impede que a mesma carga física seja pesada em duas plataformas. A regra contra a contagem dupla pertence à governança do programa, não ao protocolo.</p>
+<p>Quando a aplicação precisa controlar uma transição, como impedir uma nova liberação enquanto uma condição estiver pendente, pode ser necessário um estado protegido por script. Registrar a sequência de declarações e executar uma restrição de gasto são decisões separadas. Use o script quando houver uma condição que deva ser exigida pela rede, com dados e autorizações que ela possa verificar.</p>
+
+<h3 id="aula-18-1-lotes">4. Muitos registros, poucas publicações</h3>
+<p>Marco responde pela tecnologia de um varejista com milhões de itens. O consumidor abre o passaporte pelo QR e espera a página em menos de um décimo de segundo. Publicar uma transação por item não cabe no orçamento nem no tempo, e a maior parte desses itens não muda.</p>
+<p>Uma fábrica que produz milhares de registros de sensores por hora enfrenta a mesma conta, com outro prazo: o auditor aceita esperar até quinze minutos pela referência pública. Publicar uma transação por leitura acrescentaria custo e trabalho de acompanhamento sem atender a uma necessidade adicional. A alternativa é fechar lotes, construir árvores Merkle e publicar uma raiz por lote, o que o repositório trata como High Throughput.</p>
+<p>A aplicação mantém os registros, a receita de construção da árvore e os caminhos de prova. Quando o auditor pede uma leitura específica, recebe o registro e sua prova, recupera a raiz esperada e verifica a inclusão. O lote reduz publicações, mas cria uma espera: um registro ainda não pertence a um lote fechado enquanto a janela estiver aberta.</p>
+<p>Cache e CDN resolvem outra parte do problema, a da latência da página. Vale não confundir as duas: uma página servida não é uma leitura verificada. O resultado só conta depois que a prova recompõe uma raiz que alguém observou no histórico.</p>
+<p>Volume de consultas e volume de publicações também são diferentes. Um milhão de leituras de QR code pode ser atendido por um serviço de consulta e cache, sem criar um milhão de transações. Já participantes que precisam trocar estado com frequência podem exigir outra arquitetura, incluindo uma camada adicional de execução. Essa escolha depende de participantes, latência, disponibilidade e mecanismos de saída, não apenas de um número alto de acessos.</p>
+
+<h3 id="aula-18-1-divulgacao">5. Verificar um item sem entregar o lote inteiro</h3>
+<p>Javier integra o passaporte de clientes de setores regulados. Ele precisa provar uma claim, como o percentual de conteúdo reciclado, sem entregar a composição nem a lista de fornecedores que sustentam as outras claims do mesmo produto.</p>
+<p>O comprador precisa conferir o registro da peça recebida, mas não deve receber os registros dos outros clientes. Uma prova de inclusão permite revelar o item relevante e os hashes necessários à verificação, em vez de entregar todos os arquivos do lote. Esse é o Anchored Proof, e ele pode usar a mesma publicação por raiz da seção anterior, agora motivada pela limitação de divulgação.</p>
+<p>O verificador ainda vê o item que recebeu. A prova Merkle não comprova genericamente uma propriedade de dados secretos sem revelar esses dados, nem garante anonimato. Se os valores forem previsíveis, hashes podem permitir tentativas de adivinhação. A receita do compromisso, a necessidade de um segredo aleatório e a exposição de identificadores e horários devem ser avaliadas como no módulo 16.</p>
+<p>Se a própria existência pública de uma relação for inaceitável, publicar apenas um hash pode continuar sendo excessivo. Um arquivo controlado e assinado pode ser a opção adequada. A decisão deve considerar o que observadores conseguem correlacionar, inclusive no futuro, e quem precisa receber uma abertura ou prova para verificar a informação.</p>
+
+<h3 id="aula-18-1-comparacao">6. Compare os padrões pelo resultado</h3>
+<p>Os quatro padrões vêm de um grupo de trabalho que parte de personas, e não de clientes medidos. As necessidades foram supostas a partir do que a regulação europeia pede e do que a indústria relata, e o <a href="https://github.com/cardano-foundation/cardano-dpp-standards" rel="noopener" target="_blank">repositório do grupo de trabalho</a> registra os pontos ainda em aberto. A regulação não prescreve nenhum deles. Também não é o nome de uma ferramenta que escolhe o padrão: a mesma âncora pode ser publicada em metadata ou em datum.</p>
+<figure class="fig deck-figure" id="aula-18-1-padroes-fig">
+<style>
+#aula-18-1-padroes-fig .pt-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-18-1-padroes-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-18-1-padroes-fig .t { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-18-1-padroes-fig .s { font-size:11px; fill:var(--ink-dim); }
+#aula-18-1-padroes-fig .mono { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-18-1-padroes-fig .mono-o { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-18-1-padroes-fig .card { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; }
+#aula-18-1-padroes-fig .doc { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-18-1-padroes-fig .fold { fill:var(--rule-soft); stroke:var(--ink); stroke-width:1.4; stroke-linejoin:round; }
+#aula-18-1-padroes-fig .anc { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-18-1-padroes-fig .claim { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:1.8; }
+#aula-18-1-padroes-fig .part { fill:var(--deck-neutral-fill); stroke:var(--ink-dim); stroke-width:1.4; }
+#aula-18-1-padroes-fig .cache { fill:var(--paper); stroke:var(--ink); stroke-width:1.8; }
+#aula-18-1-padroes-fig .log { fill:var(--deck-neutral-fill); stroke:var(--ink-dim); stroke-width:1.8; }
+#aula-18-1-padroes-fig .br { fill:none; stroke:var(--rule); stroke-width:1.6; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-18-1-padroes-fig .bar { fill:var(--ink); }
+#aula-18-1-padroes-fig .bar-t { font-size:10.5px; font-weight:700; fill:var(--paper); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Quatro padrões de publicação escolhidos pela pressão do caso">
+<svg class="pt-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 520" role="img" aria-labelledby="pt-title pt-desc">
+<title id="pt-title">O mesmo passaporte, quatro padrões</title>
+<desc id="pt-desc">Um mesmo conjunto de dados de produto pode seguir quatro padrões. Se a versão raramente muda, uma âncora por versão basta. Se os emissores são muitos e enviam eventos em momentos diferentes, um histórico com checkpoints. Se há claims confidenciais, uma raiz com provas para divulgação seletiva. Se o volume e o tempo de resposta são altos, partições, provas e cache. Os padrões podem ser combinados, e as quatro pressões se medem no caso real.</desc>
+<rect class="doc" x="24" y="120" width="140" height="126" rx="2"/>
+<path class="fold" d="M134 120 L164 150 L134 150 Z"/>
+<text class="k" x="40" y="148">PASSAPORTE</text>
+<text class="t" x="40" y="176">mesmos</text>
+<text class="t" x="40" y="194">dados</text>
+<text class="s" x="24" y="276">A escolha depende</text>
+<text class="s" x="24" y="294">do que muda e de</text>
+<text class="s" x="24" y="312">quem precisa verificar.</text>
+<path class="br" d="M180 196 H236"/>
+<text class="mono" x="222" y="186">decide</text>
+<path class="br" d="M236 196 C264 100 302 88 330 88"/>
+<path class="br" d="M236 196 C264 196 302 196 330 196"/>
+<path class="br" d="M236 196 C264 300 302 320 330 320"/>
+<path class="br" d="M236 196 C264 400 302 428 330 428"/>
+<rect class="card" x="330" y="16" width="380" height="196" rx="3"/>
+<text class="k" x="350" y="42">RARAMENTE MUDA</text>
+<rect class="doc" x="350" y="60" width="86" height="76" rx="2"/>
+<path class="fold" d="M418 60 L436 78 L418 78 Z"/>
+<rect class="anc" x="456" y="72" width="118" height="48" rx="5"/>
+<text class="mono-o" x="515" y="100">HASH DA VERSÃO</text>
+<path class="br" d="M436 98 H456"/>
+<text class="t" x="350" y="170">Static Passport Anchor</text>
+<text class="s" x="350" y="192">documento fora da rede, âncora por versão</text>
+<rect class="card" x="730" y="16" width="380" height="196" rx="3"/>
+<text class="k" x="750" y="42">MUITOS EMISSORES</text>
+<rect class="doc" x="750" y="60" width="70" height="70" rx="2"/>
+<rect class="doc" x="834" y="60" width="70" height="70" rx="2"/>
+<rect class="log" x="924" y="62" width="166" height="74" rx="5"/>
+<text class="mono" x="1007" y="90">HISTÓRICO</text>
+<text class="mono" x="1007" y="110">checkpoint 82</text>
+<path class="br" d="M820 92 H834 M904 92 H924"/>
+<text class="t" x="750" y="170">Event Log</text>
+<text class="s" x="750" y="192">eventos assinados, correção e lacunas</text>
+<rect class="card" x="330" y="248" width="380" height="196" rx="3"/>
+<text class="k" x="350" y="274">CLAIMS CONFIDENCIAIS</text>
+<rect class="claim" x="350" y="292" width="112" height="26" rx="2"/>
+<rect class="claim" x="350" y="326" width="112" height="26" rx="2"/>
+<rect class="anc" x="494" y="292" width="120" height="60" rx="5"/>
+<text class="mono-o" x="554" y="316">ROOT</text>
+<text class="mono-o" x="554" y="334">+ prova</text>
+<path class="br" d="M462 305 H494 M462 339 H494"/>
+<text class="t" x="350" y="402">Anchored Proof</text>
+<text class="s" x="350" y="424">raiz pública, divulgação seletiva</text>
+<rect class="card" x="730" y="248" width="380" height="196" rx="3"/>
+<text class="k" x="750" y="274">VOLUME E TEMPO DE RESPOSTA</text>
+<rect class="part" x="750" y="292" width="78" height="52" rx="4"/>
+<rect class="part" x="838" y="292" width="78" height="52" rx="4"/>
+<rect class="part" x="926" y="292" width="78" height="52" rx="4"/>
+<rect class="cache" x="1022" y="288" width="70" height="60" rx="5"/>
+<text class="mono" x="789" y="322">PARTE A</text>
+<text class="mono" x="877" y="322">PARTE B</text>
+<text class="mono" x="965" y="322">PARTE C</text>
+<text class="mono" x="1057" y="322">CACHE</text>
+<path class="br" d="M1004 318 H1022"/>
+<text class="t" x="750" y="402">High Throughput</text>
+<text class="s" x="750" y="424">partições, lotes, provas e cache</text>
+<rect class="bar" x="24" y="462" width="1086" height="42" rx="3"/>
+<text class="bar-t" x="567" y="488">Os padrões podem ser combinados. Frequência, confidencialidade, emissores e volume se medem no caso real.</text>
+</svg>
+</div>
+<figcaption>Os quatro padrões não são degraus de uma escada. São respostas a pressões diferentes, e um mesmo produto pode precisar de mais de um.</figcaption>
+</figure>
+<div class="table-scroll"><table><thead><tr><th>Pressão do caso</th><th>Padrão</th><th>O que precisa continuar disponível</th><th>O que a publicação não prova</th></tr></thead><tbody>
+<tr><td>A versão muda raramente.</td><td>Static Passport Anchor.</td><td>Arquivo, bytes de referência e âncora esperada.</td><td>Correspondência dos bytes, sem prova automática do ensaio.</td></tr>
+<tr><td>Vários emissores registram eventos em momentos diferentes.</td><td>Event Log.</td><td>Eventos, identificadores, regras de versão e evidências de origem.</td><td>Histórico declarado, sem garantia de captura de todos os fatos nem de contagem única.</td></tr>
+<tr><td>Volume alto e tempo de resposta curto.</td><td>High Throughput.</td><td>Partições, dados do lote, receita da árvore, provas e cache.</td><td>Inclusão no conjunto comprometido, respeitada a janela de publicação.</td></tr>
+<tr><td>Claims confidenciais, com divulgação a um auditor.</td><td>Anchored Proof.</td><td>Claim autorizada, prova e raiz.</td><td>Inclusão da claim revelada, sem anonimato do restante.</td></tr>
+<tr><td>Consulta dentro de uma relação que já aceita um operador.</td><td>Registro convencional com auditoria.</td><td>Base, backups, documentos e procedimentos do operador.</td><td>A continuidade depende da organização e dos mecanismos de exportação acordados.</td></tr>
+</tbody></table></div>
+<p>Os padrões podem ser combinados. Um histórico pode publicar checkpoints em lotes e oferecer provas por item. Essa combinação deve preservar a ligação entre os objetos: qual evento pertence a qual versão, em qual lote e sob qual raiz. Acrescentar mecanismos sem especificar essas relações apenas aumenta a quantidade de peças que podem discordar.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: escolha por duas pressões ao mesmo tempo</div>
+<p>Atende ao Objetivo 1. Uma plataforma registra claims de recuperação de plástico. Cada claim reúne pesagem, método e responsável, e precisa ser conferida por um auditor sem que ele receba as claims de outras empresas. O programa também não pode contar a mesma recuperação duas vezes.</p>
+<form class="activity-quiz" id="quiz-aula-18-1-combinacao" data-answer="answer-aula-18-1-combinacao">
+<fieldset class="quiz-question"><legend>Qual desenho atende às duas exigências?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-18-1-combinacao" type="radio" value="a"/><span class="quiz-option-text">Static Passport Anchor para cada claim, porque o registro publicado fica imutável e o auditor confere o conjunto inteiro.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-18-1-combinacao" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Raiz pública com prova por claim para a divulgação seletiva, mais uma regra de contagem única mantida pela governança do programa.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-18-1-combinacao" type="radio" value="c"/><span class="quiz-option-text">High Throughput com cache, porque o número de claims é alto e a resposta ao auditor precisa ser rápida.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-18-1-combinacao" type="radio" value="d"/><span class="quiz-option-text">Event Log sozinho, porque o histórico identifica claims repetidas e impede que elas sejam contadas de novo.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-18-1-combinacao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A prova de inclusão resolve a divulgação, porque o auditor recebe a claim e os hashes do caminho, sem as demais. A contagem única não sai da estrutura de dados: exige uma regra sobre quem pode registrar qual recuperação e o que acontece quando duas plataformas apresentam a mesma carga. A opção A publica o conjunto e não limita a divulgação. A opção C resolve latência, que aqui não é o gargalo declarado. A opção D confunde detectar com impedir: o histórico mostra a reapresentação, e impedir o reuso é decisão de governança.</p>
+</div></details>
+</div>
+
+<h3 id="aula-18-1-responsabilidades">7. Desenhe também a recuperação</h3>
+<p>Antes de concluir o desenho, escolha um registro e percorra o caminho do auditor. Identifique de onde vêm o arquivo, a chave pública esperada, a referência on-chain e a prova, quando houver. Depois retire do desenho o portal principal: o auditor ainda consegue executar as verificações necessárias?</p>
+<p>Preservar acesso independente pode exigir exportação de arquivos e provas, formatos documentados, cópias sob responsabilidade de mais de uma organização e uma forma de localizar a publicação sem depender de um único indexador. O responsável por cada cópia precisa conhecer o período de retenção e testar a recuperação. Uma URL gravada para sempre não mantém o servidor funcionando.</p>
+<p>Faça o mesmo com uma mudança de responsável. Quem pode registrar uma nova versão? Como uma chave deixa de ser aceita? Que operação corrige uma associação feita ao produto errado? As respostas podem combinar decisões humanas e condições executáveis. O desenho deve permitir localizar a autoridade de cada decisão, em vez de atribuir toda a confiança à palavra “blockchain”.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: escreva uma decisão de arquitetura</div>
+<p>Atende aos Objetivos 1, 2 e 3. Uma rede de laboratórios emite 12.000 laudos por dia. Cada cliente recebe apenas seus arquivos. A auditoria aceita até uma hora de espera pela publicação, precisa verificar um laudo sem consultar o portal original e não aceita nomes de clientes publicados. Os laboratórios conseguem manter cópias e entregar provas junto dos laudos.</p>
+<p>Proponha o que será publicado, o que ficará fora da cadeia e o pacote que o cliente deve guardar. Indique duas condições que, se não forem atendidas, tornam a proposta inadequada.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Uma opção é fechar lotes dentro da janela de uma hora e publicar suas raízes, com prova por laudo para o cliente. Cada cliente guarda o laudo, a assinatura pertinente, o perfil de bytes e de construção da árvore, a prova e o identificador da publicação na rede correta. Nomes e documentos ficam fora da cadeia, mas ainda é necessário avaliar se raízes, horários ou outros campos permitem correlações indevidas. A solução depende de recuperação durável dos arquivos e provas e de um vínculo verificável entre as chaves e os laboratórios. Ela deixa de atender ao caso se a latência real ultrapassar o limite, se a divulgação residual for inaceitável ou se os responsáveis não conseguirem manter o pacote de verificação. Uma raiz sem esse pacote não resolve a auditoria.</p></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Publicar se justifica quando alguém de fora precisa verificar, quando o registro deve sobreviver a quem o produziu e quando a exposição é aceitável.</li>
+<li>Frequência, número de emissores, confidencialidade e volume levam a padrões diferentes, e um caso pode exigir mais de um.</li>
+<li>Cada padrão publica uma parte e deixa o resto fora: o documento, os eventos, a claim ou as partições continuam sob responsabilidade de alguém.</li>
+<li>Detectar reapresentação não é impedir contagem dupla, e servir uma página não é verificar uma prova.</li>
+<li>Disponibilidade, autoridade, privacidade e recuperação precisam de responsáveis e procedimentos além da publicação.</li>
+<li>Uma solução convencional continua sendo uma alternativa válida quando atende aos requisitos com menos dependências.</li>
+</ul><p>Se você não conseguir dizer o que a sua proposta prova e o que ela deixa fora do protocolo, volte à seção 6, refaça a Atividade 1 e consulte as referências do módulo no fim do guia.</p></div>
+<div class="bridge"><h3>Para continuar</h3><p><a href="#sumario">Voltar ao sumário</a>. Escolha uma aplicação do seu trabalho e descreva a operação, o verificador e o artefato que ele precisa obter. Use esses requisitos para justificar cada mecanismo do desenho.</p></div>

@@ -532,6 +532,49 @@ function addCodeEditor(pre, wrap, code) {
     });
   }
 
+  // seções de cada aula na navegação lateral
+  var lessonSections = [];
+  if (toc) {
+    Array.prototype.slice.call(toc.querySelectorAll('a.nav-lesson')).forEach(function (link) {
+      if (link.classList.contains('nav-module-overview') || link.classList.contains('nav-reference')) return;
+      var id = (link.getAttribute('href') || '').slice(1);
+      var lesson = id ? document.getElementById(id) : null;
+      if (!lesson) return;
+      var headings = lesson.querySelectorAll('h3[id]');
+      if (!headings.length) return;
+      var panel = document.createElement('div');
+      panel.className = 'nav-sections';
+      panel.id = 'nav-sections-' + id;
+      Array.prototype.forEach.call(headings, function (heading) {
+        var section = document.createElement('a');
+        section.className = 'nav-section';
+        section.href = '#' + heading.id;
+        section.textContent = heading.textContent.trim();
+        panel.appendChild(section);
+      });
+      link.setAttribute('aria-controls', panel.id);
+      link.setAttribute('aria-expanded', 'false');
+      link.parentNode.insertBefore(panel, link.nextSibling);
+      lessonSections.push({ link: link, panel: panel });
+    });
+  }
+
+  function lessonLinkFor(link) {
+    if (!link) return null;
+    var panel = link.closest('.nav-sections');
+    if (panel) return panel.previousElementSibling;
+    return link.classList.contains('nav-lesson') ? link : null;
+  }
+
+  function openNavLesson(link) {
+    lessonSections.forEach(function (entry) {
+      var open = !!link && entry.link === link;
+      entry.panel.classList.toggle('is-open', open);
+      entry.link.classList.toggle('is-expanded', open);
+      entry.link.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
   var languageSelector = document.getElementById('book-language');
   if (languageSelector) {
     languageSelector.addEventListener('change', function () {
@@ -626,6 +669,7 @@ function addCodeEditor(pre, wrap, code) {
       });
     }
     openNavModule(activeLink ? activeLink.closest('.nav-module') : null);
+    openNavLesson(lessonLinkFor(activeLink));
   }
 
   function handleViewportChange() {
@@ -672,11 +716,21 @@ function addCodeEditor(pre, wrap, code) {
   onScroll();
 
   // scroll spy da navegação
-  var links = toc.querySelectorAll('a.nav-lesson, a.nav-top, a.nav-mod-link');
+  var links = toc.querySelectorAll('a.nav-lesson, a.nav-top, a.nav-mod-link, a.nav-section');
   var byId = {};
   links.forEach(function (link) {
     byId[link.getAttribute('href').slice(1)] = link;
   });
+
+  function setActive(link) {
+    links.forEach(function (candidate) { candidate.classList.remove('active'); });
+    if (!link) return;
+    link.classList.add('active');
+    var lessonLink = lessonLinkFor(link);
+    if (lessonLink && lessonLink !== link) lessonLink.classList.add('active');
+    openNavModule(link.closest('.nav-module'));
+    openNavLesson(lessonLink);
+  }
   var targets = [];
   Object.keys(byId).forEach(function (id) {
     var el = document.getElementById(id);
@@ -684,17 +738,16 @@ function addCodeEditor(pre, wrap, code) {
   });
   var observer = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        links.forEach(function (l) { l.classList.remove('active'); });
-        var link = byId[entry.target.id];
-        if (link) {
-          link.classList.add('active');
-          openNavModule(link.closest('.nav-module'));
-        }
-      }
+      if (entry.isIntersecting) setActive(byId[entry.target.id]);
     });
   }, { rootMargin: '-8% 0px -82% 0px' });
   targets.forEach(function (t) { observer.observe(t); });
+
+  // Saltos longos e links compartilhados chegam direto; só o salto curto desliza.
+  function glide(el) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    return Math.abs(el.getBoundingClientRect().top) < window.innerHeight * 3;
+  }
 
   links.forEach(function (link) {
     link.addEventListener('click', function (e) {
@@ -703,7 +756,8 @@ function addCodeEditor(pre, wrap, code) {
       var el = document.getElementById(link.getAttribute('href').slice(1));
       if (el) {
         if (isMobileToc()) setTocOpen(false, e.detail === 0);
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActive(link);
+        el.scrollIntoView({ behavior: glide(el) ? 'smooth' : 'auto', block: 'start' });
         history.replaceState(null, '', '#' + el.id);
       }
     });
@@ -712,6 +766,33 @@ function addCodeEditor(pre, wrap, code) {
   // perguntas interativas com resposta contextual
   // tipos de pergunta (data-kind no fieldset): single (padrão, radio),
   // multi (checkbox, marque todas), classify (select por item), input (resposta curta)
+  function activityStamp(form) {
+    var activity = form.closest('.activity');
+    if (!activity) return;
+    var label = activity.querySelector(':scope > .box-label');
+    if (!label) return;
+    var stamp = label.querySelector(':scope > .activity-stamp');
+    if (!stamp) {
+      stamp = document.createElement('span');
+      stamp.className = 'activity-stamp';
+      stamp.setAttribute('aria-hidden', 'true');
+      label.appendChild(stamp);
+    }
+    var state = 'none';
+    if (form.classList.contains('is-graded')) {
+      state = form.querySelector('.quiz-question.is-incorrect') ? 'wrong' : 'done';
+    }
+    if (stamp.dataset.state === state) return;
+    stamp.dataset.state = state;
+    label.classList.toggle('has-stamp', state !== 'none');
+    stamp.replaceChildren();
+    if (state === 'none') return;
+    var icon = document.createElement('span');
+    icon.className = 'gi ' + (state === 'done' ? 'gi-check' : 'gi-alerta');
+    stamp.appendChild(icon);
+    stamp.appendChild(document.createTextNode(state === 'done' ? i18n.activityDone : i18n.activityWrong));
+  }
+
   document.querySelectorAll('form.activity-quiz').forEach(function (quiz) {
     var quizRecord = study.formRecord(quiz);
     var questions = Array.prototype.slice.call(quiz.querySelectorAll('.quiz-question'));
@@ -775,6 +856,7 @@ function addCodeEditor(pre, wrap, code) {
       });
       checkButtons.forEach(function (button) { button.textContent = i18n.checkAnswers; });
       if (response) response.hidden = true;
+      activityStamp(quiz);
     }
 
     function updateProgress() {
@@ -891,6 +973,7 @@ function addCodeEditor(pre, wrap, code) {
       });
       if (response) response.hidden = false;
       if (focus && status) status.focus();
+      activityStamp(quiz);
     }
     quiz.addEventListener('submit', function (event) {
       event.preventDefault();

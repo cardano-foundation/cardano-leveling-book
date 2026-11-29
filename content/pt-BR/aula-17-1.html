@@ -1,0 +1,166 @@
+---
+title: Modelar o passaporte
+map_title: Modelar o passaporte
+summary: Relacionar produto, declarações, evidências e permissões antes de escolher como publicar os dados.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>distinguir a identidade do produto, o registro do passaporte e a versão de uma declaração;</li>
+<li>relacionar cada afirmação ao emissor, à evidência e ao momento a que ela se refere;</li>
+<li>descrever, na cadeia de custódia, quem lê o que veio antes e quem emite o próprio registro;</li>
+<li>reconhecer as pressões do caso que a arquitetura terá de responder.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome as perguntas de evidência da <a href="#aula-1-3">Aula 1.3</a>, as versões de estado do <a href="#modulo-13">módulo 13</a> e os limites de publicação do <a href="#modulo-16">módulo 16</a>. Um passaporte digital reúne informações de várias fontes; precisamos preservar o significado e a responsabilidade de cada uma.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que um reciclador precisa receber para entender a composição e o histórico de uma bateria que passou por várias organizações?</p></div></div>
+
+<h3 id="aula-17-1-produto">1. Acompanhar o produto entre organizações</h3>
+<p>Considere a bateria industrial BAT-0042. O fabricante informa seu modelo e seus componentes. Um laboratório realiza um ensaio. Durante o uso, uma oficina troca um módulo. Mais tarde, outra organização recebe a bateria para avaliar reaproveitamento ou reciclagem. Cada participante conhece uma parte do percurso e usa seu próprio sistema.</p>
+<p>Um <strong>passaporte digital de produto</strong>, ou DPP, organiza informações associadas ao produto e permite que participantes autorizados as encontrem e interpretem. Ele pode reunir características de fabricação, declarações sobre materiais, evidências de ensaios e eventos de manutenção. A forma concreta depende do tipo de produto e dos requisitos aplicáveis.</p>
+<p>Uma página com campos não resolve o problema por si só. O reciclador precisa saber se “capacidade: 50 kWh” é um valor nominal de projeto ou um resultado recente de ensaio, qual bateria foi testada e quem emitiu o resultado. Se a oficina alterou um componente, os dados de fabricação continuam úteis como histórico, mas podem não descrever a configuração atual.</p>
+<p>A bateria que chega ao reciclador passou por mais etapas do que a ficha sugere. A mineradora emite o certificado do lítio. Quem produz a célula lê esse certificado e emite o da célula. O pack referencia a célula e o lítio. A montadora referencia as três etapas anteriores e, nesse recorte, não precisa emitir um certificado próprio. A segunda vida emite um novo certificado de estado, e o reciclador lê a cadeia inteira para saber do que o item é composto. A forma exata muda com o produto e com a regra aplicável, e este recorte é simplificado.</p>
+<p>Em todas as etapas, a regra de escrita é a mesma: cada participante acrescenta o próprio registro e não reescreve o de quem veio antes. O regulador aparece como leitor, não como emissor. Se essa separação não estiver definida, um campo único de edição apaga a diferença entre corrigir o próprio registro e alterar o registro alheio.</p>
+<figure class="fig deck-figure" id="aula-17-1-cadeia-fig">
+<style>
+#aula-17-1-cadeia-fig .cd-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-17-1-cadeia-fig .rl { font-family:var(--font-mono); font-size:11px; font-weight:700; letter-spacing:.08em; fill:var(--ink); text-anchor:middle; }
+#aula-17-1-cadeia-fig .cm { font-size:10px; fill:var(--ink-dim); text-anchor:middle; }
+#aula-17-1-cadeia-fig .cd { font-size:9.5px; fill:var(--ink); text-anchor:middle; }
+#aula-17-1-cadeia-fig .cl { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-17-1-cadeia-fig .ar { fill:none; stroke:var(--deck-blue); stroke-width:2; stroke-linecap:round; }
+#aula-17-1-cadeia-fig .bar { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:1.5; }
+#aula-17-1-cadeia-fig .bt { font-size:11px; fill:var(--ink); }
+#aula-17-1-cadeia-fig .bq { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.07em; fill:var(--deck-blue); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Cadeia de custódia do passaporte da bateria">
+<svg class="cd-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 250" role="img" aria-labelledby="cd-title cd-desc">
+<title id="cadeia17-title">Cada participante lê o que veio antes e emite o seu próprio registro</title>
+<desc id="cadeia17-desc">Seis etapas em sequência: mineração, célula, pack, veículo, segunda vida e reciclagem. Cada etapa lê o registro anterior e emite o seu, sem reescrever o que recebeu. A barra inferior mostra que a leitura é aberta a regulador, auditor e consumidor, e que a escrita de cada etapa fica limitada ao próprio escopo.</desc>
+<defs><marker id="cadeia17-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker></defs>
+<rect class="obj-actor" x="10" y="54" width="164" height="76" rx="4"/>
+<text class="rl" x="92" y="84">MINERAÇÃO</text>
+<text class="cm" x="92" y="106">emite</text>
+<text class="cd" x="92" y="120">certificado do lítio</text><rect class="obj-actor" x="200" y="54" width="164" height="76" rx="4"/>
+<text class="rl" x="282" y="84">CÉLULA</text>
+<text class="cm" x="282" y="106">emite</text>
+<text class="cd" x="282" y="120">certificado da célula</text><rect class="obj-actor" x="390" y="54" width="164" height="76" rx="4"/>
+<text class="rl" x="472" y="84">PACK</text>
+<text class="cm" x="472" y="106">emite</text>
+<text class="cd" x="472" y="120">certificado do pack</text><rect class="obj-actor" x="580" y="54" width="164" height="76" rx="4"/>
+<text class="rl" x="662" y="84">VEÍCULO</text>
+<text class="cm" x="662" y="106">emite</text>
+<text class="cd" x="662" y="120">referência às três anteriores</text><rect class="obj-actor" x="770" y="54" width="164" height="76" rx="4"/>
+<text class="rl" x="852" y="84">SEGUNDA VIDA</text>
+<text class="cm" x="852" y="106">emite</text>
+<text class="cd" x="852" y="120">novo certificado de estado</text><rect class="obj-actor" x="960" y="54" width="164" height="76" rx="4"/>
+<text class="rl" x="1042" y="84">RECICLAGEM</text>
+<text class="cm" x="1042" y="106">emite</text>
+<text class="cd" x="1042" y="120">registro de reciclagem</text>
+<path class="ar" d="M177 92 H196" marker-end="url(#cadeia17-arrow)"/><path class="ar" d="M367 92 H386" marker-end="url(#cadeia17-arrow)"/><path class="ar" d="M557 92 H576" marker-end="url(#cadeia17-arrow)"/><path class="ar" d="M747 92 H766" marker-end="url(#cadeia17-arrow)"/><path class="ar" d="M937 92 H956" marker-end="url(#cadeia17-arrow)"/>
+<rect class="bar" x="10" y="176" width="1136" height="58" rx="4"/>
+<text class="bq" x="28" y="198">LEITURA ABERTA</text>
+<text class="bt" x="28" y="220">Regulador, auditor e consumidor leem o passaporte sem depender de um intermediário obrigatório.</text>
+<text class="bq" x="640" y="198">ESCRITA LIMITADA</text>
+<text class="bt" x="640" y="220">Cada participante acrescenta o próprio registro e não reescreve o anterior.</text>
+</svg>
+</div>
+<figcaption>A seta representa a leitura do registro anterior, não a transferência do arquivo. O veículo aparece sem certificado próprio porque, nesse recorte, a montadora apenas referencia a célula e o pack; a simplificação não vale para todo produto.</figcaption>
+</figure>
+
+
+<h3 id="aula-17-1-identidades">2. Separar produto, documento e publicação</h3>
+<div class="table-scroll"><table><thead><tr><th>Objeto</th><th>Identificação no exemplo</th><th>O que ela distingue</th></tr></thead><tbody>
+<tr><td>Modelo</td><td>IND-07</td><td>Uma especificação compartilhada por várias unidades.</td></tr>
+<tr><td>Unidade física</td><td>BAT-0042, no sistema do fabricante</td><td>A bateria individual, dentro do escopo desse emissor.</td></tr>
+<tr><td>Registro do passaporte</td><td>Registro associado a BAT-0042</td><td>O conjunto organizado de informações e suas revisões.</td></tr>
+<tr><td>Relatório de ensaio</td><td>Documento emitido pelo laboratório</td><td>Uma evidência específica, que pode ter suas próprias versões.</td></tr>
+<tr><td>Publicação on-chain</td><td>Rede e identificador da transação</td><td>Uma operação que registra dados ou compromissos sobre eles.</td></tr>
+</tbody></table></div>
+<p>Um número de série só funciona como identidade compartilhada se seu escopo for conhecido. Duas fábricas podem usar “0042” para produtos diferentes. O sistema precisa relacionar o identificador ao emissor ou ao esquema de identificação adotado, e definir como resolver colisões e substituições.</p>
+<p>Um QR code pode conduzir ao registro por um endereço de resolução. Ele facilita a localização, mas pode ser copiado e colado em outro objeto. A ligação com a bateria física exige controles de identificação, marcação e custódia adequados ao risco. Conferir o passaporte de BAT-0042 não demonstra, sozinho, que a bateria diante do leitor é BAT-0042.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: o mesmo produto?</div>
+<p>Atende ao Objetivo 1. Chegam duas fichas ao comprador. A primeira diz “modelo IND-07, unidade BAT-0042”. A segunda diz “modelo IND-07, número de série 0042, emitido pela fábrica B”.</p>
+<form class="activity-quiz" id="quiz-aula-17-1-identidade" data-answer="answer-aula-17-1-identidade">
+<fieldset class="quiz-question"><legend>O que o comprador pode concluir?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-17-1-identidade" type="radio" value="a"/><span class="quiz-option-text">Que as duas fichas descrevem a mesma unidade, porque os números coincidem.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-1-identidade" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que ainda não é possível concluir: um número de série identifica a unidade dentro do escopo de quem o emitiu, e a primeira ficha não diz quem emitiu o seu.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-1-identidade" type="radio" value="c"/><span class="quiz-option-text">Que são unidades diferentes, porque o identificador da segunda ficha traz o nome do emissor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-1-identidade" type="radio" value="d"/><span class="quiz-option-text">Que basta comparar o modelo, porque o modelo é a identidade compartilhada entre as fábricas.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-17-1-identidade"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O número de série só identifica dentro de um esquema, e o esquema pertence a quem o emitiu. “0042” de duas fábricas são dois objetos diferentes. A opção A confunde coincidência de valor com identidade compartilhada. A opção C acerta o motivo, que é o escopo, e erra a conclusão. A opção D troca a unidade pelo modelo: o modelo IND-07 descreve a especificação e pode corresponder a milhares de baterias.</p>
+</div></details>
+</div>
+
+<h3 id="aula-17-1-afirmacoes">3. Dar contexto a cada afirmação</h3>
+<p>Uma afirmação sobre o produto precisa indicar sujeito, propriedade e valor. Para ser útil em uma verificação, frequentemente também precisa de unidade, método, momento da observação e emissor. Compare “capacidade: 47” com “energia medida de 47 kWh no ensaio do laboratório, sob as condições registradas no relatório, para a unidade BAT-0042”.</p>
+<p>O dicionário abaixo dá o contexto mínimo de uma afirmação: sujeito, propriedade, valor e emissor. A serialização canônica é o que seria publicado como compromisso.</p>
+<pre data-python-runner="true"><code class="language-python">import hashlib, json
+
+afirmacao = {
+    "sujeito": "BAT-0042",
+    "propriedade": "capacidade_kwh",
+    "valor": 47,
+    "emissor": "LAB-07",
+}
+payload = json.dumps(afirmacao, sort_keys=True, separators=(",", ":"))
+
+print(payload)
+print(hashlib.sha256(payload.encode()).hexdigest())
+</code></pre>
+<p>A segunda formulação permite procurar a evidência e discutir seu alcance. Ela ainda não prova a medição. O arquivo do relatório, seus dados de origem e a relação com o equipamento e a amostra precisam estar disponíveis a quem vai avaliar o resultado.</p>
+<div class="table-scroll"><table><thead><tr><th>Declaração</th><th>Fonte esperada</th><th>Evidência pertinente</th></tr></thead><tbody>
+<tr><td>Composição na fabricação.</td><td>Fabricante e fornecedores identificados.</td><td>Registros de materiais, montagem e documentos dos lotes.</td></tr>
+<tr><td>Resultado de um ensaio.</td><td>Laboratório responsável.</td><td>Relatório, método, condições e identificação da amostra.</td></tr>
+<tr><td>Troca de componente.</td><td>Oficina que executou o serviço.</td><td>Ordem de serviço e identificação dos componentes retirado e instalado.</td></tr>
+<tr><td>Recebimento para reciclagem.</td><td>Operador que recebeu a bateria.</td><td>Registro de recebimento e vínculo com o item entregue.</td></tr>
+</tbody></table></div>
+<p>Receber para reciclagem e concluir a recuperação de material são eventos diferentes. Um comprovante de entrada não permite afirmar quanto foi recuperado. O vocabulário do passaporte precisa impedir que uma interface transforme uma etapa do processo na conclusão de outra.</p>
+
+<h3 id="aula-17-1-papeis">4. Publicar por alguém não é medir por alguém</h3>
+<p>Um serviço de integração pode receber o relatório do laboratório, montar um documento e pagar a transação que publica seu hash. A chave que autoriza essa transação pode pertencer ao serviço. Isso identifica uma autorização de publicação, mas não transforma o integrador no laboratório que realizou o ensaio.</p>
+<p>Registre separadamente quem produziu a informação, quem a aprovou e quem operou a publicação. Se houver delegação, delimite seu escopo e período. A assinatura de um arquivo pode ajudar a preservar a autoria técnica da declaração, enquanto a assinatura da transação autoriza seu registro. O verificador precisa saber qual assinatura está conferindo.</p>
+<p>As permissões de atualização também dependem do papel. A oficina pode acrescentar um evento de manutenção sem ganhar autorização para reescrever o ensaio anterior. Um fabricante pode corrigir um dado de produção, mas a correção deve permanecer distinguível da declaração original. A regra de publicação deve preservar essas relações em vez de oferecer a todos um único campo “editar passaporte”.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: quem emitiu a troca do módulo</div>
+<p>Atende ao Objetivo 2. A ficha de BAT-0042 registra a troca de um módulo. A oficina executou o serviço. O integrador que opera o portal gravou o evento, assinou a transação e pagou a taxa.</p>
+<form class="activity-quiz" id="quiz-aula-17-1-emissor" data-answer="answer-aula-17-1-emissor">
+<fieldset class="quiz-question"><legend>Quem deve constar como emissor da declaração?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-17-1-emissor" type="radio" value="a"/><span class="quiz-option-text">O integrador, porque foi a chave dele que assinou o registro.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-1-emissor" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A oficina, com o integrador registrado separadamente como quem publicou.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-1-emissor" type="radio" value="c"/><span class="quiz-option-text">O fabricante, porque é o dono do passaporte e responde por todos os campos.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-1-emissor" type="radio" value="d"/><span class="quiz-option-text">Quem pagou a taxa, porque o custo da publicação define a responsabilidade pelo conteúdo.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-17-1-emissor"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A oficina produziu a informação e responde por ela. O integrador autorizou a publicação, e essa autorização é um fato diferente, que precisa ficar registrado com o próprio nome. A opção A lê a assinatura da transação como se ela fosse a assinatura do laudo. A opção C confunde a guarda do passaporte com a competência sobre cada campo. A opção D trata a taxa como se fosse autoria.</p>
+</div></details>
+</div>
+
+<h3 id="aula-17-1-formato">5. Compartilhar significado, não apenas arquivos</h3>
+<p>Se um sistema usa <code>status</code> para “transporte concluído” e outro usa o mesmo campo para “ensaio aprovado”, um JSON válido pode transmitir a interpretação errada. Defina o tipo de evento, as unidades e o significado dos estados. O schema deve ter versão, e as aplicações precisam reconhecer a versão recebida antes de interpretar seus campos.</p>
+<p>O passaporte pode combinar documentos distintos em vez de copiar todos os dados para uma ficha sem origem. Uma referência ao ensaio deve identificar a versão e o emissor, além de permitir obter os bytes e conferir seu compromisso. Uma visão consolidada, como “apto para avaliação de segunda vida”, deve explicar quais registros sustentam essa conclusão e qual regra foi aplicada.</p>
+<p>Essas escolhas não exigem um token por produto. Dependendo da verificação necessária, a arquitetura pode usar documentos assinados, âncoras, um histórico de eventos ou um estado identificável por ativo. Primeiro defina o que precisa continuar reconhecível e quem pode alterar cada parte; depois escolha a representação.</p>
+
+<h3 id="aula-17-1-acesso">6. Leitura, retenção e encerramento</h3>
+<p>Informações de segurança para manuseio podem precisar de ampla disponibilidade, enquanto detalhes comerciais e dados pessoais podem exigir acesso restrito. A classificação deve acontecer por campo e documento. Não publique o arquivo completo antes de decidir quais leitores devem recebê-lo.</p>
+<p>O acesso faz parte da decisão do caso e precisa ser resolvido junto com os campos. Alguns regimes exigem que a leitura não dependa de um intermediário obrigatório, e outros aceitam um serviço de resolução com cadastro. A escolha muda onde a cópia principal pode ficar e quem precisa continuar respondendo por ela, e é o assunto da Aula 17.3.</p>
+<p>Defina também quem preserva os dados quando uma empresa encerra atividades ou troca de provedor. O identificador do passaporte pode continuar existindo enquanto o relatório desaparece. Para sustentar auditorias futuras, é necessário um plano de exportação, retenção, recuperação e autorização de acesso.</p>
+<p>O encerramento do ciclo físico precisa ter um significado definido: recebido, desmontado, reaproveitado e reciclado não são estados intercambiáveis. Uma mudança digital deve ser vinculada à evidência da etapa correspondente. Este modelo técnico simplificado não define todos os campos ou obrigações de um regime regulatório; uma implantação precisa verificar os requisitos do produto e de sua jurisdição.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: revise uma ficha incompleta</div>
+<p>Atende aos Objetivos 2, 3 e 4. O passaporte de BAT-0042 mostra apenas “capacidade: 47”, “status: aprovado” e uma URL de relatório. A transação foi assinada pelo provedor do portal. Uma oficina substituiu um componente depois da data do relatório, e o reciclador agora pede acesso ao histórico.</p>
+<ol><li>Que informações faltam para interpretar os dois campos?</li><li>Por que a assinatura da publicação não encerra a verificação?</li><li>Quem precisa ler esse registro, quem pode acrescentar o evento da oficina e que pressão isso cria para a publicação?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Faltam unidade, tipo de capacidade, método e momento da observação, identificação do ensaio, significado de “aprovado” e a fonte responsável. É preciso obter a versão correta do relatório, conferir seu vínculo com BAT-0042 e entender se a troca de componente exige nova avaliação. A assinatura do provedor autoriza a publicação feita por aquela chave; ela não prova que o provedor mediu a capacidade nem substitui o vínculo do laboratório e de sua evidência com o produto.</p><p>O reciclador precisa ler todas as etapas anteriores e não deve poder reescrevê-las. A oficina acrescenta um evento novo, no próprio escopo. Isso cria três pressões para a publicação: a oficina escreve de vez em quando, o reciclador lê sem cadastro prévio e o registro precisa continuar recuperável quando o portal original mudar de dono. A resposta a essas pressões é o que a Aula 17.3 compara.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Produto, modelo, documento e publicação têm identificadores e ciclos de versão diferentes.</li>
+<li>Cada afirmação precisa de significado, fonte, escopo e evidência.</li>
+<li>Delegar a publicação não transfere automaticamente a autoridade sobre o conteúdo.</li>
+<li>Atualização, acesso e recuperação devem ser definidos junto com os campos do passaporte.</li>
+<li>Na cadeia de custódia, cada etapa lê o que veio antes e emite o próprio registro, sem reescrever o anterior.</li>
+<li>Frequência da mudança, acesso, número de emissores e volume são as pressões que a arquitetura terá de responder.</li>
+</ul></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-17-2">Aula 17.2: Preservar eventos e versões</a>. Vamos acompanhar mudanças e correções sem apagar o percurso que produziu a visão atual.</p></div>

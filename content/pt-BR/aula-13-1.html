@@ -1,0 +1,185 @@
+---
+title: Separar identidade, posse e estado
+map_title: Separar identidade, posse e estado
+summary: 'O par de ativos, os labels do asset name e o wrapper do datum, e o critério para escolher entre metadata de transação e referência.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>decidir entre metadata de transação e referência em datum a partir da pergunta sobre o que muda sem trocar a identidade do registro;</li>
+<li>relacionar User Token e Reference NFT por policy, label CIP-67 e nome-base;</li>
+<li>interpretar o wrapper do datum sem confundir a versão do formato com a revisão do registro.</li>
+</ol></div>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome identidade de ativos no módulo 9, CIP-25 no módulo 11 e a validação de sucessoras Plutus na Aula 12.1. Aqui aplicamos esses mecanismos a um estado descoberto por meio de um par de ativos.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como atualizar a descrição de um registro sem retirar do usuário o token que identifica esse registro?</p></div></div>
+
+<h3 id="aula-13-1-criterio">1. Quando a informação muda e a identidade não</h3>
+<p>Uma indústria publica o laudo de inspeção de um lote em uma transação e emite o token que representa o registro REC-0042. O token vai para a carteira do comprador. Seis meses depois, uma revisão do relatório muda a descrição do registro: novo método, nova medição, a mesma peça rastreada.</p>
+<p>A pergunta que escolhe o padrão é uma só: a informação muda sem trocar a identidade do que está sendo rastreado? Se a resposta é não, a metadata da transação de cunhagem continua sendo o lugar certo. Se a resposta é sim, o padrão precisa de um lugar onde a descrição possa ser substituída sem que o token mude de nome.</p>
+<p>Com CIP-25, a metadata nasce na transação de cunhagem e fica ali. Ela não é apagada nem editada, e o histórico guarda aquele registro para sempre. É comum concluir que basta publicar a metadata de novo, com os dados revisados, para atualizar o registro. A conclusão parece razoável, porque a informação nova realmente entra no histórico. Mas ela cria outra declaração, e quem consulta procura o metadado na primeira transação de cunhagem, não na mais recente. O registro original não muda, e agora existem dois.</p>
+<p>CIP-68 resolve isso separando o ativo em dois. O <strong>User Token</strong> é a identidade portátil: fica na carteira, circula, e leva o nome que a pessoa reconhece. O <strong>Reference NFT</strong> guarda a descrição em um datum e fica sob um script, que define quem pode atualizá-la e como.</p>
+<p>Por que o segundo precisa ficar no script? Porque um validador não lê metadata de transação. Ele vê o datum do output que gasta, os inputs e outputs da transação e o intervalo de validade. Se a referência ficasse na carteira do usuário, cada transferência consumiria aquele output e obrigaria a reescrever o datum inteiro. A transação ficaria mais cara, a descrição seria repetida a cada movimento, e nada garantiria que a cópia nova foi atualizada segundo a regra. Separar os dois processos resolve as três coisas: uma operação atualiza a descrição, outra transfere o token.</p>
+<p>Nesta aplicação, o User Token é um NFT com quantidade 1, em endereço de chave. O Reference NFT tem quantidade 1 e está em endereço de script Plutus, com um validator que limita as atualizações. CIP-68 organiza a representação e a descoberta; a segurança da emissão, a unicidade do Reference NFT e as regras de gasto dependem das políticas e dos scripts escolhidos.</p>
+
+<h3 id="aula-13-1-labels">2. Os labels são bytes do asset name</h3>
+<p>Os dois ativos têm a mesma policy e o mesmo nome-base, e se distinguem pelos quatro primeiros bytes do nome. CIP-67 define esse prefixo, que codifica label e checksum. O Reference NFT usa label 100; o User Token usa 222 para NFT, 333 para token fungível (FT) ou 444 para Rich Fungible Token (RFT).</p>
+<p>Não escreva os dígitos “100” ou “222” como texto, e não coloque o label apenas em metadata. O prefixo faz parte dos bytes do nome, e é por isso que uma ferramenta classifica o ativo sem consultar nada fora da transação.</p>
+<div class="table-scroll"><table><thead><tr><th>Papel</th><th>Label</th><th>Prefixo CIP-67 em hex</th></tr></thead><tbody>
+<tr><td>Reference NFT</td><td>100</td><td><code>000643b0</code></td></tr>
+<tr><td>User Token NFT</td><td>222</td><td><code>000de140</code></td></tr>
+<tr><td>User Token FT</td><td>333</td><td><code>0014df10</code></td></tr>
+<tr><td>User Token RFT</td><td>444</td><td><code>001bc280</code></td></tr>
+</tbody></table></div>
+<p>O nome-base <code>REC-0042</code> tem bytes UTF-8 <code>5245432d30303432</code>. Para a mesma policy, os nomes completos ficam:</p>
+<pre data-python-runner="true" data-exercise-id="cip68-labeled-names-demo"><code class="language-python">base = "REC-0042".encode("utf-8")
+usuario = bytes.fromhex("000de140") + base
+referencia = bytes.fromhex("000643b0") + base
+print("User Token:", usuario.hex())
+print("Reference NFT:", referencia.hex())
+print("nomes iguais?", usuario == referencia)
+print("mesma base?", usuario[4:] == referencia[4:])
+</code></pre>
+<p>A saída tem nomes diferentes e bases iguais.</p>
+<figure class="fig deck-figure" id="aula-13-1-nome-fig">
+<style>
+#aula-13-1-nome-fig .nm-scene { display:block; width:100%; min-width:680px; height:auto; font-family:var(--font-sans); }
+#aula-13-1-nome-fig .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-13-1-nome-fig .role { font-family:var(--font-mono); font-size:11px; font-weight:700; fill:var(--ink-dim); }
+#aula-13-1-nome-fig .hex { font-family:var(--font-mono); font-size:13px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-13-1-nome-fig .note { font-size:11.5px; fill:var(--ink-dim); }
+#aula-13-1-nome-fig .bracket { fill:none; stroke:var(--ink-dim); stroke-width:1.3; }
+#aula-13-1-nome-fig .dim { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-13-1-nome-fig .pref-user { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-13-1-nome-fig .pref-ref { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-13-1-nome-fig .base-box { fill:var(--deck-teal-fill); stroke:var(--deck-teal); stroke-width:2; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Composição do asset name nos dois papéis do par CIP-68">
+<svg class="nm-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 232" role="img" aria-labelledby="nm-title nm-desc">
+<title id="nm-title">O nome do ativo é o prefixo do papel seguido do mesmo nome-base</title>
+<desc id="nm-desc">Duas barras de bytes, uma por papel do par. Na primeira, o prefixo 000de140, do User Token com label 222, seguido do nome-base 5245432d30303432. Na segunda, o prefixo 000643b0, do Reference NFT com label 100, seguido do mesmo nome-base. O nome-base tem no máximo 28 bytes e o nome completo no máximo 32. A policy é a mesma nos dois ativos.</desc>
+<text class="t" x="18" y="24">Mesma policy, mesmo nome-base, papéis diferentes</text>
+<text class="role" x="18" y="48">User Token · label 222</text>
+<rect class="pref-user" x="18" y="54" width="118" height="34" rx="3"/>
+<text class="hex" x="77" y="76">000de140</text>
+<rect class="base-box" x="136" y="54" width="300" height="34" rx="3"/>
+<text class="hex" x="286" y="76">5245432d30303432</text>
+<text class="role" x="18" y="118">Reference NFT · label 100</text>
+<rect class="pref-ref" x="18" y="124" width="118" height="34" rx="3"/>
+<text class="hex" x="77" y="146">000643b0</text>
+<rect class="base-box" x="136" y="124" width="300" height="34" rx="3"/>
+<text class="hex" x="286" y="146">5245432d30303432</text>
+<path class="bracket" d="M18 166 V174 M136 166 V174 M18 170 H136"/>
+<text class="dim" x="77" y="188">4 bytes</text>
+<path class="bracket" d="M136 166 V174 M436 166 V174 M136 170 H436"/>
+<text class="dim" x="286" y="188">nome-base: até 28 bytes</text>
+<text class="note" x="18" y="212">O prefixo não é texto nem metadata: são os primeiros quatro bytes do nome do ativo.</text>
+<text class="note" x="460" y="48">O nome completo cabe em 32 bytes.</text>
+<text class="note" x="460" y="70">Os dois terminam nos mesmos</text>
+<text class="note" x="460" y="88">bytes, e é isso que liga o par.</text>
+</svg>
+</div>
+<figcaption>Os quatro primeiros bytes dizem o papel; o resto identifica o registro. Uma carteira compatível usa o label 100 para achar o datum da referência e mostra a descrição guardada ali.</figcaption>
+</figure>
+<p>O limite total de 32 bytes do asset name continua valendo, deixando no máximo 28 bytes para o nome-base. Em produção, valide o prefixo CIP-67, inclusive o checksum, com ferramenta compatível. Os prefixos completos da tabela bastam para reconhecer os três tipos usados no exercício.</p>
+<div class="activity" data-progress-id="cip68-reference-name-activity"><div class="box-label">Atividade 1: derive o nome da referência</div>
+<p>Atende aos Objetivos 1 e 2. Complete <code>nome_referencia</code>: receba os bytes do nome de um User Token, reconheça um dos três prefixos permitidos, conserve o nome-base e troque o prefixo pelo label 100. Rejeite com <code>ValueError</code> nomes menores que 4 ou maiores que 32 bytes e prefixos desconhecidos. A função não altera nem procura o policy ID; a consulta posterior deve manter a mesma policy.</p>
+<pre data-python-runner="true" data-exercise-id="cip68-reference-name" data-exercise-version="1" data-validator="cip68-reference-name-tests"><code class="language-python">def nome_referencia(nome_usuario):
+    return nome_usuario
+
+usuario = bytes.fromhex("000de1405245432d30303432")
+print(nome_referencia(usuario).hex())
+</code></pre>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Depois de validar tamanho e os quatro bytes iniciais contra a tabela, devolva <code>bytes.fromhex("000643b0") + nome_usuario[4:]</code>. Para REC-0042, o resultado é <code>000643b05245432d30303432</code>. Procurar esse nome sob outra policy pode encontrar um ativo sem relação com o usuário; o par é determinado pelos dois componentes.</p></div></details>
+</div>
+<script type="application/json" id="cip68-reference-name-tests">
+{"version":1,"tests":[
+{"name":"Trocar label, preservar base","code":"for prefixo in ('000de140', '0014df10', '001bc280'):\n    for base in (b'REC-0042', b'outro', b''):\n        assert nome_referencia(bytes.fromhex(prefixo) + base) == bytes.fromhex('000643b0') + base, 'Troque somente os quatro bytes do prefixo e preserve a base.'"},
+{"name":"Respeitar o limite em bytes","code":"assert len(nome_referencia(bytes.fromhex('000de140') + b'x' * 28)) == 32\nfor invalido in (b'', b'abc', bytes.fromhex('000de140') + b'x' * 29):\n    try:\n        nome_referencia(invalido)\n    except ValueError:\n        continue\n    raise AssertionError('Rejeite nomes fora do intervalo de 4 a 32 bytes.')"},
+{"name":"Prefixo não é texto nem qualquer label","code":"for invalido in (b'222:REC-0042', bytes.fromhex('000643b05245432d30303432'), bytes.fromhex('000de1415245432d30303432')):\n    try:\n        nome_referencia(invalido)\n    except ValueError:\n        continue\n    raise AssertionError('Aceite somente os prefixos completos de User Token da tabela, incluindo o checksum.')"}
+]}</script>
+
+<h3 id="aula-13-1-wrapper">3. O datum contém um wrapper, não apenas uma descrição</h3>
+<p>O output do Reference NFT guarda um inline datum segundo CIP-32. CIP-68 define um constructor 0 de Plutus Data com três campos: <code>[metadata, version, extra]</code>. A primeira posição é o mapa de metadata; a segunda é a versão de representação do padrão; a terceira contém Plutus Data adicional. Essa metadata em datum é visível a Plutus e não se confunde com transaction metadata dos auxiliary data.</p>
+<figure class="fig deck-figure" id="aula-13-1-wrapper-fig">
+<style>
+#aula-13-1-wrapper-fig .wr-scene { display:block; width:100%; min-width:680px; height:auto; font-family:var(--font-sans); }
+#aula-13-1-wrapper-fig .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-13-1-wrapper-fig .mono { font-family:var(--font-mono); font-size:11px; font-weight:700; fill:var(--ink); }
+#aula-13-1-wrapper-fig .mono-dim { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink-dim); }
+#aula-13-1-wrapper-fig .note { font-size:11.5px; fill:var(--ink-dim); }
+#aula-13-1-wrapper-fig .field-meta { fill:var(--deck-teal-fill); stroke:var(--deck-teal); stroke-width:2; }
+#aula-13-1-wrapper-fig .field-ver { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-13-1-wrapper-fig .field-extra { fill:var(--deck-neutral-fill); stroke:var(--rule); stroke-width:1.6; }
+#aula-13-1-wrapper-fig .callout { fill:none; stroke:var(--ink-dim); stroke-width:1.2; stroke-dasharray:4 4; }
+#aula-13-1-wrapper-fig .cal-title { font-size:11.5px; font-weight:700; fill:var(--ink); }
+#aula-13-1-wrapper-fig .cal-body { font-size:11px; fill:var(--ink-dim); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Estrutura do wrapper do datum CIP-68">
+<svg class="wr-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 302" role="img" aria-labelledby="wr-title wr-desc">
+<title id="wr-title">O wrapper tem três campos, e a revisão do registro está dentro do primeiro</title>
+<desc id="wr-desc">O datum é um constructor 0 com três campos. O campo 0 é o mapa de metadata e contém name, image, record_version 3 e artifact_hash. O campo 1 é a version do formato, igual a 1. O campo 2 é extra, igual a unit. A revisão do registro muda dentro do campo 0; a version muda apenas quando o formato do datum muda.</desc>
+<text class="t" x="18" y="24">Constructor 0 com três campos</text>
+<text class="mono-dim" x="18" y="46">datum do Reference NFT</text>
+<rect class="field-meta" x="18" y="56" width="330" height="98" rx="3"/>
+<text class="mono" x="30" y="76">0 · metadata</text>
+<text class="mono-dim" x="30" y="96">name: Registro REC-0042</text>
+<text class="mono-dim" x="30" y="114">image: …/rec-0042.svg</text>
+<text class="mono" x="30" y="132" style="fill:var(--deck-teal)">record_version: 3</text>
+<text class="mono-dim" x="30" y="148">artifact_hash: 7c20…</text>
+<rect class="field-ver" x="18" y="162" width="330" height="34" rx="3"/>
+<text class="mono" x="30" y="184">1 · version: 1</text>
+<rect class="field-extra" x="18" y="204" width="330" height="30" rx="3"/>
+<text class="mono-dim" x="30" y="224">2 · extra: unit</text>
+<path class="callout" d="M348 105 H390"/>
+<text class="cal-title" x="398" y="92">Contador do registro</text>
+<text class="cal-body" x="398" y="110">Muda a cada revisão do relatório:</text>
+<text class="cal-body" x="398" y="126">3 hoje, 4 na próxima versão.</text>
+<path class="callout" d="M348 179 H390"/>
+<text class="cal-title" x="398" y="168">Formato do datum</text>
+<text class="cal-body" x="398" y="186">Muda quando o schema muda. O leitor</text>
+<text class="cal-body" x="398" y="202">usa este número para interpretar o resto.</text>
+<text class="note" x="18" y="262">Trocar o formato não é revisar o relatório. Quem confunde os dois interpreta os campos errados.</text>
+<text class="note" x="18" y="284">O terceiro campo guarda Plutus Data adicional. Neste exemplo ele está vazio.</text>
+</svg>
+</div>
+<figcaption>A revisão do registro é um dado dentro do mapa; a versão é a instrução de leitura do próprio datum. Os dois contadores mudam por motivos diferentes.</figcaption>
+</figure>
+<p>Para o NFT de label 222 do exemplo, a metadata direta inclui <code>name</code> e <code>image</code>. Nossa aplicação acrescenta <code>record_version</code> e <code>artifact_hash</code>. O hash abaixo está abreviado e a notação <code>utf8</code> apenas indica bytes de texto; este bloco não é CBOR serializado.</p>
+<pre><code class="language-text">constructor 0 [
+  {
+    utf8("name"): utf8("Registro REC-0042"),
+    utf8("image"): utf8("https://example.org/rec-0042.svg"),
+    utf8("record_version"): 3,
+    utf8("artifact_hash"): h'7c20...'
+  },
+  1,
+  unit
+]
+</code></pre>
+<p>A revisão do registro é 3; a versão do wrapper usada aqui é 1.</p>
+<p>Como o registro está na revisão 3, é tentador preencher <code>version</code> com 3 e seguir adiante. O campo parece guardar a versão do registro, e o nome não ajuda. Mas <code>version</code> diz ao leitor como interpretar o datum, não qual revisão do relatório está ali. Quem grava 3 no formato pede que o leitor aplique um schema que talvez não exista, e o número da revisão continua faltando.</p>
+<p>Atualizar o relatório para a revisão 4 não significa trocar <code>version</code> para 4. O aplicativo deve interpretar a versão de formato que suporta antes de ler os demais campos, e o contador do relatório vive dentro do mapa, com um nome próprio. Chamar o campo da aplicação de <code>record_version</code> evita a confusão.</p>
+<div class="activity"><div class="box-label">Atividade 2: os dois contadores</div>
+<p>Atende ao Objetivo 3. Um colega revisa a proposta de atualização do REC-0042 e altera dois números: leva <code>record_version</code> de 3 para 4 e, para manter os campos alinhados, troca também <code>version</code> de 1 para 4. Ele justifica que os dois contadores devem acompanhar a revisão do relatório.</p>
+<form class="activity-quiz" id="quiz-aula-13-1-contadores" data-answer="answer-aula-13-1-contadores">
+<fieldset class="quiz-question"><legend>O que há de errado na alteração?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-13-1-contadores" type="radio" value="a"/><span class="quiz-option-text">Nada: os dois campos descrevem a mesma revisão e devem andar juntos.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-13-1-contadores" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A versão é o formato do datum, e trocá-la pede um leitor que entenda outro schema; a revisão do relatório já está em <code>record_version</code>.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-13-1-contadores" type="radio" value="c"/><span class="quiz-option-text">O erro é o outro: <code>record_version</code> não deveria mudar, porque a revisão do relatório fica na metadata da transação de cunhagem.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-13-1-contadores" type="radio" value="d"/><span class="quiz-option-text">Os dois deveriam voltar para 1, porque o par de ativos não foi reemitido.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-13-1-contadores"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O wrapper tem um contador de formato, que diz como ler o datum, e a aplicação tem um contador próprio de revisão, que vive dentro do mapa. A opção A confunde os dois propósitos e faz o leitor interpretar o datum com um schema que não existe. A opção C esquece que o datum existe justamente porque a metadata de cunhagem está congelada. A opção D confunde identidade com estado: o par não é reemitido, e é isso que permite atualizar a descrição.</p>
+</div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>CIP-25 congela a metadata na cunhagem. CIP-68 muda a descrição sem trocar a identidade do registro.</li>
+<li>O par compartilha policy e nome-base, e se separa pelos quatro primeiros bytes do nome.</li>
+<li>O Reference NFT fica sob script porque o validador não lê metadata de transação, e a descrição precisa de uma regra de atualização.</li>
+<li>O wrapper tem metadata, version e extra. A revisão do registro é um campo do mapa, e a versão é o formato.</li>
+<li>Ler e atualizar são operações distintas, e apenas a segunda consome a saída de referência.</li>
+</ul><p>Se você não conseguir explicar por que o Reference NFT não pode ficar na carteira do usuário, releia a seção 1, refaça a Atividade 1 e consulte as referências do módulo.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-13-2">Aula 13.2: Consultar e atualizar o datum</a>. Vamos separar a leitura por referência do gasto que cria a próxima versão do registro.</p></div>

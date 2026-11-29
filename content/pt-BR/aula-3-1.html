@@ -1,65 +1,66 @@
 ---
-title: 'UTxO e eUTxO: saídas, gasto e troco'
-short_title: UTxO e eUTxO
-map_title: eUTxO
-summary: Entender o saldo mostrado pela carteira, acompanhar o consumo de saídas e reconhecer o papel do datum.
+title: De onde vem o saldo
+map_title: De onde vem o saldo
+summary: UTxOs, consumo integral, outputs, troco e o que o eUTxO acrescenta.
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Relacionar o saldo da carteira às saídas não gastas que ela consulta.</li>
-<li>Identificar uma saída e acompanhar seu consumo, o pagamento e o troco.</li>
-<li>Distinguir os dados associados a uma saída da regra que autoriza seu gasto.</li>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>relacionar o saldo da carteira às saídas não gastas que ela consulta;</li>
+<li>identificar uma saída e acompanhar seu consumo, o pagamento e o troco;</li>
+<li>explicar por que o endereço é uma condição de gasto, e não um lugar onde o valor fica guardado;</li>
+<li>distinguir o dado que pertence a uma saída da informação anexada à transação.</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Na Aula 1.5, o endereço identificava as condições de gasto. Na 1.6, vimos entradas e saídas no corpo da transação. Agora veremos o que essas entradas apontam e o que acontece com os valores quando a transação é aceita.</p>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>A Aula 2.1 apresentou entradas e saídas. As condições identificadas pelo endereço serão aprofundadas na Aula 5.2. Agora veremos o que essas entradas apontam e o que acontece com os valores quando a transação é aceita.</p>
 <div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se você usa uma saída de 7 ADA para pagar 5 ADA, onde fica o restante?</p></div></div>
 
 <style id="aula-1-7-objects-styles">
 /* Geometry adapted from cardano-workshop-visual-language/assets/svg/objects/:
    utxo-active.svg, utxo-consumed.svg, wallet.svg, transaction-body.svg and datum-compact.svg.
    Labels and quantities follow this lesson; the source library is unchanged. */
-#aula-1-7 .u7-defs { position:absolute; width:0; height:0; overflow:hidden; }
-#aula-1-7 .u7-figure { width:100%; max-width:100%; margin:26px 0 30px; font-family:var(--font-sans); }
-#aula-1-7 .u7-figure svg { display:block; width:100%; height:auto; overflow:visible; }
-#aula-1-7 .u7-figure .u7-label { display:block; font-size:14px; color:var(--ink-dim); margin-bottom:7px; }
-#aula-1-7 .u7-figure .u7-reference { display:block; color:var(--ink); font-size:14px; margin-top:3px; }
-#aula-1-7 .u7-denomination { fill:var(--u7-note-ink,#176c64); font:600 32px var(--font-mono); text-anchor:end; }
-#aula-1-7 .u7-kind { fill:var(--u7-note-ink,#176c64); font:600 18px var(--font-sans); }
-#aula-1-7 .u7-serial { fill:#272727; font:600 27px var(--font-mono); }
-#aula-1-7 .u7-address { fill:#404040; font:400 21px var(--font-sans); }
-#aula-1-7 .u7-spent { --u7-note-paper:#f2efe8; --u7-note-ink:#6e6e68; }
-#aula-1-7 .u7-cancellation { fill:#493b70; stroke:#493b70; opacity:.7; }
-#aula-1-7 .u7-cancellation text { fill:#493b70; stroke:none; font:700 24px var(--font-sans); letter-spacing:.1em; text-anchor:middle; }
-#aula-1-7 .u7-notes { display:grid; grid-template-columns:1fr 24px 1fr; align-items:center; }
-#aula-1-7 .u7-sum { font-size:23px; color:var(--ink-dim); }
-#aula-1-7 .u7-balance { display:grid; grid-template-columns:minmax(0,1fr) 56px 215px; align-items:center; gap:12px; }
-#aula-1-7 .u7-arrow { color:var(--deck-blue); font-size:30px; text-align:center; line-height:1.2; }
-#aula-1-7 .u7-arrow small { display:block; color:var(--ink-dim); font-size:12px; margin-bottom:4px; }
-#aula-1-7 .u7-wallet { width:215px; max-width:100%; margin:auto; }
-#aula-1-7 .u7-anatomy { display:grid; grid-template-columns:220px minmax(0,1fr); align-items:center; gap:28px; text-align:left; }
-#aula-1-7 .u7-anatomy > * { min-width:0; }
-#aula-1-7 .u7-anatomy p { margin:0 0 12px; font-family:var(--font-body); }
-#aula-1-7 .u7-anatomy p:last-child { margin-bottom:0; }
-#aula-1-7 .u7-anatomy .u7-reference { text-align:center; }
-#aula-1-7 .u7-transfer { display:grid; grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr); align-items:center; gap:8px; }
-#aula-1-7 .u7-outputs { display:grid; gap:16px; }
-#aula-1-7 .u7-consumed { display:block; color:var(--ink-dim); font-size:14px; margin-top:5px; }
-#aula-1-7 .u7-untouched { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:22px; padding-top:12px; border-top:1px solid var(--rule); }
-#aula-1-7 .u7-untouched svg { width:200px; max-width:100%; flex-shrink:0; }
-#aula-1-7 .u7-untouched p { margin:0; font-size:15px; text-align:left; }
-#aula-1-7 .u7-datum { width:240px; max-width:100%; margin:auto; }
+#aula-3-1 .u7-defs { position:absolute; width:0; height:0; overflow:hidden; }
+#aula-3-1 .u7-figure { width:100%; max-width:100%; margin:26px 0 30px; font-family:var(--font-sans); }
+#aula-3-1 .u7-figure svg { display:block; width:100%; height:auto; overflow:visible; }
+#aula-3-1 .u7-figure .u7-label { display:block; font-size:14px; color:var(--ink-dim); margin-bottom:7px; }
+#aula-3-1 .u7-figure .u7-reference { display:block; color:var(--ink); font-size:14px; margin-top:3px; }
+#aula-3-1 .u7-denomination { fill:var(--u7-note-ink,#176c64); font:600 32px var(--font-mono); text-anchor:end; }
+#aula-3-1 .u7-kind { fill:var(--u7-note-ink,#176c64); font:600 18px var(--font-sans); }
+#aula-3-1 .u7-serial { fill:#272727; font:600 27px var(--font-mono); }
+#aula-3-1 .u7-address { fill:#404040; font:400 21px var(--font-sans); }
+#aula-3-1 .u7-spent { --u7-note-paper:#f2efe8; --u7-note-ink:#6e6e68; }
+#aula-3-1 .u7-cancellation { fill:#493b70; stroke:#493b70; opacity:.7; }
+#aula-3-1 .u7-cancellation text { fill:#493b70; stroke:none; font:700 24px var(--font-sans); letter-spacing:.1em; text-anchor:middle; }
+#aula-3-1 .u7-notes { display:grid; grid-template-columns:1fr 24px 1fr; align-items:center; }
+#aula-3-1 .u7-sum { font-size:23px; color:var(--ink-dim); }
+#aula-3-1 .u7-balance { display:grid; grid-template-columns:minmax(0,1fr) 56px 215px; align-items:center; gap:12px; }
+#aula-3-1 .u7-arrow { color:var(--deck-blue); font-size:30px; text-align:center; line-height:1.2; }
+#aula-3-1 .u7-arrow small { display:block; color:var(--ink-dim); font-size:12px; margin-bottom:4px; }
+#aula-3-1 .u7-wallet { width:215px; max-width:100%; margin:auto; }
+#aula-3-1 .u7-anatomy { display:grid; grid-template-columns:220px minmax(0,1fr); align-items:center; gap:28px; text-align:left; }
+#aula-3-1 .u7-anatomy > * { min-width:0; }
+#aula-3-1 .u7-anatomy p { margin:0 0 12px; font-family:var(--font-body); }
+#aula-3-1 .u7-anatomy p:last-child { margin-bottom:0; }
+#aula-3-1 .u7-anatomy .u7-reference { text-align:center; }
+#aula-3-1 .u7-transfer { display:grid; grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr); align-items:center; gap:8px; }
+#aula-3-1 .u7-outputs { display:grid; gap:16px; }
+#aula-3-1 .u7-consumed { display:block; color:var(--ink-dim); font-size:14px; margin-top:5px; }
+#aula-3-1 .u7-untouched { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:22px; padding-top:12px; border-top:1px solid var(--rule); }
+#aula-3-1 .u7-untouched svg { width:200px; max-width:100%; flex-shrink:0; }
+#aula-3-1 .u7-untouched p { margin:0; font-size:15px; text-align:left; }
+#aula-3-1 .u7-datum { width:240px; max-width:100%; margin:auto; }
 @media (max-width:620px) {
-  #aula-1-7 .u7-balance, #aula-1-7 .u7-transfer, #aula-1-7 .u7-anatomy { grid-template-columns:1fr; gap:14px; }
-  #aula-1-7 .u7-anatomy > div:first-child { width:220px; max-width:100%; margin:auto; }
-  #aula-1-7 .u7-arrow .u7-direction { display:inline-block; transform:rotate(90deg); }
-  #aula-1-7 .u7-transfer > .u7-input, #aula-1-7 .u7-ticket { width:200px; max-width:100%; margin:auto; }
-  #aula-1-7 .u7-notes { grid-template-columns:1fr; justify-items:center; }
-  #aula-1-7 .u7-notes > div, #aula-1-7 .u7-outputs { width:240px; max-width:100%; margin:auto; }
-  #aula-1-7 .u7-transfer { gap:16px; }
-  #aula-1-7 .u7-untouched { flex-direction:column; gap:8px; }
-  #aula-1-7 .u7-untouched p { text-align:center; }
+  #aula-3-1 .u7-balance, #aula-3-1 .u7-transfer, #aula-3-1 .u7-anatomy { grid-template-columns:1fr; gap:14px; }
+  #aula-3-1 .u7-anatomy > div:first-child { width:220px; max-width:100%; margin:auto; }
+  #aula-3-1 .u7-arrow .u7-direction { display:inline-block; transform:rotate(90deg); }
+  #aula-3-1 .u7-transfer > .u7-input, #aula-3-1 .u7-ticket { width:200px; max-width:100%; margin:auto; }
+  #aula-3-1 .u7-notes { grid-template-columns:1fr; justify-items:center; }
+  #aula-3-1 .u7-notes > div, #aula-3-1 .u7-outputs { width:240px; max-width:100%; margin:auto; }
+  #aula-3-1 .u7-transfer { gap:16px; }
+  #aula-3-1 .u7-untouched { flex-direction:column; gap:8px; }
+  #aula-3-1 .u7-untouched p { text-align:center; }
 }
 @media print {
-  #aula-1-7 .u7-figure { break-inside:avoid; }
+  #aula-3-1 .u7-figure { break-inside:avoid; }
 }
 </style>
 <svg class="u7-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -126,6 +127,7 @@ summary: Entender o saldo mostrado pela carteira, acompanhar o consumo de saída
 </div><figcaption id="caption-aula-1-7-referencia">Uma entrada aponta para a saída pelo par hash e índice; não apenas pelo endereço.</figcaption>
 </figure>
 <p>Para consumir uma saída, a transação precisa satisfazer a condição identificada pela credencial de pagamento. No caso de uma chave, isso exige a chave pública correspondente e uma assinatura válida. Se a credencial for de script, o gasto precisa satisfazer a regra desse script. Copiar o endereço ou conhecer a referência não fornece essa autorização.</p>
+<p>Vale fixar uma ideia que costuma passar batida: o endereço não é uma caixa onde o valor fica guardado. Ele é a condição que precisa ser satisfeita para gastar a saída. Em um endereço de chave, a condição é a assinatura. Em um endereço de script, a condição é o próprio código, que responde sim ou não à tentativa de gasto. Para enviar valor a um script, calcula-se o hash do script e usa-se esse hash como endereço; a partir dali, o valor só sai se a regra permitir.</p>
 
 <h3 id="aula-1-7-s3">3. O pagamento consome a saída inteira</h3>
 <p>Considere que Ana controla as duas saídas do exemplo e quer pagar 5 ADA a Bruno. Suponha uma taxa de 0,2 ADA para essa transação. A saída de 7 ADA é suficiente para cobrir os dois valores; a de 4 ADA pode ficar sem uso.</p>
@@ -145,7 +147,9 @@ summary: Entender o saldo mostrado pela carteira, acompanhar o consumo de saída
 </figure>
 <p>O troco pode voltar ao mesmo endereço de Ana, mas tem uma nova referência: <code>c9047f2a61bd…#1</code>. A antiga <code>8f3c2a91d6e4…#0</code> permanece no histórico como saída gasta e não pode ser usada novamente. A carteira agora soma os 4 ADA que ficaram intactos aos 1,8 ADA de troco e mostra 5,8 ADA.</p>
 <p>Se duas transações tentarem gastar a mesma saída, ambas podem ser preparadas, mas não podem efetivar esse gasto na mesma cadeia. Depois que uma consome a saída, a outra precisa ser reconstruída com entradas ainda disponíveis. Por isso, uma aplicação acompanha as referências usadas, além do saldo total.</p>
-<p>Em um pagamento simples de ADA, o valor das entradas deve cobrir o valor das saídas e a taxa. O troco precisa ser incluído na construção; ele não aparece automaticamente no ledger. A carteira ou o SDK costuma fazer essa seleção e esse cálculo. A taxa de uma transação real e o ADA mínimo de cada saída dependem de seus dados e dos parâmetros vigentes. Na próxima aula, calcularemos a taxa e definiremos a validade da transação.</p>
+<p>Em um pagamento simples de ADA, o valor das entradas deve cobrir o valor das saídas e a taxa. O troco precisa ser incluído na construção; ele não aparece automaticamente no ledger. A carteira ou o SDK costuma fazer essa seleção e esse cálculo. A taxa de uma transação real e o ADA mínimo de cada saída dependem de seus dados e dos parâmetros vigentes. Na Aula 6.1, calcularemos a taxa e definiremos a validade da transação.</p>
+<p>Duas consequências práticas aparecem antes de qualquer código. A primeira é o valor mínimo de ADA em cada saída. Uma saída pequena demais não compensa ser gasta, porque o custo de incluí-la na transação seria maior que o próprio valor; o resíduo que sobra disso é chamado de pó, ou <em>dust</em> na literatura em inglês. O mínimo cresce quando a saída carrega tokens ou dados, porque ocupa mais bytes no ledger, e é por isso que a carteira pede mais ADA para criar uma saída com ativo nativo do que para um pagamento simples.</p>
+<p>A segunda é que a taxa não funciona como leilão. Não existe disputa por espaço que faça o preço subir: a taxa depende do tamanho da transação em bytes e dos parâmetros da rede, e as transações são atendidas por ordem de chegada. Isso muda o planejamento, porque pagar mais não coloca a operação na frente.</p>
 
 <h3 id="aula-1-7-s4">4. O que o eUTxO acrescenta</h3>
 <p>Além de transferir valores, uma aplicação pode precisar guardar dados que serão usados para decidir um gasto futuro. O modelo <strong>eUTxO</strong>, ou <em>extended UTxO</em>, mantém o consumo e a criação de saídas e amplia o que uma regra de script pode verificar.</p>
@@ -154,9 +158,43 @@ summary: Entender o saldo mostrado pela carteira, acompanhar o consumo de saída
 <div><p>Esses dados são chamados de <strong>datum</strong>. Uma saída pode conter o datum ou o hash que o identifica. No segundo caso, quem a gasta fornece o dado correspondente quando ele é exigido pelo script.</p><p>O datum não é a regra de gasto. A regra é código: o script lê os dados e verifica as condições previstas para aquela transação.</p></div>
 </div>
 <p>Por exemplo, o datum pode registrar <code>versão = 3</code>, enquanto o script exige que uma atualização crie uma nova saída com <code>versão = 4</code>. A mudança ocorre pelo consumo da saída anterior e pela criação da sucessora, sem editar o datum da saída antiga. Quais sucessoras são exigidas depende da regra escrita no script.</p>
-<p>Ao gastar, a transação pode fornecer também um <strong>redeemer</strong>, com informações sobre a ação pretendida. O script verifica essa ação junto do datum e do contexto da transação. Vamos trabalhar com esses elementos na Aula 1.12; por enquanto, a distinção importante é entre o dado associado à saída e o código que decide se ela pode ser gasta.</p>
+<p>Ao gastar, a transação pode fornecer também um <strong>redeemer</strong>, com informações sobre a ação pretendida. O script verifica essa ação junto do datum e do contexto da transação. Vamos trabalhar com esses elementos na Aula 12.1; por enquanto, a distinção importante é entre o dado associado à saída e o código que decide se ela pode ser gasta.</p>
 
-<div class="activity"><div class="box-label">Atividade 1: selecione as entradas</div>
+<h3 id="aula-3-datum-metadata">5. Dois lugares para guardar informação</h3>
+<p>A transação oferece dois lugares distintos para informação, e confundi-los leva a decisões de arquitetura que não se sustentam depois. O <strong>datum</strong> pertence à saída. Ele fica no output, viaja com ele e pode ser lido por uma regra de gasto.</p>
+<p>A <strong>metadata</strong>, tecnicamente <em>auxiliary data</em>, fica na transação. Ela é anexada ao corpo, entra no histórico junto com a operação e não pertence a nenhuma saída. Um script não a lê para decidir um gasto: se a decisão depende daquele conteúdo, ele precisa estar no datum.</p>
+<figure class="fig u7-figure" id="fig-aula-3-datum-metadata" aria-labelledby="caption-aula-3-datum-metadata">
+<svg viewBox="0 0 720 250" role="img" aria-label="À esquerda, uma saída com o datum dentro dela; à direita, uma transação com a metadata anexada ao corpo, fora das saídas">
+<rect x="16" y="34" width="316" height="182" rx="10" fill="#e8f5ee" stroke="#247d72" stroke-width="3"/>
+<text x="38" y="66" style="font:700 17px var(--font-sans);fill:#176c64">SAÍDA</text>
+<text x="38" y="90" style="font:500 14px var(--font-sans);fill:#404040">o valor que a carteira soma</text>
+<rect x="38" y="108" width="272" height="88" rx="6" fill="#fff4e8" stroke="#ff8a00" stroke-width="3"/>
+<text x="54" y="134" style="font:700 15px var(--font-mono);fill:#b75f00">datum</text>
+<text x="54" y="158" style="font:500 14px var(--font-sans);fill:#404040">pertence a esta saída</text>
+<text x="54" y="180" style="font:500 14px var(--font-sans);fill:#404040">e a regra de gasto lê</text>
+<text x="174" y="238" text-anchor="middle" style="font:500 14px var(--font-sans);fill:#6f6a60">viaja com o output</text>
+
+<rect x="388" y="34" width="316" height="182" rx="10" fill="#fff7e3" stroke="#2f6787" stroke-width="3"/>
+<text x="410" y="66" style="font:700 17px var(--font-sans);fill:#2f6787">TRANSAÇÃO</text>
+<text x="410" y="90" style="font:500 14px var(--font-sans);fill:#404040">entradas, saídas e taxa</text>
+<path d="M410 108 H682" stroke="#2f6787" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6"/>
+<text x="410" y="134" style="font:500 14px var(--font-sans);fill:#404040">anexada ao corpo:</text>
+<rect x="470" y="150" width="216" height="52" rx="6" fill="#fff4e8" stroke="#ff8a00" stroke-width="3"/>
+<text x="484" y="172" style="font:700 14px var(--font-mono);fill:#b75f00">metadata</text>
+<text x="484" y="192" style="font:500 13px var(--font-sans);fill:#404040">auxiliary data</text>
+<text x="546" y="238" text-anchor="middle" style="font:500 14px var(--font-sans);fill:#6f6a60">fora das saídas</text>
+</svg>
+<figcaption id="caption-aula-3-datum-metadata">O datum fica dentro da saída e pode ser lido por uma regra. A metadata acompanha a transação e não é lida por script.</figcaption>
+</figure>
+<p>O critério é quem precisa ler. Se a regra de gasto decide com base na informação, o lugar é o datum. Se o objetivo é registrar uma declaração verificável que nenhuma regra consome, a metadata resolve e ocupa menos espaço.</p>
+<p>Nenhum dos dois é confidencial. Em rede pública, o datum inline aparece no output e a metadata aparece na transação. Quando o conteúdo é sensível, o que se publica é um compromisso, e o dado fica fora da rede. A Aula 4.1 trata desse caso.</p>
+<div class="activity"><div class="box-label">Atividade 1: onde a informação deve morar</div>
+<p>Atende ao Objetivo 4. Uma equipe quer liberar a transferência de um lote apenas se duas condições valerem: o comprador autorizou a operação e o prazo de garantia está vigente. A equipe pretende publicar as duas condições como metadata da transação de emissão e conferi-las na hora do gasto.</p>
+<ol><li>Onde as condições precisam estar para que uma regra consiga verificá-las?</li><li>Que informação sobre o lote pode ficar em metadata sem prejudicar essa verificação?</li><li>O que essa escolha muda no valor mínimo da saída?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>As condições que a regra precisa avaliar têm de estar no datum da saída, porque o script não lê a metadata da transação que o criou. A metadata pode registrar a declaração do lote, como a data de emissão e a referência da inspeção, que serve para auditoria mas não para autorizar o gasto. Publicar os dados no datum aumenta o valor mínimo de ADA da saída, porque a saída passa a ocupar mais bytes. Trocar a condição de autorização por metadata deixaria o script sem nada para decidir, e o gasto passaria a depender apenas de quem assina.</p></div></details>
+</div>
+
+<div class="activity"><div class="box-label">Atividade 2: selecione as entradas</div>
 <p>Você tem três saídas disponíveis: 7 ADA, 4 ADA e 1 ADA. Quer fazer um pagamento de 8 ADA, com taxa de 0,2 ADA.</p>
 <form class="activity-quiz" id="quiz-aula-1-7-a1" data-answer="answer-aula-1-7-a1">
 <fieldset class="quiz-question"><legend>Qual construção cobre o pagamento e a taxa usando o menor número de entradas?</legend><div class="quiz-options">
@@ -172,7 +210,7 @@ summary: Entender o saldo mostrado pela carteira, acompanhar o consumo de saída
 </div></details>
 </div>
 
-<div class="activity"><div class="box-label">Atividade 2: acompanhe a referência</div>
+<div class="activity"><div class="box-label">Atividade 3: acompanhe a referência</div>
 <p>No pagamento ilustrado, <code>8f3c2a91d6e4…#0</code> foi consumida, <code>c9047f2a61bd…#1</code> recebeu o troco e <code>2b7e4d90a6c1…#0</code> permaneceu intacta. O troco foi enviado ao mesmo endereço da saída consumida.</p>
 <form class="activity-quiz" id="quiz-aula-1-7-a2" data-answer="answer-aula-1-7-a2">
 <fieldset class="quiz-question"><legend>Quais referências ficam disponíveis para quem fez o pagamento?</legend><div class="quiz-options">
@@ -193,5 +231,10 @@ summary: Entender o saldo mostrado pela carteira, acompanhar o consumo de saída
 <li>Uma entrada identifica a saída pelo hash da transação que a criou e pelo índice. O endereço identifica a condição de gasto.</li>
 <li>A saída selecionada é consumida inteira. Pagamento e troco têm novas referências; saídas não utilizadas permanecem disponíveis.</li>
 <li>No eUTxO, o datum fornece dados associados à saída. O script contém a regra que usa esses dados para verificar um gasto.</li>
-</ul></div>
-<div class="bridge"><h3>Próxima aula</h3><p>O pagamento fechou a conta porque já tínhamos um valor de taxa. Na próxima aula, veremos como calcular esse custo a partir dos bytes da transação e dos parâmetros da rede, definir sua validade e usar a carteira para assinar e submeter o resultado.</p></div>
+<li>O endereço é uma condição de gasto. Enviar valor a um script significa calcular o hash do script e usá-lo como endereço.</li>
+<li>Cada saída precisa de um valor mínimo de ADA, que cresce quando ela carrega tokens ou dados.</li>
+<li>Datum pertence à saída e pode ser lido por uma regra. Metadata pertence à transação e não decide gasto.</li>
+</ul><p>Se você não conseguir explicar por que uma saída de 7 ADA não pode pagar 5 ADA sem gerar troco, releia a seção 3 e refaça a Atividade 2.</p>
+</div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-3-2">Aula 3.2: Ler o ledger pela API</a></p></div>

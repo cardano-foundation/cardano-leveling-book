@@ -1,0 +1,260 @@
+---
+title: Da frase de recuperação à chave de assinatura
+map_title: Da frase de recuperação à chave de assinatura
+summary: 'A frase que reconstrói a carteira, os caminhos da CIP-1852 e as duas chaves que nunca saem do signer.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar o que a frase de recuperação reconstrói e por que ela não é um endereço;</li>
+<li>descrever por que a derivação é determinística e o que o caminho de derivação seleciona;</li>
+<li>derivar um endereço e dois key hashes a partir de uma frase de teste e conferir com a referência;</li>
+<li>separar o que pode ser publicado do que precisa permanecer no signer;</li>
+<li>explicar o que uma frase comprometida permite a quem a obtém.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>A aula <a href="#aula-5-1">5.1</a> tratou de chaves e assinaturas, e a <a href="#aula-5-2">5.2</a> mostrou como um endereço carrega credenciais. Aqui as duas se juntam: você vai ver de onde vêm as chaves que assinam e as que formam o endereço.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se a frase reconstrói tudo, o que exatamente precisa ficar secreto?</p></div></div>
+
+<h3 id="aula-5-3-s1">1. A frase que reconstrói a carteira</h3>
+<p>Antes de mostrar o endereço, uma carteira nova pede que você anote a frase de recuperação, normalmente 24 palavras. Elas não são um código que a carteira guarda em algum lugar. São o material de onde todas as chaves daquela carteira são calculadas.</p>
+<p>Por isso a frase funciona ao mesmo tempo como login e senha. A ordem das palavras importa: a mesma lista embaralhada produz outra carteira. Cada palavra vem de uma lista de 2.048, e a combinação é sorteada na criação, não escolhida por você.</p>
+<p>É comum tratar a frase como backup do endereço. O endereço é uma das coisas que se perdem e se recuperam, mas não é o que se guarda. Guarda-se a frase. Endereços mudam com o uso e a frase continua a mesma.</p>
+<p>Também não existe operação para trocar a frase. Trocar a frase é criar outra carteira, e a anterior continua existindo.</p>
+<p>No ambiente de prática, a frase vai para um arquivo de texto para que o código consiga lê-la. Isso é exceção didática em carteira de teste. Em uma carteira real, a frase não fica em arquivo no computador, nem em foto, nem em conversa.</p>
+
+<h3 id="aula-5-3-s2">2. A mesma frase produz sempre as mesmas chaves</h3>
+<p>Restaurar uma carteira em outro aplicativo funciona porque o cálculo é determinístico: a mesma frase, no mesmo caminho, produz as mesmas chaves. A carteira não guarda as chaves em um servidor; ela recalcula quando precisa.</p>
+<p>O caminho segue a <a href="https://cips.cardano.org/cip/CIP-1852">CIP-1852</a>. Duas rotas aparecem em toda carteira Cardano: <code>m/1852'/1815'/0'/0/0</code> para pagamento e <code>m/1852'/1815'/0'/2/0</code> para stake. Os números 1852 e 1815 são as datas de nascimento e de morte de Ada Lovelace, que dá nome ao ADA.</p>
+<p>O caminho não é uma senha. Ele seleciona qual chave, entre as muitas que a mesma frase pode gerar, você quer usar. É por isso que uma frase só consegue produzir contas e endereços diferentes sem que você crie frases novas.</p>
+<figure class="fig deck-figure" id="aula-5-3-derivacao-fig">
+<style>
+#aula-5-3-derivacao-fig .dv-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-5-3-derivacao-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-5-3-derivacao-fig .t { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-5-3-derivacao-fig .mono { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink); }
+#aula-5-3-derivacao-fig .mono-dim { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink-dim); }
+#aula-5-3-derivacao-fig .note { font-size:10.5px; fill:var(--ink-dim); }
+#aula-5-3-derivacao-fig .panel-1 { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-5-3-derivacao-fig .panel-2 { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-5-3-derivacao-fig .panel-3 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-5-3-derivacao-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:1.5; stroke-linejoin:round; }
+#aula-5-3-derivacao-fig .box-blue { fill:var(--paper); stroke:var(--deck-blue); stroke-width:1.5; stroke-linejoin:round; }
+#aula-5-3-derivacao-fig .tag { font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.1em; fill:var(--deck-orange-dark); }
+#aula-5-3-derivacao-fig .badge { font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.09em; fill:var(--deck-blue); }
+#aula-5-3-derivacao-fig .arrow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Da frase de recuperação aos dois caminhos de derivação e às duas chaves de assinatura">
+<svg class="dv-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 340" role="img" aria-labelledby="dv-title dv-desc">
+<title id="dv-title">Da frase aos dois caminhos e às duas chaves</title>
+<desc id="dv-desc">A frase de 24 palavras não é um endereço: dela derivam todas as chaves da carteira. Dois caminhos da CIP-1852 aparecem em toda carteira Cardano, o de pagamento e o de stake. Cada caminho produz uma chave de assinatura, e as duas permanecem no signer.</desc>
+<defs><marker id="dv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker></defs>
+
+<rect class="panel-1" x="8" y="8" width="352" height="324" rx="3"/>
+<text class="k" x="28" y="38">SEGREDO DE RECUPERAÇÃO</text>
+<text class="t" x="28" y="64">A frase de recuperação</text>
+<rect class="box" x="28" y="84" width="312" height="76" rx="3"/>
+<text class="mono" x="44" y="112">abandon × 23</text>
+<text class="mono" x="44" y="136">about</text>
+<text class="mono-dim" x="44" y="154">24 palavras, nesta ordem</text>
+<text class="tag" x="28" y="186">BIP-39</text>
+<text class="note" x="28" y="214">A ordem das palavras importa.</text>
+<text class="note" x="28" y="234">A frase não é um endereço nem</text>
+<text class="note" x="28" y="252">uma senha que se possa trocar.</text>
+<text class="note" x="28" y="282">Do mesmo material saem todas</text>
+<text class="note" x="28" y="300">as chaves daquela carteira.</text>
+
+<path class="arrow" d="M364 160 H386" marker-end="url(#dv-arrow)"/>
+
+<rect class="panel-2" x="390" y="8" width="352" height="324" rx="3"/>
+<text class="k" x="410" y="38">CAMINHOS DE DERIVAÇÃO</text>
+<text class="t" x="410" y="64">O caminho escolhe a chave</text>
+<rect class="box" x="410" y="92" width="312" height="56" rx="3"/>
+<text class="mono" x="424" y="118">m/1852'/1815'/0'/0/0</text>
+<text class="mono-dim" x="424" y="136">chave de pagamento</text>
+<rect class="box" x="410" y="160" width="312" height="56" rx="3"/>
+<text class="mono" x="424" y="186">m/1852'/1815'/0'/2/0</text>
+<text class="mono-dim" x="424" y="204">chave de stake</text>
+<text class="tag" x="410" y="244">CIP-1852</text>
+<text class="note" x="410" y="272">1852 e 1815 são as datas de</text>
+<text class="note" x="410" y="290">Ada Lovelace. O caminho não</text>
+<text class="note" x="410" y="308">é uma senha; ele seleciona.</text>
+
+<path class="arrow" d="M746 160 H768" marker-end="url(#dv-arrow)"/>
+
+<rect class="panel-3" x="772" y="8" width="360" height="324" rx="3"/>
+<text class="k" x="792" y="38">O QUE A FRASE PRODUZ</text>
+<text class="t" x="792" y="64">Duas chaves de assinatura</text>
+<rect class="box-blue" x="792" y="92" width="320" height="56" rx="3"/>
+<text class="mono" x="806" y="118">payment signing key</text>
+<text class="mono-dim" x="806" y="136">autoriza o gasto dos valores</text>
+<rect class="box-blue" x="792" y="160" width="320" height="56" rx="3"/>
+<text class="mono" x="806" y="186">stake signing key</text>
+<text class="mono-dim" x="806" y="204">delegação, recompensas e voto</text>
+<text class="badge" x="792" y="244">PERMANECEM NO SIGNER</text>
+<text class="note" x="792" y="272">Nenhuma das duas entra no</text>
+<text class="note" x="792" y="290">endereço nem é enviada na</text>
+<text class="note" x="792" y="308">transação.</text>
+</svg>
+</div>
+<figcaption>A frase não é backup do endereço: é o material que gera as chaves, e o caminho decide qual chave de cada conta. Restaurar uma carteira em outro aplicativo funciona porque esse cálculo se repete.</figcaption>
+</figure>
+<div class="activity"><div class="box-label">Atividade 1: a mesma frase em duas carteiras</div>
+<p>Atende ao Objetivo 2. Duas carteiras compatíveis recebem a mesma frase de recuperação e o mesmo caminho <code>m/1852'/1815'/0'/0/0</code>. Uma está conectada a uma rede de teste e a outra, à mainnet.</p>
+<form class="activity-quiz" id="quiz-aula-5-3-derivacao" data-answer="answer-aula-5-3-derivacao">
+<fieldset class="quiz-question"><legend>O que se espera das chaves derivadas?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-5-3-derivacao" type="radio" value="a"/><span class="quiz-option-text">Chaves diferentes, porque cada aplicativo sorteia o material na primeira execução.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-5-3-derivacao" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A mesma chave de pagamento nas duas, e endereços com prefixos diferentes por causa da rede.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-5-3-derivacao" type="radio" value="c"/><span class="quiz-option-text">A mesma chave apenas se as duas estiverem na mesma rede, porque o caminho depende dela.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-5-3-derivacao" type="radio" value="d"/><span class="quiz-option-text">Não é possível saber sem comparar as senhas de acesso das duas carteiras.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-5-3-derivacao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A derivação depende da frase e do caminho, não do aplicativo nem da rede escolhida. O que a rede muda é o header do endereço, e por isso a forma textual começa com <code>addr_test1</code> em teste e <code>addr1</code> na mainnet. A opção A descreve uma carteira aleatória, que não seria recuperável pela frase. A opção C inverte a dependência: a rede não participa do caminho. A opção D fala de uma senha que não existe nesse cálculo.</p>
+</div></details>
+</div>
+
+<h3 id="aula-5-3-s3">3. Dois ramos da mesma chave</h3>
+<p>Os dois caminhos terminam em duas chaves de assinatura. A de pagamento autoriza gastar o valor que está no endereço. A de stake participa da delegação, do saque de recompensas e, na governança, da delegação de voto.</p>
+<p>As duas permanecem no signer. O que circula é a parte pública. Quando a carteira assina, o que vai para a transação é a chave de verificação e a assinatura, no conjunto de testemunhas. O ledger calcula o hash da chave de verificação, compara com a credencial do endereço e, se coincidir, verifica a assinatura sobre o corpo da transação, como na aula 5.2.</p>
+<p>Quem tem o endereço não consegue assinar. O endereço publica o hash de uma chave de verificação; produzir a assinatura exige o material privado, que nunca aparece na transação.</p>
+<figure class="fig deck-figure" id="aula-5-3-ramos-fig">
+<style>
+#aula-5-3-ramos-fig .rm-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-5-3-ramos-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-5-3-ramos-fig .mono { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-5-3-ramos-fig .mono-dim { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-5-3-ramos-fig .note { font-size:10.5px; fill:var(--ink-dim); }
+#aula-5-3-ramos-fig .lane-a { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-5-3-ramos-fig .lane-b { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-5-3-ramos-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:1.5; stroke-linejoin:round; }
+#aula-5-3-ramos-fig .box-blue { fill:var(--paper); stroke:var(--deck-blue); stroke-width:1.5; stroke-linejoin:round; }
+#aula-5-3-ramos-fig .box-secret { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-dasharray:6 5; }
+#aula-5-3-ramos-fig .op { fill:var(--paper); stroke:var(--ink); stroke-width:1.5; }
+#aula-5-3-ramos-fig .op-text { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-5-3-ramos-fig .arrow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-5-3-ramos-fig .link { fill:none; stroke:var(--deck-orange); stroke-width:1.5; stroke-dasharray:6 5; }
+#aula-5-3-ramos-fig .badge { font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.09em; fill:var(--deck-orange-dark); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O ramo público que forma o endereço e o ramo secreto que produz a assinatura">
+<svg class="rm-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 320" role="img" aria-labelledby="rm-title rm-desc">
+<title id="rm-title">Dois ramos da mesma chave</title>
+<desc id="rm-desc">No ramo público, a chave de verificação passa por BLAKE2b-224 e produz o key hash de 28 bytes, que vira a credencial de pagamento do endereço. No ramo secreto, a chave de assinatura assina o corpo da transação e a assinatura segue junto com a chave de verificação no conjunto de testemunhas. A mesma chave de verificação aparece nos dois ramos.</desc>
+<defs><marker id="rm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker></defs>
+
+<rect class="lane-a" x="8" y="8" width="1124" height="140" rx="3"/>
+<text class="k" x="28" y="34">RAMO PÚBLICO · FORMA O ENDEREÇO</text>
+<rect class="box-blue" x="40" y="52" width="180" height="52" rx="3"/>
+<text class="mono" x="130" y="74">chave de verificação</text>
+<text class="mono-dim" x="130" y="92">vkey · 32 bytes</text>
+<path class="arrow" d="M228 78 H266" marker-end="url(#rm-arrow)"/>
+<circle class="op" cx="308" cy="78" r="34"/>
+<text class="op-text" x="308" y="75">BLAKE2b</text>
+<text class="op-text" x="308" y="87">-224</text>
+<path class="arrow" d="M344 78 H382" marker-end="url(#rm-arrow)"/>
+<rect class="box" x="390" y="52" width="180" height="52" rx="3"/>
+<text class="mono" x="480" y="74">key hash</text>
+<text class="mono-dim" x="480" y="92">28 bytes</text>
+<path class="arrow" d="M578 78 H616" marker-end="url(#rm-arrow)"/>
+<rect class="box" x="624" y="52" width="200" height="52" rx="3"/>
+<text class="mono" x="724" y="74">credencial de pagamento</text>
+<text class="mono-dim" x="724" y="92">tipo + 28 bytes</text>
+<path class="arrow" d="M832 78 H870" marker-end="url(#rm-arrow)"/>
+<rect class="box-blue" x="878" y="52" width="230" height="52" rx="3"/>
+<text class="mono" x="993" y="74">endereço</text>
+<text class="mono-dim" x="993" y="92">header + credenciais</text>
+
+<rect class="lane-b" x="8" y="172" width="1124" height="140" rx="3"/>
+<text class="k" x="28" y="198">RAMO SECRETO · PRODUZ A ASSINATURA</text>
+<rect class="box-secret" x="40" y="216" width="180" height="52" rx="3"/>
+<text class="mono" x="130" y="238">chave de assinatura</text>
+<text class="mono-dim" x="130" y="256">fica no signer</text>
+<path class="arrow" d="M228 242 H266" marker-end="url(#rm-arrow)"/>
+<circle class="op" cx="308" cy="242" r="34"/>
+<text class="op-text" x="308" y="245">assinar</text>
+<path class="arrow" d="M344 242 H382" marker-end="url(#rm-arrow)"/>
+<rect class="box" x="390" y="216" width="180" height="52" rx="3"/>
+<text class="mono" x="480" y="238">assinatura</text>
+<text class="mono-dim" x="480" y="256">sobre o corpo da tx</text>
+<path class="arrow" d="M578 242 H616" marker-end="url(#rm-arrow)"/>
+<rect class="box" x="624" y="216" width="200" height="52" rx="3"/>
+<text class="mono" x="724" y="238">conjunto de testemunhas</text>
+<text class="mono-dim" x="724" y="256">vkey + assinatura</text>
+<path class="arrow" d="M832 242 H870" marker-end="url(#rm-arrow)"/>
+<rect class="box-blue" x="878" y="216" width="230" height="52" rx="3"/>
+<text class="mono" x="993" y="238">transação</text>
+<text class="mono-dim" x="993" y="256">corpo + testemunhas</text>
+
+<path class="link" d="M130 104 V150 H724 V212" marker-end="url(#rm-arrow)"/>
+<text class="note" x="430" y="142">a vkey do witness é a mesma deste ramo</text>
+<text class="badge" x="854" y="296">A CHAVE DE ASSINATURA NUNCA É ENVIADA</text>
+</svg>
+</div>
+<figcaption>Os dois ramos partem da mesma chave. O público forma a credencial que aparece no endereço; o secreto produz a assinatura que a acompanha no conjunto de testemunhas.</figcaption>
+</figure>
+<div class="activity"><div class="box-label">Atividade 2: o que pode circular</div>
+<p>Atende ao Objetivo 4. Um integrador pede dados para conferir uma assinatura que a sua organização produziu em uma transação. Ele não vai assinar nada em seu nome.</p>
+<form class="activity-quiz" id="quiz-aula-5-3-publico" data-answer="answer-aula-5-3-publico">
+<fieldset class="quiz-question"><legend>Qual conjunto você pode entregar sem dar a ele a capacidade de assinar?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-5-3-publico" type="radio" value="a"/><span class="quiz-option-text">A chave de verificação e a frase de recuperação, para que ele recalcule as chaves.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-5-3-publico" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A chave de verificação, a assinatura e o key hash que aparece no endereço.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-5-3-publico" type="radio" value="c"/><span class="quiz-option-text">A chave de assinatura, porque ela só serve para assinar e não revela a conta.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-5-3-publico" type="radio" value="d"/><span class="quiz-option-text">A frase, porque é o backup e não o material usado no dia a dia.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-5-3-publico"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A chave de verificação, o key hash e a assinatura são o que o próprio ledger usa, e todos circulam em uma transação pública. As opções A e D entregam a frase, que reconstrói as duas chaves e encerra a custódia. A opção C entrega a chave de assinatura, que é o segredo em si; sem ela, o integrador passa a assinar como se fosse você, e a verificação não distingue os dois.</p>
+</div></details>
+</div>
+
+<h3 id="aula-5-3-s4">4. Derivar e conferir</h3>
+<p>O exemplo usa a frase pública de teste que aparece nos vetores da literatura. Ele deriva os dois caminhos, calcula os hashes e monta o endereço base. Nenhuma informação privada real entra no código.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="hdwallet-derivation-reference" data-exercise-version="1"><code class="language-python">from pycardano import HDWallet, Address, Network, PaymentVerificationKey, StakeVerificationKey
+
+frase = "abandon " * 11 + "about"
+
+raiz = HDWallet.from_mnemonic(frase)
+pagamento = raiz.derive_from_path("m/1852'/1815'/0'/0/0")
+stake = raiz.derive_from_path("m/1852'/1815'/0'/2/0")
+
+pagamento_hash = PaymentVerificationKey.from_primitive(pagamento.public_key).hash()
+stake_hash = StakeVerificationKey.from_primitive(stake.public_key).hash()
+
+endereco = Address(pagamento_hash, stake_hash, Network.TESTNET)
+
+print(endereco)
+print(pagamento_hash)
+print(stake_hash)
+</code></pre>
+<p>A saída de referência tem três linhas: o endereço <code>addr_test1qq8ac7…t5dmn</code>, o key hash de pagamento <code>0fdc78…bf42</code> e o key hash de stake <code>e55789…d176</code>. Se as três coincidirem, o seu cálculo aplicou as mesmas regras da carteira.</p>
+<p>Quando algo diverge, a comparação ajuda a localizar o erro. Hashes iguais com endereço diferente apontam para a rede escolhida na última etapa. Hashes diferentes apontam para a frase ou para o caminho, nessa ordem, porque o caminho errado produz chaves válidas para outra conta e não um erro de execução.</p>
+
+<h3 id="aula-5-3-s5">5. Uma conta, vários endereços</h3>
+<p>Na mesma conta, mudar o índice do endereço troca a credencial de pagamento e mantém a de stake. É o que a demonstração em aula mostra ao criar o segundo endereço: ele começa diferente, tem outro key hash de pagamento e repete o key hash de stake do primeiro.</p>
+<p>Daí vêm dois comportamentos da carteira. Ela apresenta vários endereços de recebimento e uma única conta de delegação. E mover o saldo entre endereços da mesma conta não muda a participação em stake, porque a credencial de stake continua a mesma.</p>
+<p>Guardar um endereço para receber é uma escolha de organização, não um backup. Se o endereço se perder, a frase e o caminho o reconstroem.</p>
+
+<h3 id="aula-5-3-s6">6. O que uma frase comprometida permite</h3>
+<p>Quem obtém a frase reconstrói as duas chaves em qualquer carteira compatível, sem precisar do seu computador nem do arquivo da carteira. Apagar o arquivo, o print ou a mensagem não desfaz a cópia.</p>
+<p>O que resolve é tratar as chaves como comprometidas: criar outra carteira, mover os ativos e refazer a delegação. A carteira anterior continua existindo, agora com uma chave que outra pessoa também tem.</p>
+<p>Backups entram na mesma conta. Um papel em local conhecido, uma foto na galeria e um arquivo no repositório são o mesmo risco em embalagens diferentes. O cuidado não está no formato, e sim em quem consegue chegar até ele.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: o print que vazou</div>
+<p>Atende ao Objetivo 5. A frase de recuperação de uma carteira de produção apareceu em um print enviado ao grupo de suporte. A equipe apagou a mensagem em todos os aparelhos e continuou usando a carteira.</p>
+<ol><li>O que a exclusão da mensagem resolve?</li><li>O que a equipe precisa fazer para encerrar o risco?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A exclusão não resolve nada da custódia: quem viu o print pode ter guardado uma cópia, e a frase continua válida. A equipe precisa tratar as duas chaves como comprometidas, criar outra carteira com frase nova, mover os ativos e refazer a delegação. A carteira anterior segue existindo e precisa ser abandonada, porque não há operação que invalide a frase antiga.</p></div></details>
+</div>
+
+<div class="activity"><div class="box-label">Atividade 4: endereço não é backup</div>
+<p>Atende aos Objetivos 1 e 3. Uma pessoa guardou apenas o endereço de recebimento, anotado no papel, porque ouviu dizer que é ele que identifica a conta.</p>
+<ol><li>Por que esse papel não recupera a carteira?</li><li>O que ela precisa guardar, e onde?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>O endereço é resultado do cálculo: contém o header e as credenciais, e não permite reconstruir as chaves de assinatura. Sem a frase e o caminho, ninguém produz a assinatura que o endereço exige. Ela precisa guardar a frase de recuperação fora do computador, em local controlado, e manter o endereço apenas como dado de recebimento. Um endereço perdido pode ser derivado de novo; uma frase perdida não.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>A frase de recuperação gera as chaves. O endereço é consequência delas, não um backup.</li>
+<li>A derivação é determinística: mesma frase e mesmo caminho produzem as mesmas chaves, em qualquer carteira compatível.</li>
+<li>A CIP-1852 separa os caminhos de pagamento e de stake, e o caminho não é uma senha.</li>
+<li>O que circula é a chave de verificação, o key hash, o endereço e a assinatura. A chave de assinatura permanece no signer.</li>
+<li>Uma conta pode ter muitos endereços de recebimento e uma única credencial de stake.</li>
+<li>Frase comprometida não se conserta: cria-se outra carteira e migram-se os ativos.</li>
+</ul><p>Se você não conseguir explicar por que o endereço não substitui a frase, releia a seção 1, refaça a Atividade 4 e consulte as referências do módulo.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-6-1">Aula 6.1: O que a carteira assina</a></p></div>

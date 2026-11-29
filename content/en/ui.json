@@ -34,6 +34,8 @@
   "correctFeedback": "Correct.",
   "incorrectFeedback": "Not yet. Compare your answer with the feedback for each item.",
   "checkAgain": "Check again",
+  "activityDone": "Done",
+  "activityWrong": "Review",
   "correctOne": "question correct",
   "correctMany": "questions correct",
   "answerBelowSuffix": ". The answer is shown below.",

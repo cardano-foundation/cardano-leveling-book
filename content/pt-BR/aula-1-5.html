@@ -1,121 +1,424 @@
 ---
-title: Endereços Shelley, credenciais e rede
-short_title: Endereços Shelley e credenciais
-map_title: Endereços e credenciais
-summary: Distinguir pagamento e stake, comparar base, enterprise e reward e interpretar a rede de um endereço.
+title: Como uma blockchain organiza registros
+map_title: Como uma blockchain organiza registros
+summary: 'As peças de uma rede pública, quem opera os nós, por onde a aplicação acessa, como a rede se atualiza e o que uma confirmação permite afirmar.'
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Distinguir as funções das credenciais de pagamento e de stake.</li>
-<li>Comparar os formatos base, enterprise e reward e reconhecer o uso de credenciais de chave ou de script.</li>
-<li>Inspecionar um endereço com uma biblioteca e explicar por que testnet não identifica uma rede de teste específica.</li>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>separar as funções de nó, consenso, ledger e acesso em uma rede pública;</li>
+<li>diagnosticar em qual camada investigar uma falha observada;</li>
+<li>explicar por que um slot pode terminar sem bloco e por que um bloco carrega várias transações;</li>
+<li>explicar como o stake participa da seleção de líderes e por que ele não garante bloco;</li>
+<li>escolher uma rota de acesso para uma aplicação e dizer o que ela transfere para terceiros;</li>
+<li>distinguir um ramo temporário perto da ponta de uma atualização de protocolo coordenada;</li>
+<li>distinguir o papel de uma CIP, a decisão de governança e o valor que a rede aplica em cada momento.</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome bytes, codificações, hashes e assinaturas do Módulo 0. A separação entre aplicação e rede e a participação associada ao stake, vistas neste módulo, ajudam a interpretar as funções do endereço.</p>
-<div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que um endereço informa sobre pagamento, stake e rede, e o que ele não permite concluir sozinho?</p></div></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a coordenação entre participantes na <a href="#aula-1-1">Aula 1.1</a>, o percurso das blockchains na <a href="#aula-1-2">Aula 1.2</a>, as camadas da evidência na <a href="#aula-1-3">Aula 1.3</a> e os hashes da <a href="#aula-1-4">Aula 1.4</a>. Agora vamos abrir a rede por dentro: quem guarda o histórico, quem ordena os blocos, quem decide o que o estado aceita e por onde a sua aplicação chega até ela.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se dois participantes recebem pedidos incompatíveis, como chegam a um estado que ambos possam conferir?</p></div></div>
 
-<h3 id="aula-1-5-s1">1. O que está por trás do endereço</h3>
-<p>Ao preparar um recebimento, uma aplicação precisa indicar para onde o valor será destinado e sob qual condição ele poderá ser gasto. Na Cardano, o endereço carrega informações sobre essa condição. Ele não é apenas o nome de uma conta nem uma chave privada que deve ser entregue a quem vai pagar.</p>
-<p>Os formatos introduzidos com Shelley continuam em uso nas eras seguintes. A <a href="https://cips.cardano.org/cip/CIP-0019">CIP-19</a> descreve sua estrutura: um <strong>header</strong>, ou cabeçalho, identifica o tipo e a rede; os bytes seguintes identificam as credenciais previstas por aquele tipo.</p>
-<p>Uma <strong>credencial</strong> identifica uma chave pública ou um script por meio de um hash. No caso de uma chave, Cardano usa BLAKE2b-224 para produzir esse hash de 28 bytes. A chave privada permanece fora do endereço.</p>
+<h3 id="aula-1-5-concorrencia">1. Uma cópia não decide qual pedido vale</h3>
+<p>Dois sistemas recebem pedidos para reservar o mesmo horário de um equipamento. Antes de receber o pedido do outro, cada um verifica que o horário está livre. Os dois pedidos são válidos: mensagem bem-formada, chave correta, valor disponível. Se cada cópia decidir sozinha, o equipamento termina com duas reservas que não podem valer ao mesmo tempo.</p>
+<p>Um banco central resolve isso com uma atualização atômica. O primeiro pedido ocupa o horário, e o segundo encontra o estado já alterado e é recusado. Com organizações independentes mantendo o registro, esse ponto único não existe. Elas precisam concordar sobre quais operações entram e em que ordem, mesmo recebendo mensagens em momentos diferentes.</p>
+<p>Conferir uma assinatura ou recalcular um hash não resolve o problema. As duas coisas dizem algo sobre um objeto isolado, e a decisão aqui é sobre a ordem entre objetos. O gasto duplo da <a href="#aula-1-2">Aula 1.2</a> é o caso mais conhecido, e não é o único: qualquer recurso que só pode ser usado uma vez cria a mesma disputa.</p>
+<p>Na Cardano, a família Ouroboros usa prova de participação para coordenar a produção de blocos e a seleção da cadeia. As regras de validade continuam decidindo o que pode alterar o estado. São funções diferentes, e o resto da aula abre cada uma.</p>
 
-<h3 id="aula-1-5-s2">2. Pagamento e stake são funções separadas</h3>
-<p>A <strong>credencial de pagamento</strong> identifica a autorização necessária para gastar os valores destinados ao endereço. Quando é uma credencial de chave, a transação apresenta a chave pública correspondente e uma assinatura válida. Quando é de script, o gasto precisa satisfazer a regra identificada por esse script.</p>
-<p>A <strong>credencial de stake</strong> participa de operações como delegação para uma stake pool e saque de recompensas. Na governança atual, também é usada para delegar poder de voto a um DRep. Controlar essa credencial não concede a autorização de gasto da credencial de pagamento.</p>
-<p>Uma carteira normalmente gerencia as duas funções, mas usa chaves distintas para elas. É possível combinar uma credencial de pagamento e uma de stake controladas por responsáveis diferentes. Essa separação permite decidir quem movimenta os valores e quem administra a participação associada ao stake.</p>
-<h4>Uma carteira, vários endereços</h4>
-<p>Carteiras hierárquicas podem derivar várias chaves a partir do mesmo material de recuperação, seguindo um esquema como o da <a href="https://cips.cardano.org/cip/CIP-1852">CIP-1852</a>. Por isso, uma carteira pode apresentar vários endereços, em vez de um único identificador fixo. Ela consulta o ledger para encontrar os valores associados a eles.</p>
-<p>A frase de recuperação permite reconstruir chaves em uma carteira compatível. Ela não é um endereço de recebimento e não deve ser fornecida a um dApp ou a quem vai enviar um pagamento.</p>
-
-<h3 id="aula-1-5-s3">3. Base, enterprise e reward</h3>
-<p>Vamos comparar três formatos que aparecem nas aplicações. A diferença está nas credenciais que cada um reúne e na função que exerce.</p>
-<h4>Base: pagamento e stake</h4>
-<p>Um <strong>base address</strong> reúne uma credencial de pagamento e uma de stake. Pode receber valores e associar o ADA daquele endereço à participação em stake. Ter as duas partes no mesmo endereço não mistura suas autorizações.</p>
-<h4>Enterprise: apenas pagamento</h4>
-<p>Um <strong>enterprise address</strong> tem a credencial de pagamento, sem a parte de stake. Permite recebimentos e gastos, mas o ADA nesse endereço não fica associado a uma credencial de stake para delegação.</p>
-<h4>Reward: conta de recompensas</h4>
-<p>Um <strong>reward address</strong>, também chamado de stake address, identifica uma conta de recompensas pela credencial de stake. Ele aparece em operações como o saque dessas recompensas. Não pode ser usado como destino de uma saída de transação para receber ADA ou tokens. O saque leva as recompensas dessa conta para um endereço de pagamento.</p>
-<style id="aula-1-5-address-structure-styles">
-/* Component order follows CIP-19 and the CIMATEC address-decode slides.
-   Hash pills reuse the workshop visual library's anchor geometry. */
-#aula-1-5 .address-structure { width:100%; margin:28px 0; font-family:var(--font-sans); }
-#aula-1-5 .as-row { display:grid; grid-template-columns:95px 68px minmax(0,1fr) minmax(0,1fr) 65px; gap:10px; align-items:center; padding:14px 0; }
-#aula-1-5 .as-label { color:var(--ink); font-size:16px; font-weight:600; }
-#aula-1-5 .as-header { padding:10px 4px; border:1px solid var(--ink-dim); border-radius:3px; color:var(--ink); text-align:center; font-size:13px; }
-#aula-1-5 .as-credential { padding:10px 7px; border:2px solid var(--deck-orange-dark); border-radius:999px; background:var(--deck-orange-fill); color:var(--ink); text-align:center; font-size:15px; }
-#aula-1-5 .as-header small, #aula-1-5 .as-credential small { display:block; color:var(--ink-dim); font-size:13px; margin-top:3px; }
-#aula-1-5 .as-size { color:var(--ink); text-align:right; font-size:14px; }
-@media (max-width:600px) {
-  #aula-1-5 .as-row { grid-template-columns:56px minmax(0,1fr) minmax(0,1fr); gap:8px; padding:14px 0 18px; }
-  #aula-1-5 .as-label { grid-column:1 / -1; }
-  #aula-1-5 .as-size { grid-column:1 / -1; }
-  #aula-1-5 .as-credential { font-size:13px; padding:10px 4px; }
-}
-@media print { #aula-1-5 .address-structure { break-inside:avoid; } }
+<h3 id="aula-1-5-pecas">2. As quatro peças de uma rede pública</h3>
+<p>Quase toda rede pública é feita das mesmas quatro peças. A Cardano escolhe uma implementação para cada uma, e vale conhecer as quatro antes de abrir qualquer ferramenta.</p>
+<p>Os <strong>nós</strong> mantêm o histórico, validam o que recebem e repassam transações e blocos. O <strong>consenso</strong> ordena os blocos e escolhe qual cadeia seguir quando aparecem versões concorrentes, sem um coordenador central. O <strong>ledger</strong> aplica as regras e decide se a operação pode mudar o estado. O <strong>acesso</strong> liga a sua aplicação à rede, e é a única das quatro que você escolhe sem tocar nas regras.</p>
+<figure class="fig deck-figure" id="aula-1-5-pecas-fig">
+<style>
+#aula-1-5-pecas-fig .pc-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-1-5-pecas-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--deck-blue); }
+#aula-1-5-pecas-fig .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-1-5-pecas-fig .b { font-size:11px; fill:var(--ink-dim); }
+#aula-1-5-pecas-fig .lab { font-family:var(--font-mono); font-size:8px; font-weight:700; letter-spacing:.09em; fill:var(--ink-dim); }
+#aula-1-5-pecas-fig .val { font-size:10.5px; font-weight:700; fill:var(--ink); }
+#aula-1-5-pecas-fig .panel { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-1-5-pecas-fig .rule { stroke:var(--rule); stroke-width:1.5; }
 </style>
-<figure class="fig address-structure" id="fig-aula-1-5-formatos" aria-labelledby="caption-aula-1-5-formatos">
-<div class="as-row"><span class="as-label">Base</span><span class="as-header">Header<small>1 byte</small></span><span class="as-credential">Pagamento<small>28 bytes</small></span><span class="as-credential">Stake<small>28 bytes</small></span><span class="as-size">57 bytes</span></div>
-<div class="as-row"><span class="as-label">Enterprise</span><span class="as-header">Header<small>1 byte</small></span><span class="as-credential">Pagamento<small>28 bytes</small></span><span aria-hidden="true"></span><span class="as-size">29 bytes</span></div>
-<div class="as-row"><span class="as-label">Reward</span><span class="as-header">Header<small>1 byte</small></span><span class="as-credential">Stake<small>28 bytes</small></span><span aria-hidden="true"></span><span class="as-size">29 bytes</span></div>
-<figcaption id="caption-aula-1-5-formatos">O header identifica tipo e rede. Cada credencial ocupa 28 bytes: base tem duas; enterprise e reward têm uma, com funções diferentes.</figcaption>
+<div class="table-scroll" role="region" tabindex="0" aria-label="As quatro peças de uma rede pública">
+<svg class="pc-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 186" role="img" aria-labelledby="a15-pc-title a15-pc-desc">
+<title id="a15-pc-title">As quatro peças de uma rede pública e a escolha da Cardano em cada uma</title>
+<desc id="a15-pc-desc">Quatro colunas. Nós mantêm o histórico e repassam blocos; na Cardano, o cardano-node escrito em Haskell. Consenso ordena os blocos sem coordenador central; na Cardano, a família Ouroboros de prova de participação. Ledger aplica as regras e decide se a operação muda o estado; na Cardano, o modelo eUTxO. Acesso liga a aplicação à rede; pode ser nó próprio, indexador ou provedor de API.</desc>
+
+<rect class="panel" x="5" y="5" width="270" height="176" rx="3"/>
+<text class="k" x="25" y="38">NÓS</text>
+<text class="t" x="25" y="66">Mantêm o histórico</text>
+<text class="b" x="25" y="94">Recebem, validam e repassam</text>
+<text class="b" x="25" y="112">transações e blocos.</text>
+<line class="rule" x1="25" y1="122" x2="255" y2="122"/>
+<text class="lab" x="25" y="144">NO CARDANO</text>
+<text class="val" x="25" y="164">cardano-node, em Haskell</text>
+
+<rect class="panel" x="285" y="5" width="270" height="176" rx="3"/>
+<text class="k" x="305" y="38">CONSENSO</text>
+<text class="t" x="305" y="66">Ordena os blocos</text>
+<text class="b" x="305" y="94">Escolhe a cadeia a seguir sem</text>
+<text class="b" x="305" y="112">um coordenador central.</text>
+<line class="rule" x1="305" y1="122" x2="535" y2="122"/>
+<text class="lab" x="305" y="144">NO CARDANO</text>
+<text class="val" x="305" y="164">Ouroboros, prova de participação</text>
+
+<rect class="panel" x="565" y="5" width="270" height="176" rx="3"/>
+<text class="k" x="585" y="38">LEDGER</text>
+<text class="t" x="585" y="66">Valida o estado</text>
+<text class="b" x="585" y="94">Aplica as regras e decide se a</text>
+<text class="b" x="585" y="112">operação muda o estado.</text>
+<line class="rule" x1="585" y1="122" x2="815" y2="122"/>
+<text class="lab" x="585" y="144">NO CARDANO</text>
+<text class="val" x="585" y="164">modelo eUTxO</text>
+
+<rect class="panel" x="845" y="5" width="270" height="176" rx="3"/>
+<text class="k" x="865" y="38">ACESSO</text>
+<text class="t" x="865" y="66">Liga a aplicação</text>
+<text class="b" x="865" y="94">Consulta dados e submete</text>
+<text class="b" x="865" y="112">transações à rede.</text>
+<line class="rule" x1="865" y1="122" x2="1095" y2="122"/>
+<text class="lab" x="865" y="144">NO CARDANO</text>
+<text class="val" x="865" y="164">nó, indexador ou provedor</text>
+</svg>
+</div>
+<figcaption>As três primeiras peças decidem o que a rede aceita. A quarta decide por onde a sua aplicação chega até ela, e é a única que você escolhe sem alterar as regras.</figcaption>
 </figure>
-<h4>E os endereços de script?</h4>
-<p>Base e enterprise podem ter uma credencial de pagamento de chave ou de script. Assim, <q>endereço de script</q> descreve o mecanismo de autorização, não uma quarta alternativa aos três formatos acima. Uma credencial de stake também pode ser de script.</p>
-<p>Por exemplo, uma aplicação pode receber valores em um enterprise address cuja credencial de pagamento é o hash de um script. Para gastá-los, a transação precisa satisfazer esse script; não existe uma chave privada do script que possa ser recuperada por uma frase.</p>
+<p>A divisão importa na hora de diagnosticar. Um nó que recebeu um pacote não garante que a rede o aceitou. Um bloco aceito pelo consenso não garante que as transações dele mudaram o estado como você esperava. E um explorer que não mostra a transação não prova que ela não existe. As três seções seguintes tratam das três primeiras peças, na ordem em que um problema aparece.</p>
 
-<h3 id="aula-1-5-s4">4. Bech32 apresenta os bytes; a rede dá o contexto</h3>
-<p>A forma que copiamos da carteira normalmente é uma codificação <strong>Bech32</strong> do endereço. Como hexadecimal e base64, ela escreve bytes em texto; também inclui uma verificação que ajuda a detectar erros de digitação. O protocolo trabalha com os bytes, não com a aparência do texto na tela.</p>
-<p>Os prefixos definidos na <a href="https://cips.cardano.org/cip/CIP-0005">CIP-5</a> ajudam na leitura:</p>
-<ul>
-<li><code>addr1…</code> e <code>addr_test1…</code> são usados para endereços de pagamento de mainnet e de teste, respectivamente. O formato base ou enterprise é confirmado pela decodificação.</li>
-<li><code>stake1…</code> e <code>stake_test1…</code> são usados para endereços de recompensas de mainnet e de teste.</li>
-</ul>
-<p>No header, o identificador de rede é <code>1</code> para mainnet e <code>0</code> para testnets. <strong>Preprod e Preview usam o mesmo identificador de teste.</strong> Portanto, um endereço <code>addr_test1…</code> não informa sozinho qual delas deve ser consultada.</p>
-<p>A aplicação precisa combinar o endereço com a rede pretendida e o serviço de acesso correspondente. Alternar a rede na carteira muda o ambiente consultado; não transfere valores entre redes. Um endereço bem formado também não confirma a identidade de quem o forneceu: confira o destino completo com a origem esperada.</p>
+<h3 id="aula-1-5-rede">3. A rede transporta</h3>
+<p>A camada de rede mantém conexões com outros nós, os peers, e difunde blocos e transações. Receber um pacote significa que os bytes chegaram por um caminho. Ainda falta decodificar a estrutura, aplicar as regras e decidir se o objeto participa da cadeia ou do estado local.</p>
+<p>Por isso “o nó recebeu” e “o ledger aceitou” descrevem eventos diferentes. Uma transação pode chegar e ser recusada porque gasta um recurso já utilizado, paga taxa insuficiente ou não traz uma assinatura exigida. Um bloco pode chegar e não pertencer à cadeia selecionada.</p>
+<p>A falta de resposta também engana. Um peer pode ter parado, a conexão pode estar interrompida ou a mensagem pode estar apenas atrasada. O timeout diz quando a aplicação deixa de esperar; não diz qual das três coisas aconteceu.</p>
+<p>Além de silêncio e atraso, o modelo de falhas pode admitir um participante que envia mensagens incompatíveis a destinatários diferentes. Isso pode vir de um ataque ou de um defeito. A <strong>tolerância a falhas bizantinas</strong> trata desse comportamento arbitrário, e não apenas de componentes que param. As garantias valem dentro do modelo: dependem do limite de falhas e das condições de comunicação consideradas.</p>
 
-<h3 id="aula-1-5-s5">5. Inspecionar e compor endereços</h3>
-<p>A biblioteca PyCardano permite ler as partes de um endereço e compor outros formatos. O exemplo usa um endereço base público dos <a href="https://cips.cardano.org/cip/CIP-0019#test-vectors">vetores de teste da CIP-19</a>. Depois, usa apenas sua parte de pagamento para formar um enterprise e apenas sua parte de stake para formar um reward.</p>
-<pre data-python-runner="true" data-exercise-id="shelley-address-components" data-exercise-version="1" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1"><code class="language-python">from pycardano import Address
+<h3 id="aula-1-5-consenso">4. O consenso seleciona uma história</h3>
+<p>O consenso organiza a produção de blocos e a seleção da cadeia. Ele trata a concorrência entre histórias candidatas e define as regras pelas quais os participantes convergem. Não decide se um laudo externo é verdadeiro nem interpreta a finalidade comercial de uma transferência.</p>
+<p>Uma cadeia observada em um instante pode mudar perto da ponta. Daí a distinção que a aplicação precisa fazer entre recepção, inclusão observada e aceitação segundo a própria política de confirmação.</p>
+<h4>Concordar e continuar avançando</h4>
+<p><strong>Safety</strong> é a propriedade de não produzir decisões incompatíveis entre participantes corretos. Em protocolos com confirmação probabilística, ramos temporários existem perto da ponta. O que importa é a estabilidade do trecho já suficientemente confirmado, sob as hipóteses do protocolo.</p>
+<p><strong>Liveness</strong> é a capacidade de continuar avançando. Um sistema que nunca aceita uma operação evita conflitos e não serve para nada. Produzir blocos em ramos que não convergem também não entrega um estado compartilhado utilizável.</p>
+<p>As duas propriedades dependem de hipóteses sobre comunicação e participação honesta, e nenhuma delas supõe que os componentes não falham. O caso de novembro de 2025, estudado na <a href="#aula-14-2">Aula 14.2</a>, mostra por que continuar produzindo blocos e oferecer uma visão consistente às aplicações são observações diferentes.</p>
 
-endereco_base = Address.from_primitive(
-    "addr_test1qz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n"
-    "0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgs68faae"
-)
-endereco_enterprise = Address(endereco_base.payment_part, network=endereco_base.network)
-endereco_reward = Address(staking_part=endereco_base.staking_part, network=endereco_base.network)
-
-print("Rede:", endereco_base.network.name)
-print("Base:", len(bytes(endereco_base)), "bytes")
-print("Enterprise:", len(bytes(endereco_enterprise)), "bytes")
-print("Reward:", len(bytes(endereco_reward)), "bytes")
-</code></pre>
-<p>A saída mostra <code>TESTNET</code> e os comprimentos de 57, 29 e 29 bytes. As credenciais foram reaproveitadas, mas os três endereços têm estruturas e funções diferentes. O código apenas compõe endereços; não consulta a rede nem movimenta valores.</p>
-
-<div class="activity"><div class="box-label">Atividade: escolha pela função</div>
-<form class="activity-quiz" id="quiz-aula-1-5-a1" data-answer="answer-aula-1-5-a1">
-<fieldset class="quiz-question"><legend>1. Uma aplicação quer receber valores sob uma regra de script, sem associá-los a stake. Qual estrutura corresponde a esse uso?</legend><div class="quiz-options">
-<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="a"/><span class="quiz-option-text">Base com pagamento por chave e stake por script.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Enterprise com credencial de pagamento de script.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="c"/><span class="quiz-option-text">Reward com credencial de stake de script.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="d"/><span class="quiz-option-text">Enterprise com credencial de pagamento de chave.</span><span class="quiz-verdict"></span></label>
-</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
-<fieldset class="quiz-question"><legend>2. A biblioteca decodificou um endereço base e informou TESTNET. Qual informação ainda falta para consultar seus recebimentos?</legend><div class="quiz-options">
-<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="a"/><span class="quiz-option-text">A confirmação de que o endereço tem exatamente 57 bytes.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="b"/><span class="quiz-option-text">A presença do prefixo addr_test na forma textual.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">A rede de teste específica, como Preprod ou Preview, e o endpoint correspondente.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="d"/><span class="quiz-option-text">A chave privada de stake associada ao endereço recebido.</span><span class="quiz-verdict"></span></label>
-</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
-<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 2 perguntas respondidas.</p></div>
-</form>
-<details class="answer" id="answer-aula-1-5-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><ol>
-<li>A alternativa B é a correta. Enterprise omite a parte de stake, e a credencial de pagamento de script identifica a regra exigida para gastar. Colocar o script na parte de stake não controla o gasto de pagamentos; reward identifica a conta de recompensas, não um destino de pagamento.</li>
-<li>A alternativa C é a correta. TESTNET e o prefixo addr_test não distinguem Preprod de Preview. A consulta precisa apontar para o ambiente pretendido. O tamanho identifica a estrutura, não essa escolha de rede, e consultar um endereço público não exige sua chave privada.</li>
-</ol></div></details>
+<h3 id="aula-1-5-ledger">5. O ledger valida transições</h3>
+<p>O ledger verifica se a operação pode mudar o estado atual. Os recursos que ela pretende gastar ainda estão disponíveis? As autorizações exigidas foram apresentadas? Os valores e a taxa fecham a conta? Essas verificações seguem as regras da era e os parâmetros vigentes, e as próximas aulas mostram os campos que permitem realizá-las.</p>
+<p>Indexadores e explorers formam outra camada. Eles organizam dados derivados para consulta, e uma falha ali não deve ser atribuída ao consenso. Um indexador atrasado pode omitir uma transação que já está na cadeia observada por um nó, e uma interface pode truncar ou traduzir valores.</p>
+<div class="table-scroll"><table><thead><tr><th>Camada</th><th>Pergunta principal</th><th>Exemplo de falha</th></tr></thead><tbody><tr><td>Rede</td><td>O objeto chegou e foi difundido?</td><td>Peer indisponível ou pacote não propagado.</td></tr><tr><td>Consenso</td><td>Qual cadeia candidata é selecionada?</td><td>Bloco observado perto da ponta deixa a cadeia selecionada.</td></tr><tr><td>Ledger</td><td>A transição respeita as regras da era?</td><td>Input gasto, valor não conservado ou witness inválida.</td></tr><tr><td>Indexação</td><td>Como dados aceitos são organizados para consulta?</td><td>Explorer atrasado ou campo apresentado de modo incompleto.</td></tr></tbody></table></div>
+<div class="activity"><div class="box-label">Atividade 1: localize a camada</div><p>Atende aos Objetivos 1 e 2. Considere quatro observações: A recebe uma transação por um peer; B a rejeita porque um input já foi gasto; C não a encontra em seu indexador; D observa um bloco que depois deixa a cadeia selecionada. Classifique cada evento.</p><form class="activity-quiz" data-answer="answer-aula-1-2-a1" id="quiz-aula-1-2-a1"><fieldset class="quiz-question" data-kind="classify"><legend>Associe o principal ponto de investigação.</legend><div class="quiz-items">
+<label class="quiz-item"><span class="quiz-item-text">Recepção pelo peer</span><select class="quiz-select" data-correct="rede"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
+<label class="quiz-item"><span class="quiz-item-text">Input já gasto</span><select class="quiz-select" data-correct="ledger"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
+<label class="quiz-item"><span class="quiz-item-text">Bloco fora da cadeia selecionada</span><select class="quiz-select" data-correct="consenso"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
+<label class="quiz-item"><span class="quiz-item-text">Consulta derivada ausente</span><select class="quiz-select" data-correct="indexador"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset><div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div></form>
+<details class="answer" id="answer-aula-1-2-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A recepção é rede; o input já gasto é ledger; a seleção da cadeia é consenso; a consulta derivada é indexador. A classificação não elimina causas combinadas, mas impede que transporte, validade, seleção e apresentação sejam tratados como o mesmo problema.</p></div></details>
 </div>
 
+<h3 id="aula-1-5-nos">6. Quem opera os nós</h3>
+<p>Rodar um nó não exige registro, licença nem vínculo com a Cardano Foundation. Você instala o software, conecta à internet e sincroniza o histórico. O nó mais usado é o cardano-node, escrito em Haskell e distribuído como software aberto.</p>
+<p>Produzir blocos é diferente. Para isso é preciso operar uma stake pool e ter participação delegada suficiente. A operação típica separa dois papéis: o nó produtor, que assina blocos e fica em rede privada, e os relays, expostos na internet, que recebem conexões e repassam dados. O produtor não conversa direto com o mundo.</p>
+<p>Qualquer pessoa com ADA pode delegar a um pool. A delegação não transfere o ADA nem entrega a chave de pagamento: o operador não pode gastar o valor delegado. O que ele recebe é a participação daquele valor no cálculo que define quem produz o próximo bloco.</p>
+<p>Também não existe uma lista oficial de operadores autorizados. Existe um conjunto de pools com participação suficiente para serem sorteadas e um histórico público que qualquer pessoa confere. A ausência de registro institucional não significa ausência de regra: significa que a regra está no protocolo, não no cadastro.</p>
+
+<h3 id="aula-1-5-tempo">7. Slots, blocos e epochs</h3>
+<p>O protocolo não usa data e hora. Ele divide o tempo em slots numerados, e cada slot é uma janela em que um pool pode produzir um bloco. Na Cardano, um slot dura um segundo e, em média, um bloco é produzido a cada vinte slots. Slot vazio é normal: o pool sorteado pode estar fora do ar, ou nenhum pool foi escolhido para aquele slot.</p>
+<p>Slots se agrupam em epochs. Na mainnet, um epoch dura cerca de cinco dias, e é na virada que as mudanças de parâmetros entram em vigor. Dentro do epoch os valores ficam estáveis, e é isso que permite montar uma transação com um retrato dos parâmetros que continua válido alguns minutos depois.</p>
+<figure class="fig deck-figure" id="aula-1-5-tempo-fig">
+<style>
+#aula-1-5-tempo-fig .tp-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-1-5-tempo-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-1-5-tempo-fig .m { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-1-5-tempo-fig .mb { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-1-5-tempo-fig .b { font-size:10.5px; fill:var(--ink); }
+#aula-1-5-tempo-fig .t { font-size:11px; font-weight:700; fill:var(--ink); }
+#aula-1-5-tempo-fig .slot { fill:var(--paper); stroke:var(--rule); stroke-width:1.4; stroke-dasharray:5 4; }
+#aula-1-5-tempo-fig .blk { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-1-5-tempo-fig .epoch { stroke:var(--rule); stroke-width:1.5; stroke-dasharray:6 5; }
+#aula-1-5-tempo-fig .brk { fill:none; stroke:var(--deck-orange); stroke-width:2; stroke-linecap:round; }
+#aula-1-5-tempo-fig .card { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Slots, blocos, epochs e profundidade de confirmação">
+<svg class="tp-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 280" role="img" aria-labelledby="a15-tp-title a15-tp-desc">
+<title id="a15-tp-title">Slots, blocos e epochs na mesma linha do tempo</title>
+<desc id="a15-tp-desc">Quatorze slots em sequência. Apenas cinco deles contêm bloco; os demais terminaram vazios. Uma linha vertical marca a virada do epoch. Uma chave indica a distância, em blocos, entre a transação incluída e a ponta da cadeia.</desc>
+
+<text class="k" x="40" y="42">SLOTS</text>
+<text class="m" x="360" y="42">epoch N</text>
+<text class="m" x="780" y="42">epoch N + 1</text>
+<line class="epoch" x1="658" y1="52" x2="658" y2="200"/>
+
+<rect class="slot" x="40" y="96" width="56" height="48" rx="2"/>
+<rect class="slot" x="102" y="96" width="56" height="48" rx="2"/>
+<rect class="blk" x="164" y="96" width="56" height="48" rx="2"/>
+<text class="mb" x="192" y="118">BLOCO</text>
+<text class="m" x="192" y="134">nº 3</text>
+<rect class="slot" x="226" y="96" width="56" height="48" rx="2"/>
+<rect class="slot" x="288" y="96" width="56" height="48" rx="2"/>
+<rect class="blk" x="350" y="96" width="56" height="48" rx="2"/>
+<text class="mb" x="378" y="118">BLOCO</text>
+<text class="m" x="378" y="134">nº 4</text>
+<rect class="blk" x="412" y="96" width="56" height="48" rx="2"/>
+<text class="mb" x="440" y="118">BLOCO</text>
+<text class="m" x="440" y="134">nº 5</text>
+<rect class="slot" x="474" y="96" width="56" height="48" rx="2"/>
+<rect class="slot" x="536" y="96" width="56" height="48" rx="2"/>
+<rect class="blk" x="598" y="96" width="56" height="48" rx="2"/>
+<text class="mb" x="626" y="118">BLOCO</text>
+<text class="m" x="626" y="134">nº 6</text>
+<rect class="slot" x="660" y="96" width="56" height="48" rx="2"/>
+<rect class="slot" x="722" y="96" width="56" height="48" rx="2"/>
+<rect class="slot" x="784" y="96" width="56" height="48" rx="2"/>
+<rect class="blk" x="846" y="96" width="56" height="48" rx="2"/>
+<text class="mb" x="874" y="118">BLOCO</text>
+<text class="m" x="874" y="134">nº 7</text>
+
+<path class="brk" d="M378 164 V176 H626 V164"/>
+<text class="m" x="502" y="196" style="fill:var(--deck-orange-dark)">blocos depois da transação</text>
+<text class="m" x="502" y="212" style="fill:var(--deck-orange-dark)">profundidade de confirmação</text>
+
+<rect class="card" x="930" y="60" width="182" height="152" rx="3"/>
+<text class="t" x="948" y="82">Tempo na Cardano</text>
+<text class="b" x="948" y="106">slot: 1 segundo</text>
+<text class="b" x="948" y="126">bloco: em média</text>
+<text class="b" x="948" y="142">1 a cada 20 slots</text>
+<text class="b" x="948" y="166">epoch: cerca de</text>
+<text class="b" x="948" y="182">5 dias na mainnet</text>
+<text class="b" x="948" y="202" style="font-size:9.5px;fill:var(--ink-dim)">valores definidos por parâmetro</text>
+</svg>
+</div>
+<figcaption>O protocolo conta slots; os pools produzem blocos em alguns deles; os epochs agrupam slots. A inclusão de uma transação é um ponto nessa linha, e a confirmação é a distância até a ponta.</figcaption>
+</figure>
+<p>Daí a confusão que aparece em toda turma: slot, bloco e transação não são a mesma coisa. Um slot pode terminar sem bloco. Um bloco carrega várias transações. Uma transação pode esperar vários slots até ser incluída. Quem diz “já passou um slot, então já tem bloco” está supondo uma correspondência que o protocolo não promete.</p>
+<p>Horários exibidos por uma interface são conversões feitas por ferramentas. Para uma observação reproduzível, guarde a rede, o slot, o bloco, a fonte e o horário da consulta. Uma data amigável sem esses dados não substitui o identificador técnico.</p>
+
+<h3 id="aula-1-5-stake">8. Stake, pools e liderança</h3>
+<p>Quem possui ADA pode delegar a participação associada a esse valor, o <strong>stake</strong>, a um pool. O operador mantém a infraestrutura e produz blocos, e o delegador continua dono do ADA e da chave de pagamento.</p>
+<p>Na família Ouroboros, o stake ativo de um pool influencia a chance de ele ser escolhido em cada slot. Mais stake aumenta a chance e não garante bloco em um intervalo específico. Um pool grande pode passar um epoch inteiro sem produzir bloco, e isso não indica falha do protocolo: indica que a seleção é probabilística. A escolha segue regras verificáveis, sem um coordenador central apontando o próximo produtor.</p>
+<p>Produzir um bloco é propor uma extensão da cadeia. Os outros nós verificam o bloco e aplicam as regras de consenso e de ledger. O produtor não tem autoridade para alterar as regras, e produzir não é votar.</p>
+<p>Gerar mais chaves ou rodar mais cópias do software não cria mais ADA. A influência vem do recurso atribuído segundo o protocolo, não de uma contagem de identidades. O que merece observação é a concentração: pools diferentes podem estar sob o mesmo operador, e o protocolo define um tamanho desejado de pool e um limite por pool para desestimular a concentração.</p>
+<p>Operadores e delegadores recebem recompensas pelas regras da Cardano, financiadas por taxas e pela parcela das reservas destinada à expansão monetária. O incentivo ajuda a sustentar a participação e não substitui as hipóteses de segurança nem garante bom comportamento.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: o epoch sem bloco</div>
+<p>Atende ao Objetivo 4. Um pool com 3% do stake ativo terminou um epoch sem produzir nenhum bloco. O operador publica uma nota dizendo que o protocolo falhou e que a rede o puniu.</p>
+<form class="activity-quiz" id="quiz-aula-1-5-stake" data-answer="answer-aula-1-5-stake">
+<fieldset class="quiz-question"><legend>Qual leitura se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-1-5-stake" type="radio" value="a"/><span class="quiz-option-text">O protocolo falhou, porque todo pool com participação relevante produz pelo menos um bloco por epoch.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-stake" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">É esperado: a seleção acontece por slot e é probabilística, e ficar um epoch sem bloco não indica falha nem punição.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-stake" type="radio" value="c"/><span class="quiz-option-text">O pool foi punido por não produzir, e a recompensa que ele deixou de receber é a prova da punição.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-stake" type="radio" value="d"/><span class="quiz-option-text">Não é possível concluir nada, porque a produção de blocos de um pool não é observável publicamente.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-5-stake"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A escolha acontece em cada slot, com probabilidade proporcional ao stake ativo, então a produção varia de epoch para epoch. A opção A troca probabilidade por garantia. A opção C trata a recompensa não recebida como sanção, mas a Cardano não corta o stake de quem não produz bloco: o efeito é apenas a recompensa que deixa de existir. A opção D nega o que o histórico público mostra, porque blocos e produtores são observáveis.</p>
+</div></details>
+</div>
+
+<h3 id="aula-1-5-acesso">9. Como a aplicação acessa a rede</h3>
+<p>Escrever e ler usam caminhos diferentes, e essa é a parte que mais confunde quem vem de outras redes. Toda escrita acontece por uma transação submetida a um nó. A leitura, não. O cardano-node mantém o histórico e responde a algumas consultas, mas não é um banco de dados de consulta: pedir o saldo de um endereço direto ao nó é lento ou inviável na prática.</p>
+<p>Por isso existe a camada de indexação. Um software lê os dados do nó e grava em um banco tradicional, e a aplicação consulta o banco. É o que fazem o cardano-db-sync e o Yaci. Provedores como Blockfrost, Koios e Maestro oferecem o mesmo como serviço, com endpoints prontos.</p>
+<figure class="fig deck-figure" id="aula-1-5-acesso-fig">
+<style>
+#aula-1-5-acesso-fig .ac-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-1-5-acesso-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-1-5-acesso-fig .kb { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--deck-blue); }
+#aula-1-5-acesso-fig .t { font-size:12px; font-weight:700; fill:var(--ink); }
+#aula-1-5-acesso-fig .b { font-size:10.5px; fill:var(--ink-dim); }
+#aula-1-5-acesso-fig .m { font-family:var(--font-mono); font-size:9px; font-weight:600; fill:var(--ink-dim); }
+#aula-1-5-acesso-fig .mb { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-blue); }
+#aula-1-5-acesso-fig .app { fill:var(--paper); stroke:var(--ink); stroke-width:2.5; }
+#aula-1-5-acesso-fig .card { fill:var(--paper); stroke:var(--rule); stroke-width:1.8; }
+#aula-1-5-acesso-fig .net { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2.5; }
+#aula-1-5-acesso-fig .led { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2.5; }
+#aula-1-5-acesso-fig .node { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; }
+#aula-1-5-acesso-fig .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-1-5-acesso-fig .blue { fill:none; stroke:var(--deck-blue); stroke-width:2.5; stroke-linecap:round; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Rotas de acesso entre a aplicação e a rede Cardano">
+<svg class="ac-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" role="img" aria-labelledby="a15-ac-title a15-ac-desc">
+<title id="a15-ac-title">A aplicação escolhe uma rota de acesso e todas chegam à mesma rede</title>
+<desc id="a15-ac-desc">A aplicação consulta estado e histórico e submete transações assinadas. Ela pode usar uma API gerenciada, em que um provedor opera nós e indexadores, um indexador próprio, em que ela processa o histórico, ou um nó próprio, falando direto com o protocolo. As três rotas chegam à rede Cardano, formada por nós, operadores de stake pool e relays, e ao ledger eUTxO. A rota muda a responsabilidade operacional, não as regras da rede.</desc>
+<defs>
+<marker id="a15-ac-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="a15-ac-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+
+<rect class="app" x="340" y="5" width="440" height="70" rx="3"/>
+<text class="k" x="358" y="26">APLICAÇÃO</text>
+<text class="b" x="358" y="50">seu produto, portal ou backend</text>
+<text class="m" x="600" y="30">consultar</text>
+<text class="m" x="600" y="50">submeter TX</text>
+
+<path class="flow" d="M420 75 V88 H180 V106" marker-end="url(#a15-ac-gray)"/>
+<path class="flow" d="M560 75 V106" marker-end="url(#a15-ac-gray)"/>
+<path class="flow" d="M700 75 V88 H940 V106" marker-end="url(#a15-ac-gray)"/>
+
+<rect class="card" x="5" y="110" width="350" height="106" rx="3"/>
+<text class="kb" x="25" y="134">API GERENCIADA</text>
+<text class="b" x="25" y="156">O provedor opera os nós, os indexadores e a API.</text>
+<text class="b" x="25" y="174">Você consome um endpoint e paga pelo uso.</text>
+<text class="m" x="25" y="200">Blockfrost · Koios · Maestro</text>
+
+<rect class="card" x="385" y="110" width="350" height="106" rx="3"/>
+<text class="kb" x="405" y="134">INDEXER PRÓPRIO</text>
+<text class="b" x="405" y="156">Você processa o histórico e serve a consulta.</text>
+<text class="b" x="405" y="174">Escolhe o que indexar e o que descartar.</text>
+<text class="m" x="405" y="200">Yaci · cardano-db-sync</text>
+
+<rect class="card" x="765" y="110" width="350" height="106" rx="3"/>
+<text class="kb" x="785" y="134">NÓ PRÓPRIO</text>
+<text class="b" x="785" y="156">Você fala direto com o protocolo.</text>
+<text class="b" x="785" y="174">Mais controle, mais operação e mais disco.</text>
+<text class="m" x="785" y="200">cardano-node</text>
+
+<path class="blue" d="M180 216 V248" marker-end="url(#a15-ac-blue)"/>
+<path class="blue" d="M560 216 V248" marker-end="url(#a15-ac-blue)"/>
+<path class="blue" d="M940 216 V248" marker-end="url(#a15-ac-blue)"/>
+
+<rect class="net" x="5" y="252" width="1110" height="56" rx="3"/>
+<text class="kb" x="25" y="276">REDE CARDANO</text>
+<text class="m" x="150" y="276">cardano-node · operadores de stake pool · relays</text>
+<text class="m" x="25" y="296">os mesmos para todas as rotas</text>
+<circle class="node" cx="880" cy="280" r="11"/><circle class="node" cx="918" cy="280" r="11"/><circle class="node" cx="956" cy="280" r="11"/><circle class="node" cx="994" cy="280" r="11"/>
+<text class="mb" x="880" y="284" text-anchor="middle">N</text>
+<text class="mb" x="918" y="284" text-anchor="middle">N</text>
+<text class="mb" x="956" y="284" text-anchor="middle">N</text>
+<text class="mb" x="994" y="284" text-anchor="middle">N</text>
+
+<path class="blue" d="M560 308 V330" marker-end="url(#a15-ac-blue)"/>
+
+<rect class="led" x="5" y="334" width="1110" height="50" rx="3"/>
+<text class="k" x="25" y="356" style="fill:var(--deck-orange-dark)">LEDGER eUTxO</text>
+<text class="b" x="25" y="374">regras do protocolo e conjunto de saídas ainda disponíveis</text>
+
+<text class="m" x="5" y="410">DATA NODES: Yano e Dolos combinam nó, indexação e API em um componente.</text>
+<text class="b" x="5" y="432" style="font-weight:700;fill:var(--ink)">A rota muda a responsabilidade operacional, não as regras da rede.</text>
+</svg>
+</div>
+<figcaption>As três rotas terminam no mesmo lugar. O que muda é quem responde por disponibilidade, indexação e atualização do software, e essa é a decisão de arquitetura.</figcaption>
+</figure>
+<p>A consequência prática é simples: leitura escala na indexação e na API; escrita escala em nós. Uma aplicação que consulta muito e submete pouco resolve o gargalo replicando banco e API. Uma carteira com muitos usuários submetendo transações enfrenta outro problema, que é propagar as transações rápido, e aí mais nós ajudam.</p>
+<h4>Comunicar e verificar também custam tempo</h4>
+<p><strong>Throughput</strong> é a taxa de processamento em um contexto. <strong>Latência</strong> é o tempo até um resultado, como a inclusão ou a condição de confirmação escolhida. Aumentar o número de nós não multiplica o throughput: cada participante novo também precisa receber e conferir dados. Blocos maiores carregam mais operações e exigem mais transmissão e validação. Escalar é sustentar o serviço sob mais demanda sem ignorar esses custos e as condições de participação.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: o nó que caiu</div>
+<p>Atende ao Objetivo 5. Uma equipe de duas pessoas mantém um portal que consulta saldo e histórico a cada poucos segundos e submete duas transações por dia. O nó próprio deles caiu por falta de disco, e a consulta ficou indisponível por um dia.</p>
+<form class="activity-quiz" id="quiz-aula-1-5-acesso" data-answer="answer-aula-1-5-acesso">
+<fieldset class="quiz-question"><legend>Qual decisão trata a causa provável do problema?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-1-5-acesso" type="radio" value="a"/><span class="quiz-option-text">Rodar mais nós próprios, porque a consulta de saldo é respondida por eles.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-acesso" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Servir a leitura por um provedor de API ou por um indexador operado por outro time, e manter a submissão pelo provedor ou pelo nó.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-acesso" type="radio" value="c"/><span class="quiz-option-text">Migrar para uma rede mais rápida, porque o tempo de bloco é o que limita a consulta.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-acesso" type="radio" value="d"/><span class="quiz-option-text">Indexar o histórico no navegador do usuário, para eliminar a dependência de infraestrutura.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-5-acesso"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Leitura e escrita escalam em lugares diferentes: a consulta é servida por indexação e API, e a submissão por um nó. A opção A aumenta o custo de operação sem resolver a leitura, porque o nó não é um mecanismo de consulta. A opção C troca a causa: o tempo de bloco não explica a indisponibilidade de um banco local. A opção D não é viável para o histórico inteiro e troca uma dependência por outra pior.</p>
+</div></details>
+</div>
+
+<h3 id="aula-1-5-redes">10. Mainnet, testnets e redes locais</h3>
+<p>A Cardano tem uma rede de produção e redes de teste. A <strong>mainnet</strong> é a rede com valor real. A <strong>preprod</strong> mantém os mesmos parâmetros da mainnet e serve para ensaiar o que vai rodar em produção. A <strong>preview</strong> é mais rápida, para testar recursos que ainda não chegaram à mainnet. Existem também redes locais, que rodam inteiras na sua máquina: nelas o ADA não tem valor e o tempo pode ser acelerado para simular epochs e atualizações do protocolo.</p>
+<p>Trocar de rede muda endereço, endpoint e chave de API. Vale olhar o endereço antes de enviar, porque um endereço de teste não é aceito na mainnet. Entre as redes de teste o prefixo é o mesmo, então conferir o prefixo não basta: confira a rede configurada na carteira e no provedor.</p>
+<p>O ambiente local é onde se testa o que não pode ser testado em público. Tudo o que você escreve em preprod fica visível para quem procurar, então o estado intermediário de um projeto industrial não deve ir para lá antes de estar pronto para ser visto.</p>
+
+<h3 id="aula-1-5-atualizacao">11. Eras, hard fork e atualização coordenada</h3>
+<p>Cardano evolui por eras. Cada era introduz ou altera capacidades, formatos e regras, e o hard fork combinator coordena a transição dentro do mesmo histórico. Ferramentas precisam saber qual era está ativa e qual representação se aplica.</p>
+<p>É comum ouvir “hard fork” como sinônimo de divisão da rede. As duas coisas existem e são diferentes. Um ramo temporário perto da ponta é normal e se resolve pela seleção de cadeia. Uma mudança de versão do protocolo é planejada: os operadores atualizam o software, a governança aprova a mudança e as novas regras passam a valer na virada do epoch. Se a rede se dividisse em duas com regras incompatíveis, cada lado teria um histórico próprio, e não é isso que uma atualização coordenada faz.</p>
+<p>Conseguir ler os bytes de uma transação não basta para aceitá-la. Os campos e os efeitos precisam respeitar as regras da era, e uma biblioteca que reconhece um campo novo não garante que o nó, a carteira e o indexador do ambiente ofereçam o mesmo suporte.</p>
+<div class="sp-box note"><span class="sp-col-title">Contexto da verificação</span><p>Ao investigar uma falha, registre a rede, a era, a versão do nó ou biblioteca e a fonte dos parâmetros. Esses dados permitem repetir a verificação nas mesmas condições e identificar incompatibilidades entre ferramentas.</p></div>
+<p>A atualização também chega a quem constrói transações, porque limites e custos mudam junto com as regras. É por isso que a seção 16 volta a parâmetros: eles são a parte da atualização que aparece no seu dia a dia.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: os dois blocos na mesma altura</div>
+<p>Atende ao Objetivo 6. Dois explorers mostram blocos diferentes na mesma altura, com hashes diferentes. A equipe conclui que a rede passou por um hard fork e que agora existem duas Cardanos.</p>
+<form class="activity-quiz" id="quiz-aula-1-5-fork" data-answer="answer-aula-1-5-fork">
+<fieldset class="quiz-question"><legend>Qual leitura se sustenta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-1-5-fork" type="radio" value="a"/><span class="quiz-option-text">A conclusão está correta: dois blocos na mesma altura são a definição de hard fork.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-fork" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">É um ramo temporário perto da ponta, que a seleção de cadeia resolve; uma atualização de protocolo é um evento planejado e coordenado.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-fork" type="radio" value="c"/><span class="quiz-option-text">Só uma explicação é possível: um dos explorers está com defeito, e o outro mostra a verdade.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-1-5-fork" type="radio" value="d"/><span class="quiz-option-text">Não é possível concluir nada, porque blocos na mesma altura não são públicos.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-5-fork"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Blocos concorrentes na mesma altura aparecem quando dois produtores estendem a mesma ponta, e a regra de seleção decide qual ramo continua. A opção A usa o nome de hard fork para outra coisa: a atualização coordenada muda as regras, é anunciada e vale para todos que atualizam. A opção C descarta sem evidência a hipótese mais comum, e a opção D nega o que os próprios explorers mostram.</p>
+</div></details>
+</div>
+
+<h3 id="aula-1-5-confirmacao">12. Inclusão observada e política de confirmação</h3>
+<p>Uma transação vista em um bloco está incluída na cadeia que aquela fonte mostra naquele momento. Perto da ponta, podem existir cadeias candidatas. A aplicação espera profundidade adicional, ou outra condição operacional, conforme valor, risco e tolerância.</p>
+<p>O protocolo não promete um instante de irreversibilidade. O que existe é a probabilidade de reorganização caindo conforme os blocos se acumulam. Quem escreve “final” sem dizer o critério escondeu a decisão dentro da palavra.</p>
+<p>Uma interface honesta distingue pelo menos três estados: submetida ao endpoint, incluída na cadeia observada e aceita pela política interna depois da condição definida. Aplicações internas costumam aceitar a inclusão depois de alguns blocos; corretoras, que carregam mais risco, esperam mais. O número é política de cada operador, não uma propriedade do protocolo.</p>
+<div class="sp-box note"><span class="sp-col-title">Conclusão proporcional</span><p>“Incluída no bloco observado e aceita após a política de confirmação configurada” é mais precisa que “irreversível”. A política deve registrar sua fonte, condição e versão.</p></div>
+<div class="activity"><div class="box-label">Atividade 5: reconheça o estado da transação</div><p>Atende ao Objetivo 3. Uma aplicação submeteu uma transação e depois encontrou seu identificador em um explorer. O sistema só deve liberar o relatório após cumprir a política de confirmação definida pela equipe.</p><form class="activity-quiz" data-answer="answer-aula-1-3-a1" id="quiz-aula-1-3-a1"><fieldset class="quiz-question"><legend>Qual texto evita confundir observação com garantia absoluta?</legend><div class="quiz-options">
+<label class="quiz-option"><input data-correct="true" name="q-aula-1-3-a1" type="radio" value="a"/><span class="quiz-option-text">Incluída no bloco observado; aguardando a condição definida pela política interna antes do relatório final.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-3-a1" type="radio" value="b"/><span class="quiz-option-text">Recebida pelo endpoint, portanto irreversível e correta em qualquer sistema externo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-3-a1" type="radio" value="c"/><span class="quiz-option-text">Todo slot produz um bloco, portanto basta aguardar exatamente um slot.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset><div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div></form>
+<details class="answer" id="answer-aula-1-3-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Submetida: o endpoint recebeu o pacote. Incluída: uma fonte identificada mostra o tx id em um bloco e slot. Aceita internamente: a condição de profundidade, tempo ou corroboração definida pela operação foi atendida. A primeira alternativa registra o estado sem extrapolar a evidência.</p></div></details>
+</div>
+
+<h3 id="aula-1-5-limites">13. O que o consenso não prova</h3>
+<p>O consenso organiza uma história de transações válidas. Ele não verifica a identidade jurídica de quem controla uma chave, a finalidade institucional de uma transferência nem a verdade de um documento citado por hash. Essas perguntas ficam nas camadas da <a href="#aula-1-3">Aula 1.3</a> e voltam nas aulas sobre assinatura, metadata e evidência.</p>
+<p>A Aula 1.1 descreveu a divisão do histórico em dois. Aqui, a observação de uma cadeia candidata, a validade das operações e a versão do protocolo são examinadas separadamente. Uma API atrasada pode mostrar outra visão sem que tenha havido mudança de protocolo.</p>
+<p>Os nós aplicam regras e parâmetros que mudam. Para acompanhar essa evolução, separe a proposta técnica, a decisão de governança e a entrada em vigor. O resto da aula trata dos três.</p>
+
+<section id="governanca-e-parametros" aria-label="CIPs, governança e parâmetros">
+<h3 id="aula-1-5-cips">14. CIPs: combinar como as ferramentas funcionam</h3>
+<p>Uma carteira e uma aplicação desenvolvidas por equipes diferentes precisam concordar sobre formatos e interfaces. As <strong>Cardano Improvement Proposals</strong>, ou CIPs, documentam propostas, padrões e convenções para esse trabalho conjunto. Também registram discussões sobre mudanças no protocolo.</p>
+<p>A <a href="https://cips.cardano.org/cip/CIP-0019">CIP-19</a>, por exemplo, descreve a estrutura dos endereços que estudaremos na Aula 5.2. A <a href="https://cips.cardano.org/cip/CIP-0030">CIP-30</a> padroniza a comunicação entre uma aplicação e uma carteira no navegador. Nesse segundo caso, carteiras e aplicações implementam a interface; isso não exige que cada chamada seja decidida por uma votação da rede.</p>
+<p>O processo de elaboração e revisão está descrito na <a href="https://cips.cardano.org/cip/CIP-0001">CIP-1</a>. O status de uma CIP informa sua situação nesse processo. Publicar o documento não instala software, não garante que toda ferramenta o implemente e não altera automaticamente as regras aplicadas pelos nós.</p>
+
+<h3 id="aula-1-5-governanca">15. O que a governança decide</h3>
+<p>As escolhas que afetam toda a rede exigem mecanismos de decisão comuns. A <strong>governança on-chain</strong> registra ações e votos para decisões previstas no protocolo, como alterar parâmetros, iniciar uma atualização de protocolo ou autorizar uma retirada da tesouraria.</p>
+<p>O modelo descrito na <a href="https://cips.cardano.org/cip/CIP-1694">CIP-1694</a> reúne três grupos com funções distintas:</p>
+<ul>
+<li><strong>DReps</strong> são representantes aos quais detentores de ADA podem delegar poder de voto. Eles votam nas ações em que esse grupo participa.</li>
+<li><strong>Operadores de stake pools (SPOs)</strong> participam de decisões previstas para esse grupo, incluindo atualizações de protocolo e mudanças de parâmetros relevantes para a segurança.</li>
+<li>O <strong>comitê constitucional</strong> avalia a conformidade das ações com a Constituição da Cardano nas decisões em que sua aprovação é exigida.</li>
+</ul>
+<p>Os grupos participantes e os limiares de aprovação dependem do tipo de ação. Delegar poder de voto a um DRep não transfere ADA para ele nem lhe entrega as chaves que autorizam pagamentos.</p>
+<p>Uma CIP pode fundamentar tecnicamente uma mudança. A ação de governança, seus votos e sua entrada em vigor são acontecimentos distintos do processo editorial desse documento.</p>
+
+<h3 id="aula-1-5-parametros">16. Parâmetros que chegam à aplicação</h3>
+<p>O protocolo usa parâmetros para definir limites e custos. Eles afetam diretamente o trabalho de quem constrói transações:</p>
+<ul>
+<li>O tamanho máximo de uma transação limita quantos bytes ela pode ocupar.</li>
+<li>Os coeficientes de taxa participam do cálculo de quanto a transação precisa pagar.</li>
+<li>Os limites de execução restringem os recursos que scripts podem consumir.</li>
+</ul>
+<p>O tamanho máximo de um bloco também é um parâmetro. Aumentá-lo pode permitir mais dados por bloco, mas exige mais dos nós na transmissão e no processamento. Essa escolha afeta operadores e aplicações, não apenas a tela de um produto.</p>
+<p>Alterar um parâmetro já previsto no protocolo é diferente de introduzir uma regra nova que o software ainda não conhece. Uma atualização de protocolo pode exigir novas versões dos nós e uma transição coordenada, como a descrita na seção 11.</p>
+
+<h3 id="aula-1-5-vigencia">17. Da aprovação ao valor vigente</h3>
+<p>Uma ação <strong>ratificada</strong> cumpriu as condições de aprovação. Seu efeito acontece quando ela <strong>entra em vigor</strong>, conforme as regras do protocolo. Atualizações de parâmetros são aplicadas na transição entre epochs; receber votos favoráveis não muda imediatamente o limite que um nó usa para verificar uma transação.</p>
+<p>Suponha que uma mudança aumente o tamanho máximo permitido. Uma transação que ultrapassa o limite atual não passa a ser aceita apenas porque a mudança foi anunciada ou aprovada. Até a entrada em vigor, o limite anterior continua sendo aplicado.</p>
+<p>Ao construir uma transação, a aplicação obtém os parâmetros vigentes da rede pretendida por um nó ou serviço de acesso. Não deve usar um valor copiado de uma proposta como se ele já fosse a configuração da rede. Se a preparação atravessar uma mudança de epoch, é preciso conferir novamente os parâmetros antes de concluir ou submeter a transação. Uma mudança no corpo pode exigir novas assinaturas.</p>
+
+<div class="activity"><div class="box-label">Atividade 6: use o limite vigente</div>
+<p>Atende ao Objetivo 7. Uma ação que aumenta o tamanho máximo de transação foi ratificada, mas ainda não entrou em vigor. A aplicação está prestes a enviar uma transação que ultrapassa o limite atual e cabe no novo.</p>
+<form class="activity-quiz" id="quiz-aula-1-4-a1" data-answer="answer-aula-1-4-a1">
+<fieldset class="quiz-question"><legend>Qual conduta respeita as regras da rede?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="a"/><span class="quiz-option-text">Enviar agora, pois a ratificação já substituiu o limite anterior.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="b"/><span class="quiz-option-text">Enviar por outro provedor, que poderá antecipar o novo limite.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">Respeitar o limite vigente e só usar o novo depois de confirmar sua entrada em vigor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-4-a1" type="radio" value="d"/><span class="quiz-option-text">Atualizar apenas a biblioteca da aplicação para que os nós aceitem o novo limite.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-4-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa C é a correta. A aprovação permite que a ação avance no processo, mas não antecipa seu efeito. A aplicação pode preparar uma transação que respeite o limite atual ou esperar a mudança e confirmar os parâmetros então vigentes. Trocar de provedor ou atualizar uma biblioteca não altera a regra aplicada pelos nós.</p>
+</div></details>
+</div>
+</section>
+
 <div class="closing"><h3>O que aprendemos</h3><ul>
-<li>Pagamento e stake são funções distintas. Controlar uma delas não concede automaticamente o controle da outra.</li>
-<li>Base reúne pagamento e stake; enterprise tem apenas pagamento; reward identifica a conta de recompensas.</li>
-<li>Uma credencial pode identificar uma chave ou um script. O formato do endereço e a regra de autorização são escolhas relacionadas, mas diferentes.</li>
-<li>Bech32 apresenta os bytes do endereço. O identificador de testnet não distingue Preprod de Preview; a aplicação também precisa saber qual rede acessar.</li>
-</ul></div>
-<div class="bridge"><h3>Próxima aula</h3><p>Com o endereço de destino e suas condições de autorização identificados, falta descrever a operação. Na próxima aula, veremos quais dados compõem uma transação e quais bytes serão usados na assinatura e na verificação.</p></div>
+<li>Uma rede pública tem quatro peças: nós, consenso, ledger e acesso. Cada uma responde a uma pergunta diferente.</li>
+<li>A rede transporta, o consenso ordena e o ledger valida. Uma falha precisa ser atribuída à camada certa antes de virar diagnóstico.</li>
+<li>Safety e liveness descrevem coisas distintas: não decidir em conflito e continuar avançando.</li>
+<li>Rodar um nó é aberto; produzir blocos exige participação delegada. O produtor assina em rede privada e os relays recebem conexões.</li>
+<li>Slot é uma janela de um segundo, pode terminar sem bloco, e um bloco carrega várias transações. O epoch agrupa slots e dura cerca de cinco dias na mainnet.</li>
+<li>A seleção por stake é probabilística: mais stake aumenta a chance, não garante bloco, e não existe corte de stake por bloco não produzido.</li>
+<li>Leitura escala na indexação e na API; escrita escala em nós. A rota escolhida muda a responsabilidade operacional, não as regras.</li>
+<li>Mainnet, preprod, preview e redes locais se distinguem por parâmetros e finalidade, e trocar de rede muda endereço, endpoint e chave.</li>
+<li>Uma atualização coordenada não é divisão da rede: as regras novas valem na virada do epoch, depois da atualização dos operadores e da decisão de governança.</li>
+<li>Inclusão observada não é irreversibilidade. A política de confirmação precisa declarar sua condição.</li>
+<li>O consenso não comprova a verdade de um fato externo registrado na transação.</li>
+<li>CIP documenta, governança decide, e a rede aplica o parâmetro vigente. Ratificação e entrada em vigor são etapas diferentes.</li>
+</ul><p>Se você não conseguir dizer em qual camada investigar uma falha de consulta, releia a seção 5, refaça a Atividade 1 e consulte as referências do módulo no fim do guia.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-2-1">Aula 2.1: O caminho de uma transação</a>. Vamos acompanhar uma operação desde a intenção até a inclusão, separando o que a aplicação prepara do que a rede decide.</p></div>

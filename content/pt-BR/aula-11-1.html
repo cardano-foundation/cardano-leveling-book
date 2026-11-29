@@ -1,0 +1,197 @@
+---
+title: Descrever um ativo
+map_title: Descrever um ativo
+summary: 'CIP-25 no label 721: nome e imagem de um MediaToken, o que a wallet consulta e por que a descrição não é quantidade nem certificação.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>localizar nome e imagem de um ativo no label 721, pelo caminho entre policy ID e asset name;</li>
+<li>situar a CIP-25 como a adaptação Cardano do token de mídia que o ERC-721 popularizou;</li>
+<li>explicar por que dois ativos com o mesmo nome e a mesma imagem ainda podem ser diferentes;</li>
+<li>distinguir descrição de mídia, quantidade emitida e evidência industrial;</li>
+<li>decidir quando CIP-25 serve e quando o estado precisa de outra estrutura.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a identidade do ativo na <a href="#aula-9-1">Aula 9.1</a> e as convenções de label na <a href="#aula-4-1">Aula 4.1</a>. O exemplo desta aula usa um MediaToken de apresentação, separado da contabilidade do EAC.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como uma wallet sabe qual imagem mostrar para um ativo, e o que essa imagem permite concluir?</p></div></div>
+
+<h3 id="aula-11-1-carteira">1. A wallet mostra um nome e uma imagem</h3>
+<p>Você emite um token na preprod e abre a carteira. O token aparece com nome e imagem, sem que você configure nada. No explorer, a transação mostra o label 721 e os campos que você escreveu, mas não desenha a imagem.</p>
+<p>O ledger não guarda esse nome nem essa imagem. Ele guarda a identidade do ativo, formada por policy ID e asset name, e a quantidade que existe. Nome e imagem foram escritos por você na transação que criou o token, seguindo uma convenção que a carteira aprendeu a ler.</p>
+<p>A conveniência esconde a pergunta desta aula: o que a descrição prova. A resposta curta é que ela prova menos do que a interface sugere.</p>
+<p>A ideia de um token de mídia com nome e imagem foi popularizada pelo ERC-721, no Ethereum. A CIP-25 adapta essa convenção para Cardano no label 721, e é por isso que a wallet consegue apresentar o MediaToken sem que o ledger guarde a imagem.</p>
+
+<h3 id="aula-11-1-caminho">2. O caminho até a descrição</h3>
+<p>A convenção é a CIP-25, registrada sob o label 721. Ela organiza a descrição em três níveis: o label, o policy ID e o asset name. Uma wallet que conhece a convenção percorre esse caminho e encontra os campos do ativo.</p>
+<p>O número da label também é convenção registrada. A CIP-10 mantém a lista de labels do ecossistema, e é por isso que uma ferramenta sabe que 721 descreve ativos e que 674 carrega mensagem. O registro padroniza o uso do número, não o conteúdo: o payload de cada label é definido pela CIP que a descreve ou pela aplicação que a utiliza.</p>
+<pre id="exemplo-cip25-midia"><code class="language-json">{
+  "721": {
+    "b42438993a121732d88cf0719ef8a895953e5cd686c48782bccec209": {
+      "MEDIA-001": {
+        "name": "MediaToken #1",
+        "image": "https://example.org/media-token.png",
+        "mediaType": "image/png",
+        "description": "Token de mídia para a wallet"
+      }
+    },
+    "version": 1
+  }
+}</code></pre>
+<p>Os campos <code>name</code> e <code>image</code> são obrigatórios. <code>mediaType</code>, <code>description</code> e <code>files</code> são opcionais. O campo <code>image</code> aceita um endereço de recurso, como <code>https</code> ou <code>ipfs</code>, e aceita também um array de bytes: uma imagem pequena pode ir dentro da própria transação, dentro do limite de tamanho dela.</p>
+<p>Na versão 1 do padrão, policy ID e asset name aparecem como texto, e o asset name precisa ser representável em UTF-8. Na versão 2, os mesmos valores aparecem como bytes. Isso muda a forma de escrever a metadata e não muda a identidade do ativo no ledger.</p>
+<p>O campo <code>name</code> é apresentação. Ele pode ser mais legível que o asset name e não o substitui. O identificador do ativo continua sendo o par de bytes, e é ele que precisa ser conferido quando a origem importa.</p>
+
+<figure class="fig deck-figure" id="aula-11-1-fluxo-fig">
+<style>
+#aula-11-1-fluxo-fig .md-scene { display:block; width:100%; min-width:680px; height:auto; font-family:var(--font-sans); }
+#aula-11-1-fluxo-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-11-1-fluxo-fig .t { font-size:13.5px; font-weight:700; fill:var(--ink); }
+#aula-11-1-fluxo-fig .p { font-size:10px; fill:var(--ink-dim); }
+#aula-11-1-fluxo-fig .mono { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-11-1-fluxo-fig .mono-ink { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-11-1-fluxo-fig .mono-blue { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-11-1-fluxo-fig .panel-a { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-11-1-fluxo-fig .panel-b { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-11-1-fluxo-fig .panel-c { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-11-1-fluxo-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:1.8; stroke-linejoin:round; }
+#aula-11-1-fluxo-fig .tx { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-11-1-fluxo-fig .line { stroke:var(--ink-dim); stroke-width:1.2; stroke-linecap:round; }
+#aula-11-1-fluxo-fig .flow { fill:none; stroke:var(--ink-dim); stroke-width:1.8; stroke-linecap:round; }
+#aula-11-1-fluxo-fig .thumb { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:1.4; }
+#aula-11-1-fluxo-fig .alabel { font-family:var(--font-mono); font-size:7.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-11-1-fluxo-fig .foot { font-size:10px; fill:var(--ink-dim); text-anchor:middle; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O caminho entre o arquivo de mídia, a transação de emissão com o label 721 e a apresentação na wallet">
+<svg class="md-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 280" role="img" aria-labelledby="md-title md-desc">
+<title id="md-title">Da mídia à apresentação na wallet</title>
+<desc id="md-desc">Três etapas. O arquivo de mídia fica fora da rede, com imagem e tipo. A transação de emissão carrega, sob o label 721, o policy ID, o asset name, o nome e o endereço da imagem, e cria uma unidade do ativo. A wallet percorre o label, o policy ID e o asset name, busca a imagem fora da rede e mostra nome, imagem e quantidade. A quantidade continua no ledger, não na descrição.</desc>
+<defs>
+<marker id="md-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+</defs>
+
+<rect class="panel-a" x="8" y="8" width="268" height="220" rx="3"/>
+<text class="k" x="24" y="34">1 · ARQUIVO DE MÍDIA</text>
+<text class="t" x="24" y="58">A imagem fica fora</text>
+<rect class="box" x="76" y="74" width="132" height="84" rx="3"/>
+<rect class="thumb" x="86" y="84" width="112" height="46" rx="2"/>
+<circle cx="112" cy="99" r="6" fill="var(--deck-orange)"/>
+<path d="M90 126 L112 106 L128 121 L142 110 L188 126 Z" fill="var(--deck-blue)" opacity="0.35"/>
+<text class="mono" x="142" y="176">imagem · tipo</text>
+<text class="mono" x="142" y="200">ipfs://bafy…</text>
+
+<path class="flow" d="M280 120 H312" marker-end="url(#md-arrow)"/>
+<text class="alabel" x="296" y="110">aponta</text>
+
+<rect class="panel-b" x="316" y="8" width="268" height="220" rx="3"/>
+<text class="k" x="332" y="34">2 · MINT COM LABEL 721</text>
+<text class="t" x="332" y="58">A transação de emissão</text>
+<rect class="tx" x="352" y="70" width="196" height="100" rx="3"/>
+<text class="mono-blue" x="450" y="90">721</text>
+<line class="line" x1="366" y1="98" x2="534" y2="98"/>
+<text class="p" x="366" y="114" style="font-family:var(--font-mono);font-size:9px">policy_id</text>
+<text class="p" x="366" y="130" style="font-family:var(--font-mono);font-size:9px">asset_name</text>
+<text class="p" x="366" y="146" style="font-family:var(--font-mono);font-size:9px">name · image</text>
+<text class="p" x="366" y="162" style="font-family:var(--font-mono);font-size:9px">mediaType</text>
+<text class="mono" x="450" y="196">+1 unidade no ledger</text>
+
+<path class="flow" d="M588 120 H620" marker-end="url(#md-arrow)"/>
+<text class="alabel" x="604" y="110">lê</text>
+
+<rect class="panel-c" x="624" y="8" width="268" height="220" rx="3"/>
+<text class="k" x="640" y="34">3 · APRESENTAÇÃO NA WALLET</text>
+<text class="t" x="640" y="58">Nome e imagem na tela</text>
+<rect class="box" x="640" y="72" width="236" height="68" rx="4"/>
+<rect class="thumb" x="650" y="80" width="44" height="44" rx="3"/>
+<circle cx="662" cy="92" r="4.5" fill="var(--deck-orange)"/>
+<path d="M654 118 L666 104 L676 113 L684 106 L690 118 Z" fill="var(--deck-blue)" opacity="0.4"/>
+<text class="p" x="704" y="98" style="font-weight:700;fill:var(--ink)">MediaToken #1</text>
+<text class="p" x="704" y="114" style="font-family:var(--font-mono);font-size:7.5px">b4243899…:MEDIA-001</text>
+<text class="p" x="704" y="128" style="font-family:var(--font-mono);font-size:7.5px">1 unidade</text>
+<text class="mono" x="758" y="164">imagem buscada fora da rede</text>
+<text class="mono" x="758" y="188">quantidade lida do ledger</text>
+
+<text class="foot" x="450" y="256">A descrição acompanha a transação de emissão. A quantidade continua no ledger.</text>
+</svg>
+</div>
+<figcaption>A wallet percorre label, policy ID e asset name para achar a descrição. A imagem é buscada fora da rede, e a quantidade vem do ledger, não do campo <code>name</code>.</figcaption>
+</figure>
+
+<div class="activity"><div class="box-label">Atividade 1: onde está a descrição</div>
+<p>Atende ao Objetivo 1. Um explorer mostra a transação de emissão de um token. A equipe encontra o label 721 com nome, imagem e tipo de mídia. Um colega afirma que a descrição “está no ledger, guardada junto do ativo”.</p>
+<form class="activity-quiz" id="quiz-aula-11-1-descricao" data-answer="answer-aula-11-1-descricao">
+<fieldset class="quiz-question"><legend>Onde a descrição está, e como a wallet a encontra?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-11-1-descricao" type="radio" value="a"/><span class="quiz-option-text">No ledger, dentro do ativo, ao lado do asset name.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-1-descricao" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Na transação de emissão, sob o label 721, seguindo o caminho entre policy ID e asset name.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-1-descricao" type="radio" value="c"/><span class="quiz-option-text">No arquivo de imagem, que a rede indexa e associa ao ativo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-1-descricao" type="radio" value="d"/><span class="quiz-option-text">Na carteira, que guarda o nome e a imagem quando recebe o token.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-11-1-descricao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O ledger guarda identidade e quantidade; a descrição é metadata anexada à transação que forjou o ativo, sob o label 721. A opção A confunde metadata com campo do ativo. A opção C trata o arquivo de mídia como se ele contivesse a descrição, quando o que a transação guarda é a referência. A opção D descreve o cache de uma wallet, que existe, mas não é a fonte: outra ferramenta que consulte o mesmo label chega à mesma descrição.</p>
+</div></details>
+</div>
+
+<h3 id="aula-11-1-consulta">3. O que a wallet consulta, e o que ela não resolve</h3>
+<p>O padrão pede que a descrição acompanhe a transação em que o ativo é forjado. Quando existe mais de uma transação de mint com o mesmo label e a mesma entrada, a ferramenta escolhe uma delas, em geral a mais recente. A rede não decide qual descrição vale; essa escolha é da ferramenta.</p>
+<p>A imagem não vem junto. O campo <code>image</code> aponta para um recurso que a wallet precisa buscar fora da rede. Se o servidor que hospeda o arquivo sair do ar, a wallet continua conhecendo a identidade e a quantidade do ativo e deixa de conseguir mostrar a imagem.</p>
+<p>Endereçamento por conteúdo reduz um risco e não o elimina. Um identificador como o do IPFS aponta para os bytes exatos do arquivo, em vez de um endereço que pode ser reocupado por outro conteúdo. Ainda assim, alguém precisa manter o arquivo disponível na rede, com um nó próprio ou um serviço que o fixe. Sem quem forneça os bytes, o identificador sozinho não mostra nada.</p>
+<p>Também é possível repetir nome e imagem sob outro policy ID. Para o ledger, são ativos diferentes: a identidade inclui o script que controla a emissão, e o mesmo asset name sob outra policy é outro token. Uma interface que compara apenas o nome exibido pode apresentar os dois como se fossem o mesmo, e é nesse ponto que a conferência de identidade precisa entrar.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: o mesmo nome, outra policy</div>
+<p>Atende ao Objetivo 2. Um fornecedor apresenta dois tokens com o nome “MediaToken #1” e a mesma imagem. Os policy IDs são diferentes. Ele afirma que o segundo é “o mesmo ativo, registrado sob outro contrato”.</p>
+<form class="activity-quiz" id="quiz-aula-11-1-identidade" data-answer="answer-aula-11-1-identidade">
+<fieldset class="quiz-question"><legend>O que se pode concluir?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-11-1-identidade" type="radio" value="a"/><span class="quiz-option-text">São o mesmo ativo, porque nome, imagem e quantidade coincidem.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-1-identidade" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">São ativos diferentes, porque a identidade inclui a policy, e a imagem não indica origem.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-1-identidade" type="radio" value="c"/><span class="quiz-option-text">São o mesmo ativo, desde que a soma das quantidades dos dois seja a esperada.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-11-1-identidade" type="radio" value="d"/><span class="quiz-option-text">Não é possível concluir nada sem baixar a imagem dos dois e comparar os bytes.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-11-1-identidade"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A identidade do ativo é o par policy ID e asset name, e a policy é o script que controla a emissão daquele conjunto. Repetir nome e imagem sob outro script produz outro token, mesmo que a interface mostre os dois de forma parecida. A opção A toma a apresentação pela identidade. A opção C aplica uma regra contábil que não existe. A opção D ignora que o policy ID já está visível e resolve a comparação de identidade sem baixar mídia nenhuma.</p>
+</div></details>
+</div>
+
+<h3 id="aula-11-1-escopo">4. Descrição não é contabilidade nem certificação</h3>
+<p>CIP-25 não determina quantas unidades existem. A oferta é o resultado do histórico de mint e burn sob aquela policy, e nenhum campo da descrição altera esse número. Dar ao ativo um nome com “NFT” também não impõe emissão única: a unicidade depende das regras e das operações de emissão.</p>
+<p>A descrição também não certifica o que a imagem mostra. Uma foto de laudo com o logotipo de um laboratório é uma referência visual escolhida por quem emitiu o token. Ela não diz se o ensaio aconteceu, quem o autorizou nem se o lote entregue é o mesmo que foi medido.</p>
+<p>O EAC precisa de outro conjunto de campos: unidade, casas decimais, período e referências de evidência, como o hash da metodologia e a raiz das evidências. Uma imagem obrigatória seria artificial para esse objetivo. Por isso a contabilidade industrial usa um schema de aplicação, e a CIP-25 permanece como exemplo de interoperabilidade entre ferramentas de apresentação. Nada impede usar as duas coisas na mesma transação, com labels diferentes.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: o que o token comprova</div>
+<p>Atende ao Objetivo 3. Um fornecedor apresenta um token chamado “CERTIFICADO-ISO” com a foto de um laudo e afirma duas coisas: que o token comprova a certificação do lote e que a quantidade em circulação é auditada pela rede.</p>
+<p>O que você consegue concluir sobre cada afirmação?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Nome e foto são apresentação: o token pode ter sido emitido por qualquer pessoa, e a imagem não estabelece quem emitiu nem se o ensaio ocorreu. A certificação depende do laudo, do laboratório que o assinou e da autoridade que reconhece esse laboratório, e esses elementos continuam fora da rede. Sobre a quantidade, a rede permite auditar: o histórico de mint e burn sob a policy reconstrói a oferta. Auditada pela rede não significa correta quanto ao mundo, porque a emissão seguiu a regra da policy, e a regra não verifica se o lote existe.</p></div></details>
+</div>
+
+<h3 id="aula-11-1-escolha">5. Quando o padrão serve</h3>
+<p>Três necessidades costumam aparecer juntas, e cada uma pede uma estrutura diferente.</p>
+<div class="table-scroll"><table><thead><tr><th>Necessidade</th><th>Estrutura</th><th>Por quê</th></tr></thead><tbody>
+<tr><td>Um ativo com nome, imagem e tipo de mídia que a carteira deve exibir.</td><td>CIP-25, no label 721.</td><td>Ferramentas já conhecem a convenção e renderizam os campos.</td></tr>
+<tr><td>Um fato declarado, sem ativo e sem mídia.</td><td>Metadata de transação, com label da aplicação.</td><td>Sem token, a declaração já entra no histórico com um compromisso no corpo.</td></tr>
+<tr><td>Um estado que precisa mudar, sob regras de quem pode mudar.</td><td>Datum e validador.</td><td>A descrição é fixa na criação; estado que evolui exige uma estrutura que a regra consiga ler.</td></tr>
+</tbody></table></div>
+<p>A terceira linha explica por que a CIP-25 não serve para um estado que evolui. A descrição nasce com o mint e não é editada. Uma publicação posterior só é reconhecida como atualização quando existe outro mint positivo sob a mesma policy, e uma policy encerrada impede essa operação. O burn, por si só, não atualiza descrição nenhuma.</p>
+<p>Se o requisito é manter uma referência atualizável sem emitir de novo, o caminho é outro. O módulo 13 apresenta o CIP-68, que separa o token que circula do registro que guarda o estado. A escolha começa pela pergunta que precisa ser respondida, e não pela convenção mais conhecida.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: três necessidades, três estruturas</div>
+<p>Atende ao Objetivo 4. Três pedidos chegam à mesma equipe:</p>
+<ol><li>um troféu colecionável, com imagem própria, que o participante deve ver na carteira;</li>
+<li>o registro de que um lote passou por inspeção, sem criar ativo nenhum;</li>
+<li>um estado de aprovação que muda quando uma revisão do laudo é aceita.</li></ol>
+<p>Indique a estrutura adequada para cada pedido e justifique o terceiro.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>O primeiro pede CIP-25, porque há um ativo com mídia a exibir. O segundo pede metadata de transação com label da aplicação, porque basta declarar o fato: criar um token acrescentaria uma etapa sem necessidade. O terceiro pede datum e validador, porque o estado muda e a mudança precisa obedecer a uma regra que consiga ler esse estado. Colocar a aprovação em metadata deixaria a mudança sem verificação automática: qualquer emissão poderia publicar outro valor, e nenhuma regra compararia a versão anterior com a nova.</p></div></details>
+</div>
+<div class="activity"><div class="box-label">Atividade 5: as duas afirmações</div>
+<p>Atende aos Objetivos 1 e 2. Uma wallet mostra dois ativos com o mesmo nome e a mesma imagem, e os policy IDs são diferentes. Um participante afirma duas coisas: que são cópias do mesmo ativo e que queimar uma unidade vai atualizar a descrição.</p>
+<p>Corrija as duas afirmações.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A primeira afirmação troca apresentação por identidade. Com policy IDs diferentes, são ativos diferentes, ainda que nome e imagem coincidam, e a descrição de cada um está na respectiva transação de emissão. A segunda confunde oferta com descrição. O burn reduz a quantidade e não altera metadata: uma atualização reconhecida pelo padrão exige um novo mint positivo sob a mesma policy, em uma policy que ainda permita emitir. Se a policy já foi encerrada, o caminho é outro desenho de estado, não uma queima.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>A descrição de um ativo vive na transação de emissão, sob o label 721, e não dentro do ativo no ledger.</li>
+<li>O caminho até ela passa por policy ID e asset name; nome e imagem são apresentação.</li>
+<li>Nome e imagem podem se repetir sob outra policy, e o resultado são ativos diferentes.</li>
+<li>A imagem depende de hospedagem externa, e o endereçamento por conteúdo reduz o risco sem garantir disponibilidade.</li>
+<li>Descrição não define quantidade, não certifica conteúdo e não substitui a evidência do processo.</li>
+<li>Estado que evolui pede outra estrutura, porque a descrição nasce fixa e o burn não a atualiza.</li>
+</ul><p>Se você não conseguir explicar por que dois tokens com a mesma imagem podem ser ativos diferentes, releia a seção 3 e refaça a Atividade 2.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-11-2">Aula 11.2: Informação publicada e condição exigida pelo script</a>. Vamos ver o que a rede verifica quando uma declaração está na transação e por que uma regra não consegue exigir o conteúdo dela.</p></div>

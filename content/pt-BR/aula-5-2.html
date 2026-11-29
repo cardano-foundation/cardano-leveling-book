@@ -1,0 +1,219 @@
+---
+title: Ler um endereço Cardano
+map_title: Ler um endereço Cardano
+summary: Rede, credenciais, payment e stake; tipos de endereço e decodificação.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
+<li>Distinguir as funções das credenciais de pagamento e de stake.</li>
+<li>Comparar os formatos base, enterprise e reward e reconhecer o uso de credenciais de chave ou de script.</li>
+<li>Inspecionar um endereço com uma biblioteca e explicar por que testnet não identifica uma rede de teste específica.</li>
+</ol></div>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome bytes e hashes na Aula 1.4, assinaturas na Aula 5.1, aplicação e rede na Aula 2.1 e stake na Aula 1.5.</p>
+<div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que um endereço informa sobre pagamento, stake e rede, e o que ele não permite concluir sozinho?</p></div></div>
+
+<h3 id="aula-5-2-s1">1. O que está por trás do endereço</h3>
+<p>Ao preparar um recebimento, uma aplicação precisa indicar para onde o valor será destinado e sob qual condição ele poderá ser gasto. Na Cardano, o endereço carrega informações sobre essa condição. Ele não é apenas o nome de uma conta nem uma chave privada que deve ser entregue a quem vai pagar.</p>
+<p>Os formatos introduzidos com Shelley continuam em uso nas eras seguintes. A <a href="https://cips.cardano.org/cip/CIP-0019">CIP-19</a> descreve sua estrutura: um <strong>header</strong>, ou cabeçalho, identifica o tipo e a rede; os bytes seguintes identificam as credenciais previstas por aquele tipo.</p>
+<p>Uma <strong>credencial</strong> identifica uma chave pública ou um script por meio de um hash. No caso de uma chave, Cardano usa BLAKE2b-224 para produzir esse hash de 28 bytes. A chave privada permanece fora do endereço.</p>
+
+<h3 id="aula-5-2-s2">2. Pagamento e stake são funções separadas</h3>
+<p>A <strong>credencial de pagamento</strong> identifica a autorização necessária para gastar os valores destinados ao endereço. Quando é uma credencial de chave, a transação apresenta a chave pública correspondente e uma assinatura válida. Quando é de script, o gasto precisa satisfazer a regra identificada por esse script.</p>
+<p>A <strong>credencial de stake</strong> participa de operações como delegação para uma stake pool e saque de recompensas. Na governança atual, também é usada para delegar poder de voto a um DRep. Controlar essa credencial não concede a autorização de gasto da credencial de pagamento.</p>
+<p>Uma carteira normalmente gerencia as duas funções, mas usa chaves distintas para elas. É possível combinar uma credencial de pagamento e uma de stake controladas por responsáveis diferentes. Essa separação permite decidir quem movimenta os valores e quem administra a participação associada ao stake.</p>
+<h4>Uma carteira, vários endereços</h4>
+<p>Carteiras hierárquicas derivam várias chaves do mesmo material de recuperação, seguindo a <a href="https://cips.cardano.org/cip/CIP-1852">CIP-1852</a>. Por isso a carteira mostra vários endereços, e não um identificador fixo. Os endereços de uma mesma conta compartilham a credencial de stake e mudam apenas a credencial de pagamento. A aula 5.3 abre esse caminho.</p>
+<p>A frase de recuperação não é um endereço de recebimento e não deve ser fornecida a um dApp nem a quem vai enviar um pagamento.</p>
+
+<h3 id="aula-5-2-s3">3. Base, enterprise e reward</h3>
+<p>Vamos comparar três formatos que aparecem nas aplicações. A diferença está nas credenciais que cada um reúne e na função que exerce.</p>
+<h4>Base: pagamento e stake</h4>
+<p>Um <strong>base address</strong> reúne uma credencial de pagamento e uma de stake. Pode receber valores e associar o ADA daquele endereço à participação em stake. Ter as duas partes no mesmo endereço não mistura suas autorizações.</p>
+<h4>Enterprise: apenas pagamento</h4>
+<p>Um <strong>enterprise address</strong> tem a credencial de pagamento, sem a parte de stake. Permite recebimentos e gastos, mas o ADA nesse endereço não fica associado a uma credencial de stake para delegação.</p>
+<h4>Reward: conta de recompensas</h4>
+<p>Um <strong>reward address</strong>, também chamado de stake address, identifica uma conta de recompensas pela credencial de stake. Ele aparece em operações como o saque dessas recompensas. Não pode ser usado como destino de uma saída de transação para receber ADA ou tokens. O saque leva as recompensas dessa conta para um endereço de pagamento.</p>
+<style id="aula-1-5-address-structure-styles">
+/* Component order follows CIP-19 and the CIMATEC address-decode slides.
+   Hash pills reuse the workshop visual library's anchor geometry. */
+#aula-5-2 .address-structure { width:100%; margin:28px 0; font-family:var(--font-sans); }
+#aula-5-2 .as-row { display:grid; grid-template-columns:95px 68px minmax(0,1fr) minmax(0,1fr) 65px; gap:10px; align-items:center; padding:14px 0; }
+#aula-5-2 .as-label { color:var(--ink); font-size:16px; font-weight:600; }
+#aula-5-2 .as-header { padding:10px 4px; border:1px solid var(--ink-dim); border-radius:3px; color:var(--ink); text-align:center; font-size:13px; }
+#aula-5-2 .as-credential { padding:10px 7px; border:2px solid var(--deck-orange-dark); border-radius:999px; background:var(--deck-orange-fill); color:var(--ink); text-align:center; font-size:15px; }
+#aula-5-2 .as-header small, #aula-5-2 .as-credential small { display:block; color:var(--ink-dim); font-size:13px; margin-top:3px; }
+#aula-5-2 .as-size { color:var(--ink); text-align:right; font-size:14px; }
+@media (max-width:600px) {
+  #aula-5-2 .as-row { grid-template-columns:56px minmax(0,1fr) minmax(0,1fr); gap:8px; padding:14px 0 18px; }
+  #aula-5-2 .as-label { grid-column:1 / -1; }
+  #aula-5-2 .as-size { grid-column:1 / -1; }
+  #aula-5-2 .as-credential { font-size:13px; padding:10px 4px; }
+}
+@media print { #aula-5-2 .address-structure { break-inside:avoid; } }
+</style>
+<figure class="fig address-structure" id="fig-aula-1-5-formatos" aria-labelledby="caption-aula-1-5-formatos">
+<div class="as-row"><span class="as-label">Base</span><span class="as-header">Header<small>1 byte</small></span><span class="as-credential">Pagamento<small>28 bytes</small></span><span class="as-credential">Stake<small>28 bytes</small></span><span class="as-size">57 bytes</span></div>
+<div class="as-row"><span class="as-label">Enterprise</span><span class="as-header">Header<small>1 byte</small></span><span class="as-credential">Pagamento<small>28 bytes</small></span><span aria-hidden="true"></span><span class="as-size">29 bytes</span></div>
+<div class="as-row"><span class="as-label">Reward</span><span class="as-header">Header<small>1 byte</small></span><span class="as-credential">Stake<small>28 bytes</small></span><span aria-hidden="true"></span><span class="as-size">29 bytes</span></div>
+<figcaption id="caption-aula-1-5-formatos">O header identifica tipo e rede. Cada credencial ocupa 28 bytes: base tem duas; enterprise e reward têm uma, com funções diferentes.</figcaption>
+</figure>
+<h4>E os endereços de script?</h4>
+<p>Base e enterprise podem ter uma credencial de pagamento de chave ou de script. Assim, <q>endereço de script</q> descreve o mecanismo de autorização, não uma quarta alternativa aos três formatos acima. Uma credencial de stake também pode ser de script.</p>
+<p>Por exemplo, uma aplicação pode receber valores em um enterprise address cuja credencial de pagamento é o hash de um script. Para gastá-los, a transação precisa satisfazer esse script; não existe uma chave privada do script que possa ser recuperada por uma frase.</p>
+
+<h3 id="aula-5-2-s4">4. O que o ledger confere na credencial</h3>
+<p>Um endereço não guarda o nome de uma pessoa nem o de uma empresa. Guarda a condição que precisa ser satisfeita para gastar o valor que estiver ali. Quem verifica essa condição é o ledger, no momento em que uma transação tenta consumir uma saída destinada àquele endereço.</p>
+<p>Na credencial de chave, a transação apresenta a chave de verificação e a assinatura. O ledger calcula o hash da chave de verificação e compara com os 28 bytes da credencial. Se o resultado não coincide, a chave apresentada não é a que o endereço esperava, e a assinatura nem entra na conta. Se coincide, ele confere a assinatura sobre o corpo da transação, como na aula 5.1.</p>
+<p>Na credencial de script, o caminho é o mesmo com outro objeto: o ledger calcula o hash do script e compara com a credencial. Se coincide, avalia a regra do script no contexto da transação, com os dados que o gasto apresentar. Não existe chave privada do script, e por isso nenhuma frase de recuperação o substitui.</p>
+<p>É por isso que a credencial não identifica a instituição. Ela identifica uma chave ou um script. Quem é o dono, qual o papel dele e se ele podia assinar naquele momento continuam sendo perguntas de outro registro, como na aula 1.3.</p>
+
+<h3 id="aula-5-2-s5">5. Ler o endereço antes de enviar</h3>
+<p>A forma que copiamos da carteira normalmente é uma codificação <strong>Bech32</strong> do endereço. Como hexadecimal e base64, ela escreve bytes em texto; também inclui uma verificação que ajuda a detectar erros de digitação. O protocolo trabalha com os bytes, não com a aparência do texto na tela.</p>
+<p>Os prefixos definidos na <a href="https://cips.cardano.org/cip/CIP-0005">CIP-5</a> ajudam na leitura:</p>
+<ul>
+<li><code>addr1…</code> e <code>addr_test1…</code> são usados para endereços de pagamento de mainnet e de teste, respectivamente. O formato base ou enterprise é confirmado pela decodificação.</li>
+<li><code>stake1…</code> e <code>stake_test1…</code> são usados para endereços de recompensas de mainnet e de teste.</li>
+</ul>
+<p>Antes de decodificar, a forma já dá uma pista. A primeira letra depois do separador acompanha o byte de cabeçalho: <code>1q</code> aparece em endereços base com as duas credenciais de chave, <code>1v</code> em enterprise com credencial de chave e <code>1w</code> em enterprise com credencial de script. Endereços base com script em uma das partes começam com outras letras, como <code>1z</code>, <code>1y</code> ou <code>19</code>, e <code>stake_test1u</code> indica um endereço de recompensas. A pista orienta a conferência, mas só o decode diz o tipo com segurança.</p>
+<p>O byte de cabeçalho é lido em duas metades. Os quatro bits altos indicam o tipo, e os quatro baixos indicam a rede: <code>1</code> para mainnet e <code>0</code> para testnets. Um endereço base de teste começa com <code>0x00</code>, ou seja, tipo 0 e rede 0. <strong>Preprod e Preview usam o mesmo identificador de teste</strong>, e não existe um prefixo <code>addr_preprod</code>.</p>
+<figure class="fig deck-figure" id="aula-5-2-triage-fig">
+<style>
+#aula-5-2-triage-fig .tr-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-5-2-triage-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-5-2-triage-fig .t { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-5-2-triage-fig .p { font-size:11px; fill:var(--ink-dim); }
+#aula-5-2-triage-fig .b { font-size:11px; fill:var(--ink); }
+#aula-5-2-triage-fig .mono { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink); }
+#aula-5-2-triage-fig .mono-dim { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink-dim); }
+#aula-5-2-triage-fig .mono-blue { font-family:var(--font-mono); font-size:11px; font-weight:700; fill:var(--deck-blue); }
+#aula-5-2-triage-fig .hp { font-family:var(--font-mono); font-size:13px; font-weight:700; fill:var(--deck-blue); }
+#aula-5-2-triage-fig .panel-a { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-5-2-triage-fig .panel-b { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-5-2-triage-fig .panel-c { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-5-2-triage-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-5-2-triage-fig .box-blue { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-5-2-triage-fig .pill { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; }
+#aula-5-2-triage-fig .tag { font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-5-2-triage-fig .note { font-size:10.5px; fill:var(--ink-dim); }
+#aula-5-2-triage-fig .sum { font-family:var(--font-mono); font-size:12px; font-weight:700; fill:var(--ink); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Do identificador copiado aos bytes do endereço, e o que a forma sugere antes do decode">
+<svg class="tr-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 430" role="img" aria-labelledby="tr-title tr-desc">
+<title id="tr-title">Do texto copiado aos bytes do endereço</title>
+<desc id="tr-desc">O identificador copiado é Bech32. O prefixo aponta o ambiente e não existe prefixo específico para Preprod. O decode devolve 1 byte de cabeçalho, 28 bytes de credencial de pagamento e 28 bytes de credencial de stake, totalizando 57 bytes. Antes do decode, a forma sugere a função: 1q indica base com credencial de chave, 1v enterprise de chave, 1w enterprise com script, e stake_test1u um endereço de recompensas.</desc>
+<rect class="panel-a" x="8" y="8" width="344" height="414" rx="3"/>
+<text class="k" x="28" y="38">TEXTO COPIADO</text>
+<text class="t" x="28" y="64">O identificador na tela</text>
+<text class="hp" x="28" y="98">addr_test1q</text>
+<text class="mono" x="28" y="120">pn96efg8s4q…8u6j8q</text>
+<text class="tag" x="28" y="146">BECH32</text>
+<line x1="28" y1="164" x2="332" y2="164" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="mono-blue" x="28" y="190">addr / addr_test</text>
+<text class="b" x="28" y="208">endereço de pagamento</text>
+<text class="mono-blue" x="28" y="240">stake / stake_test</text>
+<text class="b" x="28" y="258">endereço de recompensas</text>
+<line x1="28" y1="282" x2="332" y2="282" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="note" x="28" y="306">O prefixo aponta o ambiente.</text>
+<text class="note" x="28" y="326">Não existe addr_preprod.</text>
+<text class="note" x="28" y="352">O texto é uma escrita dos bytes,</text>
+<text class="note" x="28" y="370">não o endereço em si.</text>
+
+<rect class="panel-b" x="398" y="8" width="344" height="414" rx="3"/>
+<text class="k" x="418" y="38">BYTES DEPOIS DO DECODE</text>
+<text class="t" x="418" y="64">Header, pagamento e stake</text>
+<rect class="box" x="418" y="80" width="132" height="56" rx="3"/>
+<text class="mono" x="484" y="112" style="font-size:16px">0x00</text>
+<text class="mono-dim" x="484" y="128">header · 1 byte</text>
+<text class="mono" x="576" y="100" style="font-size:12px">0000 | 0000</text>
+<text class="mono-dim" x="576" y="118" style="text-anchor:middle">tipo 0 · base</text>
+<text class="mono-dim" x="576" y="132" style="text-anchor:middle">rede 0 · teste</text>
+<rect class="box-blue" x="418" y="160" width="304" height="52" rx="3"/>
+<text class="mono-dim" x="432" y="180">credencial de pagamento</text>
+<text class="mono-dim" x="708" y="180" style="text-anchor:end;fill:var(--deck-blue)">28 bytes</text>
+<text class="mono" x="432" y="200" style="font-size:9.5px">7a9d 6c3f 12b0 e4a6 c8d9 f031 8e2b</text>
+<rect class="box-blue" x="418" y="224" width="304" height="52" rx="3"/>
+<text class="mono-dim" x="432" y="244">credencial de stake</text>
+<text class="mono-dim" x="708" y="244" style="text-anchor:end;fill:var(--deck-blue)">28 bytes</text>
+<text class="mono" x="432" y="264" style="font-size:9.5px">91f2 a3b4 c5d6 e7f8 092a 3b4c 5d6e</text>
+<line x1="418" y1="296" x2="722" y2="296" stroke="var(--deck-blue)" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text class="sum" x="570" y="322" style="text-anchor:middle">1 + 28 + 28 = 57 bytes</text>
+<text class="note" x="570" y="348" style="text-anchor:middle">O header diz o tipo e a rede.</text>
+<text class="note" x="570" y="368" style="text-anchor:middle">Faltam as credenciais.</text>
+
+<rect class="panel-c" x="788" y="8" width="344" height="414" rx="3"/>
+<text class="k" x="808" y="38">O QUE A FORMA SUGERE</text>
+<text class="t" x="808" y="64">Triagem antes do decode</text>
+<rect class="pill" x="808" y="82" width="304" height="46" rx="3"/>
+<text class="mono-blue" x="824" y="111">1q</text>
+<text class="b" x="866" y="111">base, pagamento e stake</text>
+<rect class="pill" x="808" y="136" width="304" height="46" rx="3"/>
+<text class="mono-blue" x="824" y="165">1v</text>
+<text class="b" x="866" y="165">enterprise, só pagamento</text>
+<rect class="pill" x="808" y="190" width="304" height="46" rx="3"/>
+<text class="mono-blue" x="824" y="219">1w</text>
+<text class="b" x="866" y="219">enterprise com script</text>
+<rect class="pill" x="808" y="244" width="304" height="46" rx="3"/>
+<text class="mono-blue" x="824" y="273">stake_test1u</text>
+<text class="b" x="920" y="273">reward, recompensas</text>
+<text class="note" x="808" y="316">A forma sugere. O decode confirma.</text>
+<text class="note" x="808" y="338">Base com script começa com 1z, 1y ou 19.</text>
+<text class="note" x="808" y="368">Testnet não distingue Preprod de Preview.</text>
+</svg>
+</div>
+<figcaption>O mesmo endereço em três leituras: o texto que se copia, os bytes que o protocolo usa e a pista que a forma dá antes de qualquer cálculo. A pista orienta a conferência; ela não substitui o decode.</figcaption>
+</figure>
+<p>Portanto, um endereço <code>addr_test1…</code> não informa sozinho qual testnet deve ser consultada. Alternar a rede na carteira muda o ambiente consultado e não transfere valores entre redes. Um endereço bem formado também não confirma a identidade de quem o forneceu: confira o destino completo com a origem esperada.</p>
+<p>Uma confusão comum no painel da carteira: o identificador em destaque costuma ser a chave de stake, que começa com <code>stake_test1</code> e serve para delegação e recompensas. Ela não é o endereço de recebimento. Para receber, use o endereço que começa com <code>addr_test1</code>, obtido na função de receber da carteira.</p>
+
+<h3 id="aula-5-2-s6">6. Inspecionar e compor endereços</h3>
+<p>A biblioteca PyCardano permite ler as partes de um endereço e compor outros formatos. O exemplo usa um endereço base público dos <a href="https://cips.cardano.org/cip/CIP-0019#test-vectors">vetores de teste da CIP-19</a>. Depois, usa apenas sua parte de pagamento para formar um enterprise e apenas sua parte de stake para formar um reward.</p>
+<pre data-python-runner="true" data-exercise-id="shelley-address-components" data-exercise-version="1" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1"><code class="language-python">from pycardano import Address
+
+endereco_base = Address.from_primitive(
+    "addr_test1qz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n"
+    "0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgs68faae"
+)
+endereco_enterprise = Address(endereco_base.payment_part, network=endereco_base.network)
+endereco_reward = Address(staking_part=endereco_base.staking_part, network=endereco_base.network)
+
+print("Rede:", endereco_base.network.name)
+print("Base:", len(bytes(endereco_base)), "bytes")
+print("Enterprise:", len(bytes(endereco_enterprise)), "bytes")
+print("Reward:", len(bytes(endereco_reward)), "bytes")
+</code></pre>
+<p>A saída mostra <code>TESTNET</code> e os comprimentos de 57, 29 e 29 bytes. As credenciais foram reaproveitadas, mas os três endereços têm estruturas e funções diferentes. O código apenas compõe endereços; não consulta a rede nem movimenta valores.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: escolha pela função</div>
+<form class="activity-quiz" id="quiz-aula-1-5-a1" data-answer="answer-aula-1-5-a1">
+<fieldset class="quiz-question"><legend>1. Uma aplicação quer receber valores sob uma regra de script, sem associá-los a stake. Qual estrutura corresponde a esse uso?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="a"/><span class="quiz-option-text">Base com pagamento por chave e stake por script.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Enterprise com credencial de pagamento de script.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="c"/><span class="quiz-option-text">Reward com credencial de stake de script.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-5-a1-1" type="radio" value="d"/><span class="quiz-option-text">Enterprise com credencial de pagamento de chave.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<fieldset class="quiz-question"><legend>2. A biblioteca decodificou um endereço base e informou TESTNET. Qual informação ainda falta para consultar seus recebimentos?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="a"/><span class="quiz-option-text">A confirmação de que o endereço tem exatamente 57 bytes.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="b"/><span class="quiz-option-text">A presença do prefixo addr_test na forma textual.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">A rede de teste específica, como Preprod ou Preview, e o endpoint correspondente.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-5-a1-2" type="radio" value="d"/><span class="quiz-option-text">A chave privada de stake associada ao endereço recebido.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 2 perguntas respondidas.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-5-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><ol>
+<li>A alternativa B é a correta. Enterprise omite a parte de stake, e a credencial de pagamento de script identifica a regra exigida para gastar. Colocar o script na parte de stake não controla o gasto de pagamentos; reward identifica a conta de recompensas, não um destino de pagamento.</li>
+<li>A alternativa C é a correta. TESTNET e o prefixo addr_test não distinguem Preprod de Preview. A consulta precisa apontar para o ambiente pretendido. O tamanho identifica a estrutura, não essa escolha de rede, e consultar um endereço público não exige sua chave privada.</li>
+</ol></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Pagamento e stake são funções distintas. Controlar uma delas não concede automaticamente o controle da outra.</li>
+<li>Base reúne pagamento e stake; enterprise tem apenas pagamento; reward identifica a conta de recompensas.</li>
+<li>Uma credencial pode identificar uma chave ou um script. O formato do endereço e a regra de autorização são escolhas relacionadas, mas diferentes.</li>
+<li>Bech32 apresenta os bytes do endereço. O identificador de testnet não distingue Preprod de Preview; a aplicação também precisa saber qual rede acessar.</li>
+<li>No gasto, o ledger calcula o hash da chave de verificação e compara com os 28 bytes da credencial antes de validar a assinatura. Com script, ele calcula o hash do script e avalia a regra.</li>
+<li>O prefixo sugere o formato e o decode confirma: 1q é base, 1v é enterprise de chave, 1w é enterprise de script. Nenhum deles substitui a conferência do destino completo antes de enviar.</li>
+</ul>
+</div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-5-3">Aula 5.3: Da frase de recuperação à chave de assinatura</a></p></div>

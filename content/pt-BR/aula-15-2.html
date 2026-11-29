@@ -1,0 +1,146 @@
+---
+title: Ancorar a raiz e conferir a inclusão
+map_title: Ancorar a raiz e conferir a inclusão
+summary: 'Publicar a raiz, recuperar a referência do histórico e conferir um registro contra ela.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>decidir o que precisa acompanhar a raiz na publicação para que a receita seja reproduzível;</li>
+<li>explicar por que a raiz de referência vem da transação publicada, e não do pacote que está sendo verificado;</li>
+<li>distinguir a conferência de um índice da conferência do lote inteiro;</li>
+<li>escolher a forma da árvore pela operação que precisa ser barata, e não pela forma mais conhecida.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Esta aula continua a <a href="#aula-15-1">Aula 15.1</a> e usa o que a <a href="#aula-4-2">Aula 4.2</a> mostrou sobre publicar e verificar um compromisso em metadata. Aqui o compromisso resume um lote inteiro, e o verificador quer apenas um registro dele.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>De onde o auditor deve ler a raiz para que a conferência valha alguma coisa?</p></div></div>
+
+<h3 id="aula-15-2-publicacao">1. O que entra na transação</h3>
+<p>Na aula anterior, a raiz ficou calculada no seu computador. Para servir a um auditor três meses depois, ela precisa entrar em um lugar que ele consiga ler sem pedir permissão a você, e esse lugar é uma transação já incluída no histórico.</p>
+<p>Junto da raiz vão os campos que permitem reproduzir a receita: quantos registros o lote tem, a que período ele se refere e qual convenção foi usada. A quantidade não é enfeite. Sem ela, o verificador não sabe se a árvore que reconstruiu tem o mesmo tamanho da que produziu aquela raiz, e uma prova de dois irmãos só fecha em uma árvore de quatro folhas.</p>
+<p>O custo é por lote. Uma transação com a raiz e alguns campos de metadata serve a cem ou a cem mil registros, e quem paga a taxa é quem publica, uma vez por lote. Publicar um hash por registro custaria mil vezes mais para o mesmo efeito de conferência.</p>
+<p>O ledger confirma que aquela transação foi assinada, aceita e incluída em um bloco. Ele não sabe o que é um lote de pesagem, nem que existe um registro 042.</p>
+<div class="activity"><div class="box-label">Atividade 1: o mínimo que precisa acompanhar a raiz</div>
+<p>Atende ao Objetivo 1. Uma equipe vai publicar a raiz de um lote semanal na metadata de uma transação. A discussão é sobre o que mais precisa entrar na publicação.</p>
+<form class="activity-quiz" id="quiz-aula-15-2-publicacao" data-answer="answer-aula-15-2-publicacao">
+<fieldset class="quiz-question"><legend>Qual conjunto permite que um terceiro confira um registro meses depois?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-15-2-publicacao" type="radio" value="a"/><span class="quiz-option-text">Apenas a raiz, porque 32 bytes já comprometem o conjunto inteiro.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-2-publicacao" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A raiz, a quantidade de registros, o período e a convenção usada, para que a árvore reconstruída tenha a mesma forma da original.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-2-publicacao" type="radio" value="c"/><span class="quiz-option-text">A raiz e os mil registros comprimidos, para que o auditor recalcule a árvore sem pedir nada a ninguém.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-2-publicacao" type="radio" value="d"/><span class="quiz-option-text">A raiz e a chave privada de quem publicou, para o auditor refazer a assinatura.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-15-2-publicacao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A raiz sozinha não diz quantos registros foram combinados nem com qual convenção, e sem isso o verificador pode reconstruir uma árvore diferente e comparar valores que nunca deveriam coincidir. A opção A trata a raiz como se ela carregasse a receita. A opção C confunde compromisso com armazenamento, que a Aula 15.1 já separou. A opção D entregaria o segredo que permite assinar em nome do emissor, e a verificação nunca precisa dele.</p>
+</div></details>
+</div>
+
+<h3 id="aula-15-2-fora">2. O que fica fora precisa sobreviver</h3>
+<p>Os registros e a árvore ficam no sistema de origem. Sem eles, a raiz continua pública e inútil para novas provas: não há como montar o caminho de um registro que ninguém guardou.</p>
+<p>O limite dessa arquitetura não está no que cabe em 32 bytes. Está na infraestrutura que precisa manter os arquivos originais e as árvores, acessíveis e coerentes, pelo tempo em que alguém pode pedir uma prova. Um lote arquivado em um sistema que ninguém sabe restaurar não gera prova nenhuma, mesmo com a raiz publicada.</p>
+<p>Isso muda o que o operador consegue esconder, e não elimina a dependência dele. Quem quer verificar o registro 042 continua pedindo o registro e os irmãos a quem opera o sistema. A diferença é que a resposta agora é conferível contra um valor que o operador não pode trocar sem que a comparação falhe.</p>
+
+<h3 id="aula-15-2-referencia">3. De onde vem a raiz</h3>
+<p>Um pacote de verificação costuma chegar com tudo: o registro, os irmãos, o índice e a raiz. Se o verificador compara a raiz que calculou com a raiz que veio no mesmo pacote, ele confere a aritmética do remetente e nada mais. Quem monta o pacote pode trocar o registro, os irmãos e a raiz ao mesmo tempo, e a igualdade continua valendo.</p>
+<p>A conferência fica de pé quando a raiz vem de outro lugar: a transação que você identificou como a do lote, lida no histórico ou em um explorador. Aí o pacote precisa trazer só o registro e os irmãos, e a raiz deixa de ser uma alegação de quem envia.</p>
+<!-- Recomposição das telas 66, 67 e 68 do deck do Módulo 15: raiz publicada, prova recebida e comparação. -->
+<figure class="fig deck-figure m2-workshop merkle-tree" aria-labelledby="caption-merkle-raiz">
+<p class="m2-stage" id="merkle-root-heading">De onde vem a raiz que você usa na comparação</p>
+<p class="m2-scroll-hint">Deslize o desenho para comparar os dois caminhos.</p>
+<div class="m2-scroll" tabindex="0" role="region" aria-labelledby="merkle-root-heading">
+<svg class="m2-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="merkle-root-title merkle-root-desc">
+<title id="merkle-root-title">A raiz dentro do pacote e a raiz lida da transação.</title>
+<desc id="merkle-root-desc">No caminho da esquerda, o pacote do remetente contém o registro 042, os irmãos e a própria raiz. A conferência compara a raiz recalculada com a raiz do pacote e passa, mas o remetente escolheu os dois lados da comparação. No caminho da direita, o pacote contém apenas o registro e os irmãos, e a raiz é lida da transação já identificada. A conferência recalculada compara com a raiz publicada e testa a inclusão naquele lote.</desc>
+<g aria-hidden="true">
+<text class="m2-small m2-bold" x="16" y="26">O PACOTE DO REMETENTE</text>
+<rect class="m2-context" x="16" y="42" width="206" height="150" rx="2" stroke-dasharray="6 5"/>
+<text class="m2-small" x="26" y="60">pacote de verificação</text>
+<rect class="m2-target" x="26" y="70" width="186" height="30" rx="1"/>
+<text class="m2-small m2-target-text" x="36" y="90">registro 042</text>
+<rect class="m2-supplied" x="26" y="108" width="186" height="30" rx="1"/>
+<text class="m2-small m2-supplied-text" x="36" y="128">irmãos</text>
+<rect class="m2-supplied" x="26" y="146" width="186" height="30" rx="1"/>
+<text class="m2-small m2-supplied-text" x="36" y="166">raiz informada</text>
+<path class="m2-wire" d="M226 118 H244"/>
+<path class="m2-arrow" d="M244 112 L256 118 L244 124 Z"/>
+<rect class="m2-context" x="260" y="98" width="76" height="40" rx="2"/>
+<text class="m2-small" x="298" y="123" text-anchor="middle">confere</text>
+<text class="m2-small m2-error" x="182" y="216" text-anchor="middle">o remetente escolheu os dois lados</text>
+
+<path class="m2-wire" d="M352 20 V276"/>
+<text class="m2-small m2-bold" x="384" y="26">A PUBLICAÇÃO CONFERIDA</text>
+<rect class="m2-context" x="384" y="42" width="186" height="106" rx="2" stroke-dasharray="6 5"/>
+<text class="m2-small" x="394" y="60">pacote de verificação</text>
+<rect class="m2-target" x="394" y="70" width="166" height="30" rx="1"/>
+<text class="m2-small m2-target-text" x="404" y="90">registro 042</text>
+<rect class="m2-supplied" x="394" y="108" width="166" height="30" rx="1"/>
+<text class="m2-small m2-supplied-text" x="404" y="128">irmãos</text>
+<rect class="m2-published" x="384" y="164" width="186" height="46" rx="2"/>
+<text class="m2-small m2-published-text" x="394" y="184">raiz na transação</text>
+<text class="m2-small m2-published-text" x="394" y="202">bloco e slot conferidos</text>
+<path class="m2-wire" d="M570 90 L606 110"/>
+<path class="m2-arrow" d="M606 104 L618 110 L606 116 Z"/>
+<path class="m2-wire" d="M570 186 L606 130"/>
+<path class="m2-arrow" d="M606 124 L618 130 L606 136 Z"/>
+<rect class="m2-context" x="616" y="98" width="80" height="40" rx="2"/>
+<text class="m2-small" x="656" y="123" text-anchor="middle">confere</text>
+<text class="m2-small m2-success" x="574" y="236" text-anchor="middle">a raiz vem de fora do pacote</text>
+</g></svg></div>
+<figcaption id="caption-merkle-raiz">Os dois caminhos executam a mesma aritmética. A diferença está em quem escolheu os valores comparados, e é isso que decide se a conferência vale para o lote ou apenas para o pacote.</figcaption>
+</figure>
+<p>Três coisas precisam bater: a raiz recalculada contra a raiz publicada; o índice contra a posição que o registro ocupa; e a quantidade de registros do lote contra a árvore que você reconstruiu. Um pacote correto conferido contra a transação errada falha, e um pacote montado para outro lote também.</p>
+<div class="activity"><div class="box-label">Atividade 2: três caminhos até a raiz</div>
+<p>Atende ao Objetivo 2. Um auditor recebe do fornecedor três ofertas para obter a raiz do lote: a raiz dentro do arquivo de pacote; um link para uma transação, aberto no explorador que o fornecedor escolheu; e o identificador da transação do lote, que ele mesmo procura no histórico.</p>
+<p>Em qual das três ele consegue sustentar a inclusão do registro 042? Justifique as outras duas.</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Só a terceira. Com a raiz no próprio pacote, a comparação mostra que o remetente foi coerente consigo mesmo, e ele controla os dois lados. Com o link, o número da transação e a página também vêm de quem envia: sem confirmar o identificador por conta própria, e sem saber que aquela transação é a do lote certo, o auditor está lendo o que o fornecedor quis mostrar. Procurar o identificador no histórico resolve as duas coisas, porque o registro público não depende da boa vontade de quem envia e a transação pode ser confrontada com o período e a quantidade declarados. A inclusão continua dizendo só que o registro estava naquele conjunto.</p></div></details>
+</div>
+
+<h3 id="aula-15-2-duas-verificacoes">4. Conferir um índice e conferir o lote</h3>
+<p>São duas operações diferentes, e vale não confundi-las. Conferir um índice é o que o auditor faz: recebe o registro 042 e os irmãos, recalcula a raiz e compara. Conferir o lote é o que o operador faz: recalcula a árvore inteira a partir dos arquivos e compara a raiz. A primeira custa dez hashes em um lote de mil; a segunda custa o lote inteiro.</p>
+<p>Na demonstração, os comandos são separados por esse motivo. Um percorre todos os registros e responde se o conjunto ainda corresponde à raiz publicada; o outro exporta o caminho de um índice para quem vai conferir um registro só.</p>
+<p>Quando a raiz diverge, o resultado diz que dados, prova e compromisso não são compatíveis entre si. Não diz qual dos três está errado, nem qual registro mudou. Descobrir isso exige outro trabalho: comparar arquivo por arquivo, conferir a receita, confirmar que o lote é o mesmo.</p>
+<p>Um detalhe que costuma passar: se o verificador guarda a árvore em cache, uma alteração no arquivo não aparece. A árvore precisa nascer dos bytes atuais, e o cache precisa ser descartado quando o arquivo muda.</p>
+<div class="activity"><div class="box-label">Atividade 3: o que a divergência prova</div>
+<p>Atende ao Objetivo 3. A raiz recalculada a partir do arquivo entregue não coincide com a raiz da transação do lote. O auditor conclui que o registro 042 foi alterado depois da publicação.</p>
+<form class="activity-quiz" id="quiz-aula-15-2-divergencia" data-answer="answer-aula-15-2-divergencia">
+<fieldset class="quiz-question"><legend>Qual avaliação dessa conclusão é correta?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-15-2-divergencia" type="radio" value="a"/><span class="quiz-option-text">Correta, porque a prova só falha quando o registro é alterado.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-2-divergencia" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Vai além da evidência: a divergência mostra incompatibilidade entre dados, prova e compromisso, e localizar a causa exige outra verificação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-2-divergencia" type="radio" value="c"/><span class="quiz-option-text">Correta, porque a rede recusaria a transação se o arquivo tivesse sido alterado.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-15-2-divergencia" type="radio" value="d"/><span class="quiz-option-text">Incorreta apenas porque o índice usado estava errado, o que sozinho explica a divergência.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-15-2-divergencia"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A divergência pode vir do arquivo alterado, de um irmão trocado, de um índice errado, de uma receita diferente ou de uma raiz que pertence a outro lote, e o resultado não distingue esses casos. A opção A transforma uma hipótese em conclusão. A opção C confunde a validação da transação, feita na publicação, com a conferência do arquivo, feita depois. A opção D aponta uma causa possível e a trata como certa, que é o mesmo erro da opção A.</p>
+</div></details>
+</div>
+
+<h3 id="aula-15-2-formas">5. Lote fechado ou dado que muda</h3>
+<p>A árvore desta aula é binária e balanceada. Ela serve bem a lotes fechados: o conjunto é organizado uma vez, a raiz é publicada e o conjunto não muda mais. Atualizar um registro obriga a refazer o caminho até a raiz e publicar outra raiz. Quando o dado muda com frequência, essa forma trabalha contra você.</p>
+<div class="table-scroll"><table><thead><tr><th>Forma</th><th>Melhor para</th><th>Custo</th></tr></thead><tbody>
+<tr><td><strong>Binária balanceada</strong></td><td>Lotes fechados e provas curtas de inclusão.</td><td>A ordem precisa ser estável; atualizar um registro refaz o caminho.</td></tr>
+<tr><td><strong>Sparse Merkle Tree</strong></td><td>Presença e ausência por uma chave fixa.</td><td>A profundidade segue a chave; subárvores vazias usam hashes padrão.</td></tr>
+<tr><td><strong>Merkle Patricia Trie</strong></td><td>Estado chave-valor com prefixos compartilhados.</td><td>Nós e codificação mais complexos; a forma depende dos prefixos.</td></tr>
+<tr><td><strong>Merkle Mountain Range</strong></td><td>Histórico que só cresce e checkpoints sucessivos.</td><td>Acrescentar é barato; editar registros antigos não é a operação da estrutura.</td></tr>
+</tbody></table></div>
+<p>Escolher a forma é escolher a operação que precisa ser barata. Um lote de inspeção fechado no fim do dia pede provas curtas de inclusão. Um cadastro que muda a cada venda pede atualização sem recomputar a árvore inteira. Um histórico que só cresce pede acréscimo eficiente, e não edição.</p>
+<p>Um desenho comum em quem opera uma rede privada: os blocos continuam no ambiente privado, e a raiz dos blocos vai para uma transação pública. O conjunto cresce a cada bloco, e o interesse é provar que um bloco daquele ambiente existia, sem abrir o ambiente. Uma estrutura append-only atende melhor do que uma árvore que precisaria ser refeita a cada bloco.</p>
+
+<h3 id="aula-15-2-limites">6. O que a prova não sustenta</h3>
+<p>A prova responde uma pergunta: aquele registro estava no conjunto comprometido por aquela raiz, naquela posição. Ela não responde se a pesagem foi feita, se o lote está completo, se quem publicou tinha autoridade para publicar, nem se o arquivo estará disponível em cinco anos.</p>
+<p>Cada uma dessas perguntas tem lugar próprio. A medição está no processo de inspeção. A completude depende de como o lote foi capturado. A autoridade depende de quem assinou a transação e de quem reconhece aquela chave. A retenção depende de quem guarda os arquivos. Publicar mais hashes não resolve nenhuma delas.</p>
+<p>O que se decide aqui é o que publicar e com que granularidade. A frequência fica para a <a href="#aula-16-1">Aula 16.1</a>, e o que pode ficar público sem expor dados pessoais, para a <a href="#aula-16-2">Aula 16.2</a>.</p>
+<div class="activity"><div class="box-label">Atividade 4: o lote certo</div>
+<p>Atende aos Objetivos 2 e 3. Um auditor confere o registro 042 contra uma transação do mesmo fornecedor e do mesmo período, e a conferência passa. Depois descobre que a transação era de outro lote.</p>
+<p>O que a conferência sustentava antes dessa descoberta, e o que ela sustenta depois?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Antes, ela sustentava que o registro 042 estava no conjunto daquela transação. Isso não é o mesmo que estar no lote que o auditor queria conferir, e é por isso que o período e o fornecedor não identificam um lote: duas transações do mesmo dia podem comprometer conjuntos diferentes. Depois da descoberta, a conferência continua verdadeira e deixa de responder à pergunta feita. O caminho correto é identificar a transação pelo lote, conferir a quantidade de registros declarada e refazer a comparação. Em nenhum dos dois momentos a conferência diz que a pesagem foi feita corretamente.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>A raiz entra na transação acompanhada do mínimo para reproduzir a receita: quantidade de registros, período e convenção.</li>
+<li>O custo é por lote; o trabalho de manter registros e árvore é contínuo e fica com quem opera o sistema de origem.</li>
+<li>A raiz de referência vem da publicação já conferida. Se ela chega no mesmo pacote que a prova, a conferência testa apenas a aritmética do remetente.</li>
+<li>Conferir um índice custa o logaritmo do lote; conferir o lote custa o lote inteiro.</li>
+<li>Divergência indica incompatibilidade entre dados, prova e compromisso, sem apontar qual dos três errou.</li>
+<li>A forma da árvore acompanha a operação: lote fechado, chave fixa, chave-valor ou histórico que só cresce.</li>
+<li>A prova sustenta inclusão naquele conjunto, e nada além disso.</li>
+</ul><p>Se você não conseguir explicar por que a raiz não pode chegar junto com a prova, releia a seção 3 e refaça a Atividade 2.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-16-1">Aula 16.1: Escolher a frequência de publicação</a>. Vamos decidir com que frequência vale publicar uma raiz, comparando o custo por transação com o intervalo em que as provas ainda servem para alguma coisa.</p></div>

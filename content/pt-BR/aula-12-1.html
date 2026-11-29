@@ -1,0 +1,340 @@
+---
+title: Quando assinaturas e prazo não bastam
+map_title: Quando assinaturas e prazo não bastam
+summary: 'Quando a regra precisa ver efeitos: validador, datum, redeemer e contexto; continuação de estado, fases e collateral.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>reconhecer quando uma regra de gasto precisa de mais informação do que assinaturas e tempo oferecem;</li>
+<li>explicar o que um validador Plutus recebe e o que ele decide em uma tentativa de gasto;</li>
+<li>testar uma regra de continuação de estado sem confiar apenas no redeemer;</li>
+<li>distinguir falhas de fase 1 e fase 2 e o caminho de collateral.</li>
+</ol></div>
+
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome o eUTxO na <a href="#aula-3-1">Aula 3.1</a>, a taxa e a validade na <a href="#aula-6-1">Aula 6.1</a> e os native scripts do módulo 7. Você já sabe que uma transação propõe consumir outputs e criar outros. Agora vamos ver a regra que aceita ou recusa essa proposta.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O redeemer pede “incrementar”. Como impedir que a transação crie uma versão diferente da solicitada?</p></div></div>
+
+<h3 id="aula-12-1-reserva">1. Uma assinatura válida pode autorizar o efeito errado</h3>
+<p>Retome a reserva compartilhada. Agora o laboratório exige duas de três chaves, mas também limita cada operação a um total de 10 tADA em pagamentos para o endereço A. O teto deste exemplo se refere à soma dos pagamentos, sem incluir a taxa. Ana e Bruno assinam uma transação que paga 14 tADA ao endereço B.</p>
+<div class="table-scroll"><table><thead><tr><th>Condição</th><th>O que a tentativa apresenta</th><th>Resultado da comparação</th></tr></thead><tbody>
+<tr><td>Duas das três chaves autorizadas.</td><td>Assinaturas de Ana e Bruno.</td><td>O limiar é satisfeito.</td></tr>
+<tr><td>No máximo 10 tADA em pagamentos.</td><td>14 tADA.</td><td>O limite é excedido.</td></tr>
+<tr><td>Pagamentos apenas para A.</td><td>Destino B.</td><td>O destino não é permitido.</td></tr>
+</tbody></table></div>
+<p>Um native script não olha valor nem destino. Ele enxerga duas coisas: as testemunhas que assinam a transação e a janela de slots em que ela é válida. Com essas primitivas você exige uma assinatura, exige que a operação aconteça antes ou depois de um slot e combina condições com all, any e atLeast. É o contrato mínimo da Cardano, e ele resolve autorização por testemunha e por tempo, nada além disso.</p>
+<p>Para exigir o teto e o destino, a regra precisa ver os efeitos da transação: os outputs que ela cria, com valor, endereço e dados. E precisa somá-los antes de decidir. Limitar cada pagamento isoladamente a 10 tADA ainda permitiria dois pagamentos de 6 tADA, cuja soma excede o teto. A montagem também precisa satisfazer taxa, mínimo de ADA e as demais regras do ledger.</p>
+<figure class="fig deck-figure" id="aula-12-1-rotas-fig">
+<style>
+#aula-12-1-rotas-fig .rt-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-12-1-rotas-fig .k { font-family:var(--font-mono); font-size:10.5px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-12-1-rotas-fig .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-12-1-rotas-fig .b { font-size:11px; fill:var(--ink-dim); }
+#aula-12-1-rotas-fig .m { font-family:var(--font-mono); font-size:9.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-12-1-rotas-fig .mono-ink { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink); text-anchor:middle; }
+#aula-12-1-rotas-fig .panel-a { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-12-1-rotas-fig .panel-b { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-12-1-rotas-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-12-1-rotas-fig .box-soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-12-1-rotas-fig .key { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-12-1-rotas-fig .slot { fill:var(--paper); stroke:var(--deck-blue); stroke-width:2; }
+#aula-12-1-rotas-fig .win { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-12-1-rotas-fig .datum { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-12-1-rotas-fig .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-12-1-rotas-fig .foot { font-size:11px; font-weight:700; fill:var(--ink); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Duas rotas de autorização para a mesma transação">
+<svg class="rt-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 412" role="img" aria-labelledby="a12rt-title a12rt-desc">
+<title id="a12rt-title">Native script ou Plutus: qual informação decide</title>
+<desc id="a12rt-desc">Uma mesma transação candidata gasta um output de script, com duas assinaturas e um pagamento. Na rota native script, o validador enxerga apenas as testemunhas e o intervalo de slot. Na rota Plutus, o validador enxerga o datum guardado, os inputs e os outputs da transação. As duas rotas são alternativas de autorização.</desc>
+<defs>
+<marker id="a12rt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="a12rt-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+<marker id="a12rt-arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="box" x="250" y="14" width="580" height="58" rx="3"/>
+<text class="m" x="540" y="34" style="fill:var(--ink)">TRANSAÇÃO CANDIDATA</text>
+<text class="k" x="540" y="56" style="text-anchor:middle;letter-spacing:.04em">gasta script1#0 · A e B assinam · 1,5 tADA para o destino X</text>
+
+<text x="540" y="104" text-anchor="middle" style="font-size:11.5px;font-weight:700;fill:var(--ink)">Qual informação decide esta operação?</text>
+<path class="flow" d="M420 112 L360 140" marker-end="url(#a12rt-arrow-blue)"/>
+<path class="flow" d="M660 112 L720 140" marker-end="url(#a12rt-arrow-orange)"/>
+
+<rect class="panel-a" x="20" y="146" width="500" height="252" rx="3"/>
+<text class="k" x="44" y="174">ROTA A · NATIVE SCRIPT</text>
+<text class="t" x="44" y="198">Enxerga testemunhas e intervalo de slot</text>
+
+<circle class="key" cx="76" cy="248" r="15"/><text class="mono-ink" x="76" y="252">A</text>
+<circle class="key" cx="130" cy="248" r="15"/><text class="mono-ink" x="130" y="252">B</text>
+<circle class="key" cx="184" cy="248" r="15"/><text class="mono-ink" x="184" y="252">C</text>
+<text class="m" x="130" y="284">2 de 3 assinaturas</text>
+
+<path class="flow" d="M216 248 H262" marker-end="url(#a12rt-arrow-blue)"/>
+<rect class="box-soft" x="272" y="220" width="222" height="58" rx="3"/>
+<text class="m" x="383" y="243" style="fill:var(--ink)">INTERVALO DE VALIDADE</text>
+<line x1="292" y1="256" x2="474" y2="256" stroke="var(--rule)" stroke-width="2"/>
+<rect class="win" x="330" y="251" width="90" height="10" rx="2"/>
+<text class="m" x="292" y="272" style="text-anchor:start;font-size:7.5px">início</text>
+<text class="m" x="474" y="272" style="text-anchor:end;font-size:7.5px">fim</text>
+
+<line x1="44" y1="308" x2="496" y2="308" stroke="var(--rule-soft)" stroke-width="1"/>
+<text class="b" x="44" y="332">Primitivas combináveis: exigir assinatura, exigir slot</text>
+<text class="b" x="44" y="350">antes ou depois, e compor com all, any e atLeast.</text>
+<text class="foot" x="44" y="380" style="fill:var(--deck-blue)">Use quando a decisão termina em assinatura e tempo.</text>
+
+<rect class="panel-b" x="560" y="146" width="500" height="252" rx="3"/>
+<text class="k" x="584" y="174">ROTA B · PLUTUS</text>
+<text class="t" x="584" y="198">Enxerga estado e efeitos da transação</text>
+
+<rect class="datum" x="596" y="222" width="132" height="52" rx="3"/>
+<text class="m" x="662" y="243" style="fill:var(--deck-orange-dark)">DATUM</text>
+<text class="k" x="662" y="261" style="text-anchor:middle;letter-spacing:.04em;font-size:7.5px">versão = 3</text>
+
+<rect class="box" x="744" y="222" width="128" height="52" rx="3"/>
+<text class="m" x="808" y="243" style="fill:var(--deck-blue)">INPUTS</text>
+<text class="k" x="808" y="261" style="text-anchor:middle;letter-spacing:.04em;font-size:7.5px">script1#0</text>
+
+<rect class="box" x="888" y="222" width="152" height="52" rx="3"/>
+<text class="m" x="964" y="243" style="fill:var(--deck-blue)">OUTPUTS</text>
+<text class="k" x="964" y="261" style="text-anchor:middle;letter-spacing:.04em;font-size:7.5px">versão = 4</text>
+
+<path class="flow" d="M662 274 V296" marker-end="url(#a12rt-arrow-orange)"/>
+<path class="flow" d="M808 274 V296" marker-end="url(#a12rt-arrow-orange)"/>
+<path class="flow" d="M964 274 V296" marker-end="url(#a12rt-arrow-orange)"/>
+<rect class="box" x="596" y="300" width="444" height="34" rx="3"/>
+<text class="m" x="818" y="322" style="fill:var(--ink)">O CÓDIGO AVALIA A TRANSIÇÃO OBSERVADA</text>
+<text class="b" x="584" y="356">Datum, inputs, outputs e tokens entram na decisão.</text>
+<text class="foot" x="584" y="380" style="fill:var(--deck-orange-dark)">Use quando a decisão depende dos efeitos.</text>
+
+</svg>
+</div>
+<figcaption>A mesma tentativa de gasto pode ser autorizada por testemunhas e tempo ou por uma regra que inspeciona estado e efeitos. O que muda é a informação disponível para decidir.</figcaption>
+</figure>
+<p>É comum ouvir que Plutus é o passo seguinte ao native script, como se toda aplicação evoluísse de um para o outro. As duas são rotas alternativas de autorização para a mesma transação, e o que escolhe é a informação de que a decisão precisa.</p>
+<p>Plutus tem custo de execução e mais superfície de erro. Linguagens como Aiken, OpShin e plu-ts compilam para UPLC (Untyped Plutus Core), que é o que a rede avalia. O programa que você escreve e o código executado pelo ledger são representações diferentes, e compilar sem erro não demonstra que a regra está correta.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: escolha a rota</div>
+<p>Atende ao Objetivo 1. Uma empresa quer liberar um pagamento do cofre apenas quando o destino estiver em uma lista aprovada e o total liberado na operação não passar de 8.000 tADA. O cofre é um output protegido por script, e três diretores assinam cada liberação.</p>
+<form class="activity-quiz" id="quiz-aula-12-1-rota" data-answer="answer-aula-12-1-rota">
+<fieldset class="quiz-question"><legend>Qual regra atende ao pedido?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-12-1-rota" type="radio" value="a"/><span class="quiz-option-text">Um native script com as três assinaturas e uma janela de validade curta, porque o prazo limita o valor liberado.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-12-1-rota" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Uma regra Plutus que leia os outputs da operação, compare o destino com a lista e some o valor liberado antes de aceitar.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-12-1-rota" type="radio" value="c"/><span class="quiz-option-text">Um native script com as três assinaturas, porque o limite de valor é conferido pelo ledger no momento da inclusão.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-12-1-rota" type="radio" value="d"/><span class="quiz-option-text">Não é possível na Cardano, porque uma regra de script não tem acesso ao valor dos outputs que a transação cria.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-12-1-rota"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Destino e soma são efeitos, e só uma regra que lê os outputs consegue compará-los. A opção A confunde prazo com limite de valor: a janela diz quando a operação vale, não quanto ela libera. A opção C supõe uma conferência que o ledger não faz, porque teto e lista são regras da aplicação. A opção D erra o alcance de Plutus, que recebe os outputs propostos no contexto.</p>
+</div></details>
+</div>
+
+<h3 id="aula-1-12-s1">2. O validador cruza estado, pedido e contexto</h3>
+<p>Um validador Plutus é uma função pura. Ele não fica rodando, não guarda estado entre execuções e não altera o ledger por conta própria. O nó o executa quando uma transação tenta consumir um output protegido pela credencial do script, e o resultado é booleano: aceita ou rejeita. O caso extremo é o validador <code>always true</code>, que devolve verdadeiro para qualquer entrada: qualquer pessoa consegue gastar o valor que estiver ali.</p>
+<figure class="fig deck-figure" id="aula-12-1-validador-fig">
+<style>
+#aula-12-1-validador-fig .vd-scene { display:block; width:100%; min-width:700px; height:auto; font-family:var(--font-sans); }
+#aula-12-1-validador-fig .k { font-family:var(--font-mono); font-size:9.5px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-12-1-validador-fig .t { font-size:13px; font-weight:700; fill:var(--ink); }
+#aula-12-1-validador-fig .b { font-size:10.5px; fill:var(--ink-dim); }
+#aula-12-1-validador-fig .m { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink); }
+#aula-12-1-validador-fig .mb { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); }
+#aula-12-1-validador-fig .box-datum { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-12-1-validador-fig .box-redeemer { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-12-1-validador-fig .box-ctx { fill:var(--paper); stroke:var(--ink-dim); stroke-width:2; }
+#aula-12-1-validador-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-12-1-validador-fig .valid { fill:var(--ink); stroke:var(--ink); stroke-width:2; }
+#aula-12-1-validador-fig .accept { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-12-1-validador-fig .reject { fill:var(--deck-red-fill); stroke:var(--deck-red); stroke-width:2; }
+#aula-12-1-validador-fig .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-12-1-validador-fig .flow-blue { fill:none; stroke:var(--deck-blue); stroke-width:2.5; stroke-linecap:round; }
+#aula-12-1-validador-fig .flow-red { fill:none; stroke:var(--deck-red); stroke-width:2.5; stroke-linecap:round; }
+#aula-12-1-validador-fig .on-dark { fill:var(--paper); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O validador cruza estado, pedido e contexto e devolve aceitação ou rejeição">
+<svg class="vd-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560" role="img" aria-labelledby="a12vd-title a12vd-desc">
+<title id="a12vd-title">O validador cruza estado, pedido e contexto</title>
+<desc id="a12vd-desc">Três entradas chegam ao validador: o datum guardado na eUTxO de script, com signatários exigidos, limiar e valor máximo; o redeemer que declara a ação pedida; e o ScriptContext fornecido pelo ledger, com inputs, outputs, intervalo de validade e signatários. Se as condições coincidem, o validador aceita, a eUTxO é consumida e uma nova saída carrega o estado seguinte. Se não coincidem, rejeita e a eUTxO permanece ativa.</desc>
+<defs>
+<marker id="a12vd-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="a12vd-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+<marker id="a12vd-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-red)"/></marker>
+<marker id="a12vd-white" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--paper)"/></marker>
+</defs>
+
+<rect class="box-datum" x="16" y="16" width="352" height="146" rx="3"/>
+<text class="k" x="36" y="42">DATUM · ESTADO GUARDADO</text>
+<text class="t" x="36" y="64">Vem da eUTxO de script</text>
+<text class="m" x="36" y="92">required_signers = [A, B, C]</text>
+<text class="m" x="36" y="112">threshold = 2</text>
+<text class="m" x="36" y="132">max_lovelace = 2_000_000</text>
+<text class="b" x="36" y="152">inline, ou comprometido por datum hash</text>
+
+<rect class="box-redeemer" x="16" y="192" width="352" height="118" rx="3"/>
+<text class="k" x="36" y="218">REDEEMER · PEDIDO</text>
+<text class="t" x="36" y="240">Vem da transação candidata</text>
+<text x="36" y="270" style="font-family:var(--font-mono);font-size:15px;font-weight:700;fill:var(--ink)">Withdraw</text>
+<text class="b" x="36" y="292">declara a ação, não o resultado</text>
+
+<rect class="box-ctx" x="16" y="340" width="352" height="146" rx="3"/>
+<text class="k" x="36" y="366">SCRIPTCONTEXT · DO LEDGER</text>
+<text class="t" x="36" y="388">Vem da transação inteira</text>
+<text class="m" x="36" y="416">inputs e outputs propostos</text>
+<text class="m" x="36" y="436">intervalo de validade</text>
+<text class="m" x="36" y="456">signatários e reference inputs</text>
+<text class="b" x="36" y="476">a forma exata varia com a versão de Plutus</text>
+
+<path class="flow" d="M372 88 Q400 88 412 214" marker-end="url(#a12vd-gray)"/>
+<path class="flow" d="M372 250 H412" marker-end="url(#a12vd-gray)"/>
+<path class="flow" d="M372 412 Q400 412 412 290" marker-end="url(#a12vd-gray)"/>
+
+<rect class="valid" x="428" y="190" width="204" height="140" rx="6"/>
+<text x="530" y="226" text-anchor="middle" style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.12em" class="on-dark">VALIDADOR</text>
+<text x="530" y="252" text-anchor="middle" style="font-size:12px;font-weight:700" class="on-dark">regra pura</text>
+<text x="530" y="274" text-anchor="middle" style="font-size:11px" class="on-dark" opacity="0.85">compara e devolve</text>
+<text x="530" y="300" text-anchor="middle" style="font-family:var(--font-mono);font-size:12px;font-weight:700" class="on-dark" opacity="0.85">true ou false</text>
+
+<path class="flow-blue" d="M636 226 Q672 200 692 140" marker-end="url(#a12vd-blue)"/>
+<path class="flow-red" d="M636 296 Q672 330 692 400" marker-end="url(#a12vd-red)"/>
+
+<rect class="accept" x="700" y="64" width="364" height="152" rx="3"/>
+<text class="k" x="720" y="90">ACEITA</text>
+<text class="t" x="720" y="114">A eUTxO é consumida</text>
+<text class="b" x="720" y="138">e uma nova saída carrega o estado seguinte,</text>
+<text class="b" x="720" y="156">sob as regras de validação e inclusão.</text>
+<text class="mb" x="720" y="186" style="fill:var(--deck-blue)">o efeito entra no ledger</text>
+
+<rect class="reject" x="700" y="288" width="364" height="152" rx="3"/>
+<text class="k" x="720" y="314">REJEITA</text>
+<text class="t" x="720" y="338">A eUTxO permanece ativa</text>
+<text class="b" x="720" y="362">e nenhuma saída normal é criada. A tentativa</text>
+<text class="b" x="720" y="380">não altera o estado protegido.</text>
+<text class="mb" x="720" y="410" style="fill:var(--deck-red)">o efeito fica fora do ledger</text>
+
+<text x="540" y="528" text-anchor="middle" style="font-size:11px;fill:var(--ink-dim)">O redeemer declara a intenção. A decisão usa os efeitos observáveis na transação.</text>
+</svg>
+</div>
+<figcaption>Quem produz cada peça muda o que a regra consegue conferir: o estado vem do passado, o pedido vem de quem propõe a transação e o contexto vem do ledger.</figcaption>
+</figure>
+<p>O <strong>datum</strong> é o estado guardado no output. Pode ir direto na saída como inline datum, conforme CIP-32, ou ser comprometido por um datum hash e apresentado quando o gasto acontece. É a única das três peças que já existia antes da tentativa.</p>
+<p>O <strong>redeemer</strong> chega com a transação candidata e declara a ação pedida. Vale insistir: ele não é um comando que o ledger executa. Escrever <code>Incrementar</code> não incrementa nada se a regra não conferir, no output, a versão que deveria resultar.</p>
+<p>O <strong>ScriptContext</strong> é montado pelo ledger e expõe a transação inteira: inputs, outputs propostos, mint, intervalo de validade, signatários e reference inputs, conforme a versão de Plutus e o propósito do script. A forma exata dos argumentos muda entre versões, e a separação entre estado, pedido e contexto continua a mesma.</p>
+<p>Os signatários que o script enxerga não são todas as testemunhas da transação. O builder precisa declarar os required signers no corpo, e o ledger exige as assinaturas correspondentes. Uma assinatura presente na transação e ausente dessa declaração não chega ao script.</p>
+
+
+<h3 id="aula-1-12-s3">3. Conferir a saída, não apenas o pedido</h3>
+<p>O exemplo acompanha a continuação de um único registro. A lista <code>sucessoras</code> contém todas as saídas candidatas para esse registro, e a regra exige exatamente uma, presa ao mesmo script, com o mesmo valor e a versão anterior mais um. Repare no que a regra não faz: ela não pergunta ao redeemer o que deve acontecer. Ela procura, entre as saídas propostas, a que cumpre a condição.</p>
+<p>Em uma aplicação real, identificar o estado não pode depender do nome nem do datum. Um output com o mesmo nome pode ter sido criado por qualquer pessoa. O caminho usual é um token único, cuja policy garanta que só aquela aplicação emite aquele identificador.</p>
+<!-- Reuse the banknote symbol introduced in Lesson 1.7 (u7-note) within the complete book.
+     Workshop objects/utxo-active.svg, datum-compact.svg and transaction-body.svg.
+     Preserve note and ticket proportions. Both outputs show 2 ADA, matching valor: 2
+     in the exercise; only the datum version changes. This is a proposal, not an accepted spend. -->
+<style id="aula-1-12-objects-styles">
+#aula-12-1 .u12-figure { width:100%; max-width:100%; margin:30px 0; font-family:var(--font-sans); }
+#aula-12-1 .u12-flow { display:grid; grid-template-columns:minmax(0,1fr) 24px 140px 24px minmax(0,1fr); gap:8px; align-items:center; }
+#aula-12-1 .u12-flow > * { min-width:0; }
+#aula-12-1 .u12-figure svg { display:block; width:100%; height:auto; }
+#aula-12-1 .u12-label { display:block; margin-bottom:8px; font-size:14px; color:var(--ink-dim); }
+#aula-12-1 .u12-arrow { color:var(--deck-blue); font-size:28px; }
+#aula-12-1 .u12-kind { fill:#176c64; font:600 22px var(--font-sans); }
+#aula-12-1 .u12-value { fill:#176c64; font:600 32px var(--font-mono); text-anchor:end; }
+#aula-12-1 .u12-serial { fill:#272727; font:600 30px var(--font-mono); }
+#aula-12-1 .u12-address { fill:#404040; font:22px var(--font-sans); }
+#aula-12-1 .u12-datum-title { fill:#176c64; font:600 22px var(--font-sans); text-anchor:middle; }
+#aula-12-1 .u12-version { fill:#272727; font:24px var(--font-sans); text-anchor:middle; }
+#aula-12-1 .u12-ticket-title { fill:#2f6787; font:600 28px var(--font-sans); text-anchor:middle; }
+#aula-12-1 .u12-action { fill:#272727; font:27px var(--font-mono); text-anchor:middle; }
+#aula-12-1 .u12-rule { margin:20px 0 12px; font-size:16px; }
+@media(max-width:620px) {
+  #aula-12-1 .u12-flow { grid-template-columns:1fr; gap:12px; }
+  #aula-12-1 .u12-state { width:280px; max-width:100%; margin:auto; }
+  #aula-12-1 .u12-ticket { width:160px; max-width:100%; margin:auto; }
+  #aula-12-1 .u12-arrow { transform:rotate(90deg); }
+}
+@media print { #aula-12-1 .u12-figure { break-inside:avoid; } }
+</style>
+<figure class="fig u12-figure" id="fig-aula-1-12-proposta" aria-labelledby="caption-aula-1-12-proposta" data-visual-revision="f4536110de13ab69c1b42311b823f84afdc2b6f7">
+<div class="u12-flow">
+<div class="u12-state"><span class="u12-label">Saída atual</span>
+<svg viewBox="20 20 355 282" role="img" aria-label="Saída da transação com hash iniciado em a61f8e4c2d90, índice zero: 2 ADA no script contador, com datum do registro REC-0042 na versão 3">
+<use href="#u7-note" width="390" height="230" data-visual-asset="objects/utxo-active.svg"/>
+<text class="u12-kind" x="48" y="61">UTxO</text><text class="u12-value" x="340" y="63">2 ₳</text>
+<text class="u12-serial" x="48" y="108">a61f8e4c2d90…#0</text><text class="u12-address" x="48" y="160">Script: contador</text>
+<path d="M252 197 C256 210 263 215 275 222" fill="none" stroke="#176c64" stroke-width="2.5" stroke-linecap="round"/>
+<g transform="rotate(-2 275 250)" data-visual-asset="objects/datum-compact.svg">
+<rect x="179" y="218" width="192" height="60" rx="7" fill="#dff5e9" stroke="#247d72" stroke-width="3" style="filter:drop-shadow(2px 3px 0 rgba(39,39,39,.13))"/>
+<circle cx="275" cy="224" r="5" fill="#c8eadc" stroke="#176c64" stroke-width="2.5"/>
+<text class="u12-datum-title" x="275" y="249">Datum · REC-0042</text><text class="u12-version" x="275" y="271">versão = 3</text>
+</g></svg></div>
+<span class="u12-arrow" aria-hidden="true">→</span>
+<div class="u12-ticket"><span class="u12-label">Transação candidata</span>
+<svg viewBox="0 0 270 230" role="img" aria-label="A transação candidata pede Incrementar por meio do redeemer">
+<g transform="translate(-570 -235)">
+<path data-visual-asset="objects/transaction-body.svg" d="M603 245 H802 L820 263 V337 C808 337 808 361 820 361 V427 L802 445 H603 L585 427 V361 C597 361 597 337 585 337 V263 Z" fill="#fff7e3" stroke="#2f6787" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(2px 3px 0 rgba(39,39,39,.14))"/>
+<text class="u12-ticket-title" x="702" y="287">Redeemer</text>
+<path d="M610 307 H795 M610 405 H795" fill="none" stroke="#2f6787" stroke-width="2" stroke-dasharray="5 6"/>
+<text class="u12-action" x="702" y="363">Incrementar</text>
+</g></svg></div>
+<span class="u12-arrow" aria-hidden="true">→</span>
+<div class="u12-state"><span class="u12-label">Saída proposta</span>
+<svg viewBox="20 20 355 282" role="img" aria-label="Saída proposta da transação com hash iniciado em c8b03a7d19e2, índice zero: os mesmos 2 ADA no script contador, com datum do registro REC-0042 na versão 4">
+<use href="#u7-note" width="390" height="230" data-visual-asset="objects/utxo-active.svg"/>
+<text class="u12-kind" x="48" y="61">UTxO</text><text class="u12-value" x="340" y="63">2 ₳</text>
+<text class="u12-serial" x="48" y="108">c8b03a7d19e2…#0</text><text class="u12-address" x="48" y="160">Script: contador</text>
+<path d="M252 197 C256 210 263 215 275 222" fill="none" stroke="#176c64" stroke-width="2.5" stroke-linecap="round"/>
+<g transform="rotate(-2 275 250)" data-visual-asset="objects/datum-compact.svg">
+<rect x="179" y="218" width="192" height="60" rx="7" fill="#dff5e9" stroke="#247d72" stroke-width="3" style="filter:drop-shadow(2px 3px 0 rgba(39,39,39,.13))"/>
+<circle cx="275" cy="224" r="5" fill="#c8eadc" stroke="#176c64" stroke-width="2.5"/>
+<text class="u12-datum-title" x="275" y="249">Datum · REC-0042</text><text class="u12-version" x="275" y="271">versão = 4</text>
+</g></svg></div>
+</div>
+<p class="u12-rule">O script contador exige uma única sucessora, no mesmo script, com o mesmo valor e versão anterior + 1.</p>
+<figcaption id="caption-aula-1-12-proposta">Pedir “Incrementar” não autoriza um salto para a versão 7. A saída proposta só é criada se a transação for validada e incluída. Hashes ilustrativos e abreviados; taxas e outras entradas e saídas omitidas.</figcaption>
+</figure>
+<div class="activity" data-progress-id="plutus-successor-effects-activity"><div class="box-label">Atividade 2: valide a continuação</div>
+<p>Atende ao Objetivo 3. O código inicial confere somente o redeemer. Corrija <code>continua</code> para conferir também a quantidade de sucessoras, o script, o valor e a versão de fato proposta. Mantenha os dados de teste: a função precisa aceitar a atualização correta e rejeitar as demais. O código é Python didático, não um validator compilável nem uma transação completa.</p>
+<pre data-python-runner="true" data-exercise-id="plutus-successor-effects" data-exercise-version="1" data-validator="plutus-successor-effects-tests"><code class="language-python">def continua(anterior, redeemer, sucessoras):
+    return redeemer == "Incrementar"
+
+anterior = {"script": "contador", "valor": 2, "versao": 3}
+correta = {"script": "contador", "valor": 2, "versao": 4}
+salto = {"script": "contador", "valor": 2, "versao": 7}
+print("incremento:", continua(anterior, "Incrementar", [correta]))
+print("salto:", continua(anterior, "Incrementar", [salto]))
+</code></pre>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Primeiro rejeite redeemer diferente de <code>Incrementar</code> ou lista com tamanho diferente de 1. Depois compare a única sucessora: script e valor iguais aos anteriores e <code>versao == anterior["versao"] + 1</code>. A tentativa correta passa; o salto para 7 falha. Preservar dois campos não compensa a violação do terceiro. O builder deve ainda satisfazer taxa, contabilidade, identificação do estado e demais regras fora desse recorte.</p></div></details>
+</div>
+<script type="application/json" id="plutus-successor-effects-tests">
+{"version":1,"tests":[
+{"name":"Continuação correta","code":"a = {'script': 'contador', 'valor': 2, 'versao': 3}\nb = {'script': 'contador', 'valor': 2, 'versao': 4}\nassert continua(a, 'Incrementar', [b]) is True, 'Aceite a sucessora única que preserva script e valor e incrementa a versão.'\nassert continua({**a, 'versao': 8}, 'Incrementar', [{**b, 'versao': 9}]) is True, 'Calcule o incremento a partir do estado recebido.'"},
+{"name":"Pedido não substitui os efeitos","code":"for campo, valor in [('versao', 7), ('script', 'chave-do-atacante'), ('valor', 1)]:\n    assert continua(a, 'Incrementar', [{**b, campo: valor}]) is False, 'Confira versão, script e valor no output, não só o redeemer.'\nassert continua(a, 'Encerrar', [b]) is False, 'Esta regra aceita somente Incrementar.'"},
+{"name":"Uma única sucessora","code":"assert continua(a, 'Incrementar', []) is False, 'A regra não permite eliminar o estado.'\nassert continua(a, 'Incrementar', [b, b]) is False, 'Não aceite duas sucessoras para o mesmo estado.'"}
+]}</script>
+
+<h3 id="aula-1-12-s4">4. Falha de fase 1, fase 2 e collateral</h3>
+<p>A fase 1 confere estrutura, inputs disponíveis, conservação de valor, testemunhas de chave, native scripts e validade temporal. Se ela falha, a transação é rejeitada e o caminho de cobrança por falha Plutus nem é executado. Na fase 2, os scripts são avaliados com orçamento de CPU e memória. Uma regra logicamente correta ainda pode falhar por recursos insuficientes ou por montagem errada.</p>
+<p>Se a avaliação é válida e a transação é incluída pelo caminho normal, os inputs normais são consumidos, os outputs propostos são criados e o collateral não é coletado. Aqui aparece uma confusão frequente: tratar a falha de fase 2 como uma rejeição comum, o que ela não é. A transação pode ser incluída marcada como inválida, e nesse caso a transição normal não acontece, porque a eUTxO do registro continua disponível e os outputs normais não são criados. O ledger então aplica o caminho de collateral.</p>
+<p><strong>Collateral inputs</strong> são referências explícitas a UTxOs apropriadas, não um saldo abstrato na wallet. A quantia líquida coletável precisa atender às regras e aos parâmetros vigentes. Com collateral return, o excesso pode voltar em um output próprio, e tokens eventualmente presentes precisam voltar, porque a coleta líquida é em ADA. Uma seleção simples usa collateral somente em ADA, e <code>total_collateral</code>, quando presente, precisa corresponder à diferença aplicável. Uma simulação local que falha não cobra collateral: distinguir avaliação, submissão e inclusão é o que evita prometer ao usuário um custo que ainda não aconteceu.</p>
+<p>O mínimo de ADA dos outputs depende do tamanho e dos parâmetros da era, não é universalmente 1 ADA. Use uma biblioteca compatível e a avaliação de scripts antes de solicitar assinatura.</p>
+<div class="activity" data-progress-id="plutus-failure-path-activity"><div class="box-label">Atividade 3: acompanhe a tentativa inválida</div><p>Atende ao Objetivo 4. A transação que propõe versão 7 passa pela fase 1, falha na fase 2 e é incluída marcada como inválida. Qual estado permanece?</p><form class="activity-quiz" data-progress-id="plutus-failure-path-quiz" data-answer="answer-plutus-failure-path" id="quiz-plutus-failure-path"><fieldset class="quiz-question"><legend>Qual consequência corresponde ao caminho de fase 2 inválida?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="plutus-failure-path" type="radio" value="a"/><span class="quiz-option-text">O registro vira versão 7, mas a taxa adicional sinaliza que a atualização foi incorreta.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="plutus-failure-path" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">O registro continua na versão 3; não há sucessora normal. Aplica-se o caminho de collateral conforme os campos e as regras.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="plutus-failure-path" type="radio" value="c"/><span class="quiz-option-text">O registro anterior é consumido, sem sucessora; o collateral substitui o valor do registro perdido.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset><div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div></form>
+<details class="answer" id="answer-plutus-failure-path"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A segunda alternativa preserva os inputs normais e separa a cobrança de collateral. Não existe aplicação parcial do incremento rejeitado. A versão 3 continua no output de script.</p></div></details>
+</div>
+
+<div class="activity"><div class="box-label">Atividade 4: confira o efeito agregado</div>
+<p>Atende ao Objetivo 2. A reserva permite até 10 tADA em pagamentos para A. Uma proposta tem as duas assinaturas e cria duas saídas de pagamento para A, cada uma com 6 tADA. O teste implementado verifica apenas que cada saída, separadamente, é menor ou igual a 10.</p>
+<p>A implementação expressa a regra pretendida? Qual comparação falta?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Não. As saídas somam 12 tADA, acima do teto da operação. A regra deve identificar todos os pagamentos aos quais o limite se aplica, conferir seus destinos e comparar a soma com 10 tADA. Ter as assinaturas corretas e passar em verificações locais por saída não compensa a ausência dessa condição global.</p></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Contratos na Cardano vêm em camadas: o native script resolve testemunha e tempo, e Plutus resolve estado e efeitos.</li>
+<li>O validador é uma função pura que devolve aceitação ou rejeição sobre uma tentativa de gasto.</li>
+<li>Datum é o estado guardado, redeemer é o pedido e contexto é a transação vista pelo script.</li>
+<li>O redeemer não substitui a conferência dos efeitos nos outputs.</li>
+<li>Uma condição sobre o total da operação precisa examinar todos os efeitos relevantes, não cada saída isoladamente.</li>
+<li>Fase 2 inválida não aplica a transição normal, e collateral tem um caminho separado.</li>
+</ul><p>Se você não conseguir explicar por que um redeemer “Incrementar” não garante a versão 4, releia a seção 2, refaça a Atividade 2 e consulte as referências do módulo no fim do guia.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-13-1">Aula 13.1: Separar identidade, posse e estado</a></p></div>

@@ -1,0 +1,191 @@
+---
+title: Comparar as duas formas de publicação
+map_title: Comparar as duas formas de publicação
+summary: Escolher onde ficam os dados e reproduzir a verificação de um documento mantido fora da cadeia.
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>comparar a publicação direta dos campos com a publicação de uma referência verificável;</li>
+<li>definir quais bytes entram no hash e qual fonte fornece o compromisso esperado;</li>
+<li>separar integridade, disponibilidade e atualidade na resposta de uma API.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a modelagem do passaporte na <a href="#aula-17-1">Aula 17.1</a>, suas versões na <a href="#aula-17-2">Aula 17.2</a> e os limites de publicação no <a href="#modulo-16">módulo 16</a>. As duas rotas desta aula podem coexistir para campos diferentes do mesmo produto.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se o passaporte vier de uma API, como conferir sua versão sem confiar apenas no que a própria API diz?</p></div></div>
+
+<h3 id="aula-17-3-payload">1. Escolher o conteúdo que será comparado</h3>
+<p>O exemplo a seguir contém apenas dados fictícios de identificação. Ele é um schema didático, não um passaporte regulatório completo. Relatórios de ensaio, dados pessoais e documentos comerciais não fazem parte desse arquivo.</p>
+<pre id="exemplo-dpp-documento"><code class="language-json">{
+  "schema": "urn:example:dpp:1",
+  "product_id": "BAT-0042",
+  "revision": 1,
+  "model": "IND-07",
+  "manufacturer": "FABRICA-EXEMPLO"
+}
+</code></pre>
+<p>Cada campo recebe a sua própria decisão. Para cada um deles, o operador responde se aquele valor pode ficar público e quem continuará mantendo o conteúdo recuperável. Publicar um campo é publicá-lo para qualquer pessoa e para sempre; manter um campo atrás de um serviço de resolução troca a leitura livre por controle de acesso, e cria a obrigação de manter o serviço, a retenção e a migração.</p>
+<p>Há duas possibilidades básicas: publicar esses campos diretamente em transaction metadata ou manter o arquivo fora da cadeia e publicar um compromisso sobre seus bytes. Em ambos os casos, a aplicação precisa definir o label e o schema, reconhecer os emissores autorizados e registrar a rede e o identificador da publicação.</p>
+
+<h3 id="aula-17-3-direto">2. Publicação direta: os campos na transação</h3>
+<p>Na primeira rota, o mapa de campos é anexado à transação sob um label da aplicação. Depois da inclusão, um verificador pode obter os dados por um nó ou serviço que exponha a transação. O portal do fabricante deixa de ser o único lugar de onde aquele conteúdo pode ser recuperado.</p>
+<p>A publicação torna os campos públicos e copiáveis. Não há uma permissão de leitura particular para cada cliente. Por isso, a rota é adequada apenas ao recorte que pode ser divulgado, respeitando os limites e os custos de tamanho da transação. O fato de um passaporte completo existir não significa que ele caiba, ou deva caber, na metadata.</p>
+<p>Uma correção exige nova publicação. O registro anterior continua no histórico. Para saber qual versão é válida para uma consulta, a aplicação deve aplicar suas regras de emissor e sucessão, não escolher qualquer transação que contenha <code>product_id: BAT-0042</code>. Outro participante também pode publicar esse texto.</p>
+
+<h3 id="aula-17-3-externo">3. Referência publicada e payload sob controle de acesso</h3>
+<p>Na segunda rota, um serviço fornece o arquivo e a cadeia guarda a referência para comparação. O arquivo pode estar em um repositório público ou exigir autorização de acesso. Quem consegue obtê-lo pode reproduzir a verificação sem depender do selo “verificado” exibido pela API.</p>
+<p>Aqui aparece um serviço de resolução. Ele recebe um identificador, verifica se o solicitante tem acesso e devolve o payload, normalmente com controle por cliente e por campo. O serviço é uma peça do sistema, e não da rede: o protocolo verifica a transação que registrou o compromisso e não sabe o que o serviço entregou. Por isso o desenho precisa definir quem opera esse serviço, por quanto tempo, com qual política de acesso e como o conteúdo migra se o operador encerrar as atividades.</p>
+<p>Precisamos fixar o contrato de bytes. Neste exemplo, o hash é SHA-256 dos bytes UTF-8 exatamente mostrados no primeiro bloco, com duas posições de espaço na indentação, quebras de linha LF e uma quebra de linha final. São 139 bytes. Não há canonicalização adicional. O digest em hexadecimal é:</p>
+<pre id="exemplo-dpp-digest"><code class="language-text">6828f7a1b3b1cb4d846a83671a289dbef608cc6fff66c98503704490c7a1571d</code></pre>
+<p>Um conteúdo de ancoragem pode registrar esse compromisso e uma localização:</p>
+<pre id="exemplo-dpp-ancora"><code class="language-json">{
+  "schema": "urn:example:dpp-anchor:1",
+  "product_id": "BAT-0042",
+  "revision": 1,
+  "hash_profile": "sha256-utf8-file-v1",
+  "document_hash": "6828f7a1b3b1cb4d846a83671a289dbef608cc6fff66c98503704490c7a1571d",
+  "uri": "https://example.org/dpp/BAT-0042/1.json"
+}</code></pre>
+<p>Esse é o mapa interno a ser anexado sob um label da aplicação acordado e documentado. Não se trata de CIP-25: não estamos descrevendo uma imagem de ativo nem atribuindo o conteúdo ao label 721. O domínio <code>example.org</code> é ilustrativo; o exemplo não depende de uma API hospedada nesse endereço.</p>
+<p>O perfil identifica como calcular o hash. Uma aplicação que prefira comparar JSON canônico precisa definir outro perfil, com a regra de canonicalização exata. Reformatar o arquivo deste exemplo e calcular o hash do resultado produziria outro compromisso, mesmo que os valores interpretados permanecessem iguais.</p>
+<p>Um valor de 32 bytes publicado não diz, por si, o que foi resumido. Em algumas implementações, o que vai para o estado do contrato é calculado sobre o identificador da credencial, como o código do produto e o número de série, e serve para localizar o dado. Em outras, o valor é calculado sobre os bytes do documento, como no exemplo desta aula. As duas coisas parecem iguais na tela e respondem a perguntas diferentes: uma identifica a credencial, a outra sustenta que o documento apresentado é o que foi declarado. Confundir as duas produz a conclusão de que um identificador prova a integridade de um documento.</p>
+<figure class="fig deck-figure" id="aula-17-3-modos-fig">
+<style>
+#aula-17-3-modos-fig .md-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-17-3-modos-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-17-3-modos-fig .t { font-size:14px; font-weight:700; fill:var(--ink); }
+#aula-17-3-modos-fig .b { font-size:11px; fill:var(--ink); }
+#aula-17-3-modos-fig .s { font-size:10px; fill:var(--ink-dim); }
+#aula-17-3-modos-fig .mono { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-17-3-modos-fig .mono-blue { font-family:var(--font-mono); font-size:8.5px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-17-3-modos-fig .p1 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-17-3-modos-fig .p2 { fill:var(--paper); stroke:var(--rule); stroke-width:2; }
+#aula-17-3-modos-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-17-3-modos-fig .soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; stroke-linejoin:round; }
+#aula-17-3-modos-fig .tx { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; stroke-linejoin:round; }
+#aula-17-3-modos-fig .anc { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-17-3-modos-fig .store { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; stroke-linejoin:round; }
+#aula-17-3-modos-fig .flow { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-17-3-modos-fig .blue { fill:none; stroke:var(--deck-blue); stroke-width:2; stroke-linecap:round; }
+#aula-17-3-modos-fig .bound { stroke:var(--deck-orange); stroke-width:2; stroke-dasharray:9 7; }
+#aula-17-3-modos-fig .foot { font-size:10.5px; fill:var(--ink-dim); text-anchor:middle; }
+#aula-17-3-modos-fig .pub { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-red); }
+#aula-17-3-modos-fig .lock { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-orange-dark); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Dois modos de publicação do passaporte">
+<svg class="md-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 340" role="img" aria-labelledby="md-title md-desc">
+<title id="modos17-title">Publicação direta e publicação com referência</title>
+<desc id="modos17-desc">À esquerda, os campos do passaporte entram na própria transação e qualquer observador da rede pode lê-los. À direita, o payload fica em um serviço com controle de acesso e a transação guarda apenas um compromisso sobre ele; o leitor obtém o payload no serviço e compara com o compromisso publicado.</desc>
+<defs>
+<marker id="modos17-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="modos17-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+
+<rect class="p1" x="5" y="5" width="552" height="300" rx="3"/>
+<text class="k" x="25" y="32">MODO DIRETO</text>
+<text class="t" x="25" y="56">Os campos vão na transação</text>
+<rect class="tx" x="25" y="76" width="196" height="112" rx="3"/>
+<text class="mono-blue" x="123" y="98">TRANSAÇÃO · LABEL DA APLICAÇÃO</text>
+<text class="s" x="37" y="120" style="font-family:var(--font-mono);font-size:8.5px">product_id: BAT-0042</text>
+<text class="s" x="37" y="138" style="font-family:var(--font-mono);font-size:8.5px">revision: 2</text>
+<text class="s" x="37" y="156" style="font-family:var(--font-mono);font-size:8.5px">chemistry: NMC</text>
+<text class="s" x="37" y="174" style="font-family:var(--font-mono);font-size:8.5px">capacity_kwh: 47</text>
+<path class="blue" d="M227 132 H287" marker-end="url(#modos17-blue)"/>
+<rect class="box" x="293" y="92" width="120" height="80" rx="3"/>
+<text class="mono" x="353" y="118">LEITOR</text>
+<text class="s" x="353" y="138" style="text-anchor:middle">nó, indexador</text>
+<text class="s" x="353" y="154" style="text-anchor:middle">ou explorer</text>
+<text class="pub" x="25" y="218">Todo campo publicado permanece público.</text>
+<text class="b" x="25" y="246">Não há leitura seletiva por cliente.</text>
+<text class="b" x="25" y="268">A correção exige nova publicação, e a anterior continua no histórico.</text>
+
+<rect class="p2" x="583" y="5" width="552" height="300" rx="3"/>
+<text class="k" x="603" y="32">MODO COM REFERÊNCIA</text>
+<text class="t" x="603" y="56">A transação guarda o compromisso</text>
+<rect class="store" x="603" y="76" width="196" height="88" rx="3"/>
+<text class="mono" x="701" y="96" style="fill:var(--deck-orange-dark)">PAYLOAD · ACESSO CONTROLADO</text>
+<text class="s" x="615" y="120" style="font-family:var(--font-mono);font-size:8.5px">documento completo</text>
+<text class="s" x="615" y="138" style="font-family:var(--font-mono);font-size:8.5px">relatórios · evidências</text>
+<text class="s" x="615" y="152" style="font-family:var(--font-mono);font-size:8.5px">partes restritas</text>
+<rect class="tx" x="603" y="176" width="196" height="62" rx="3"/>
+<text class="mono-blue" x="701" y="198">TRANSAÇÃO</text>
+<rect class="anc" x="640" y="208" width="120" height="24" rx="12"/>
+<text class="mono" x="700" y="224" style="fill:var(--deck-orange-dark)">hash da versão</text>
+<path class="flow" d="M701 166 V172" marker-end="url(#modos17-gray)"/>
+<path class="blue" d="M803 207 H862" marker-end="url(#modos17-blue)"/>
+<path class="blue" d="M932 158 V170" marker-end="url(#modos17-blue)"/>
+<rect class="box" x="868" y="176" width="130" height="62" rx="3"/>
+<text class="mono" x="933" y="200">LEITOR</text>
+<text class="s" x="933" y="218" style="text-anchor:middle">obtém e compara</text>
+<path class="blue" d="M803 110 H862" marker-end="url(#modos17-blue)"/>
+<text class="s" x="832" y="112" style="text-anchor:middle;font-size:9px">resolver</text>
+<rect class="box" x="866" y="76" width="132" height="80" rx="3"/>
+<text class="mono" x="932" y="102">SERVIÇO</text>
+<text class="s" x="932" y="120" style="text-anchor:middle">login · ACL</text>
+<text class="s" x="932" y="136" style="text-anchor:middle">retenção definida</text>
+<text class="lock" x="603" y="262" style="fill:var(--deck-red)">O compromisso não esconde o que foi publicado.</text>
+<text class="b" x="603" y="282">Quem não tem o arquivo não consegue reconstruí-lo pelo hash.</text>
+
+
+<line x1="300" y1="318" x2="840" y2="318" class="bound"/>
+<text class="foot" x="570" y="336">Fronteira do protocolo: a rede verifica a transação e o compromisso; não mede o produto nem guarda o documento.</text>
+</svg>
+</div>
+<figcaption>Os dois modos podem conviver no mesmo passaporte, campo a campo. O que muda não é o tipo de produto, é quem consegue ler o quê e quem precisa continuar mantendo o arquivo.</figcaption>
+</figure>
+
+
+<h3 id="aula-17-3-verificador">4. Executar a verificação do lado do leitor</h3>
+<ol>
+<li>Localize a publicação esperada na rede correta e confira seu vínculo com o emissor e a versão que você pretende verificar.</li>
+<li>Leia o perfil de hash e o digest da publicação, sem substituí-los pelos valores que a API do documento afirmar serem os atuais.</li>
+<li>Obtenha o arquivo autorizado e preserve seus bytes.</li>
+<li>Calcule o SHA-256 desses bytes conforme o perfil e compare com o compromisso publicado.</li>
+<li>Interprete os campos segundo o schema e avalie as evidências e autorizações exigidas para a sua decisão.</li>
+</ol>
+<p>Se a API devolver o documento e também um hash calculado por ela, uma comparação entre esses dois objetos só mostra consistência da resposta recebida. A API poderia mudar ambos. O compromisso precisa vir da referência esperada, por um caminho de verificação que não dependa exclusivamente do operador cuja resposta está sendo examinada.</p>
+<p>A igualdade do hash sustenta a correspondência dos bytes. Para concluir que a revisão ainda é a aplicável, consulte também o mecanismo de versão, correção ou revogação. Um arquivo antigo pode continuar correspondendo perfeitamente à sua âncora, embora exista uma revisão posterior autorizada.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: o que o valor publicado permite comparar</div>
+<p>Atende ao Objetivo 2. Uma API devolve o passaporte de BAT-0042 e informa, junto, um hash calculado por ela. A transação correspondente contém um valor de 32 bytes gravado no estado de um script. O perfil de hash não está documentado em nenhum dos dois lugares.</p>
+<form class="activity-quiz" id="quiz-aula-17-3-perfil" data-answer="answer-aula-17-3-perfil">
+<fieldset class="quiz-question"><legend>O que a comparação desses dois valores permite concluir?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-17-3-perfil" type="radio" value="a"/><span class="quiz-option-text">Que o documento é autêntico, porque o valor de 32 bytes corresponde a um SHA-256 do conteúdo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-3-perfil" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Pouco, sem o perfil: um valor de 32 bytes não informa o que foi resumido, e comparar a resposta com o hash que ela mesma trouxe não usa uma referência externa.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-3-perfil" type="radio" value="c"/><span class="quiz-option-text">Que o arquivo não foi alterado desde a fabricação, porque o estado do script é imutável.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-17-3-perfil" type="radio" value="d"/><span class="quiz-option-text">Que a API é confiável, porque ela assina as respostas que entrega.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-17-3-perfil"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. Sem o perfil, não se sabe se o valor resume o documento, o identificador da credencial ou outra coisa, e a comparação entre a resposta e o hash que ela mesma trouxe só mostra consistência interna. A opção A supõe um perfil que não foi declarado e trata 32 bytes como prova de conteúdo. A opção C confunde imutabilidade do estado com integridade do documento. A opção D troca a verificação por confiança na API, que é justamente o que a âncora deveria dispensar.</p>
+</div></details>
+</div>
+
+
+<h3 id="aula-17-3-disponibilidade">5. Um compromisso não entrega o arquivo</h3>
+<p>Se a API sair do ar, o hash continua disponível, mas não permite reconstruir o documento. Um verificador que guardou uma cópia pode continuar comparando seus bytes. Quem não tem o arquivo nem outro local para obtê-lo fica sem a evidência, mesmo que todas as transações permaneçam consultáveis.</p>
+<p>Defina quem conserva o arquivo e como outros operadores podem fornecer uma cópia. Mover os mesmos bytes para outro servidor não muda seu hash, mas a localização publicada pode deixar de funcionar. A nova localização precisa ser comunicada por um mecanismo autorizado, sem fingir que a URL gravada na transação antiga foi editada.</p>
+<p>Controle de acesso ao arquivo também não equivale a privacidade do compromisso. O identificador do produto, a versão e o momento da publicação podem permitir correlações. Dados previsíveis podem ser testados contra hashes. Em um caso sensível, reduza o recorte publicado ou use um perfil de compromisso adequado, como discutido na Aula 16.2.</p>
+
+<h3 id="aula-17-3-combinacao">6. Escolher por campo e por necessidade</h3>
+<div class="table-scroll"><table><thead><tr><th>Critério</th><th>Dados em metadata</th><th>Arquivo externo e compromisso</th></tr></thead><tbody>
+<tr><td>Recuperar o conteúdo.</td><td>Os campos publicados podem ser recuperados do histórico.</td><td>É preciso uma fonte que ainda forneça o arquivo.</td></tr>
+<tr><td>Restringir leitura.</td><td>O conteúdo publicado fica acessível aos observadores da rede.</td><td>O serviço pode controlar acesso ao arquivo, sem ocultar automaticamente os dados da âncora.</td></tr>
+<tr><td>Corrigir uma versão.</td><td>Nova publicação, preservando a anterior.</td><td>Novo arquivo e novo compromisso, com relação de sucessão definida.</td></tr>
+<tr><td>Conferir integridade.</td><td>Conferir a transação e a interpretação dos campos.</td><td>Obter o arquivo e comparar seu hash com a referência esperada.</td></tr>
+<tr><td>Avaliar a verdade do conteúdo.</td><td>Exige evidência e autoridade externas.</td><td>Também exige evidência e autoridade externas.</td></tr>
+</tbody></table></div>
+<p>Uma solução pode publicar campos estáveis e públicos, manter relatórios detalhados atrás de uma API e ancorar eventos em lotes. A escolha depende do que cada leitor precisa verificar. Um passaporte não precisa colocar todos os campos na mesma camada nem usar o mesmo mecanismo de atualização para todas as fontes.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: diagnostique o resultado da consulta</div>
+<p>Atende aos Objetivos 1 e 3. Avalie três respostas da API: um JSON reformatado com os mesmos valores; um arquivo idêntico entregue por um espelho porque a URL original falhou; e uma revisão antiga cujos bytes ainda correspondem à âncora antiga.</p>
+<p>Em cada caso, o que pode passar na comparação e o que precisa de outra verificação?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>No perfil de bytes exatos, a reformatação muda o hash e não corresponde ao compromisso original, mesmo sem alterar os valores interpretados. A cópia idêntica do espelho pode produzir o mesmo hash; a falha da URL original é um problema de disponibilidade, não uma alteração dos bytes dessa cópia. A revisão antiga também pode passar no teste de integridade, mas sua atualidade depende da trilha de versões e das autorizações. Nenhum dos três testes confirma, sozinho, a composição física da bateria.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Publicar o payload e publicar seu compromisso criam dependências diferentes de acesso e recuperação.</li>
+<li>O perfil de bytes deve ser explícito para que outra implementação reproduza o hash.</li>
+<li>O documento precisa ser comparado com a referência esperada, não apenas com um hash fornecido junto dele pela mesma API.</li>
+<li>Integridade, disponibilidade e atualidade precisam de verificações distintas.</li>
+<li>Um valor publicado só sustenta uma comparação quando o perfil diz o que ele resume.</li>
+<li>Publicação direta e referência com resolução são modos de implementação que podem conviver no mesmo passaporte, campo a campo.</li>
+</ul></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-18-1">Aula 18.1: Escolher e justificar uma arquitetura</a>. Vamos combinar essas escolhas com frequência de publicação, volume e divulgação limitada.</p></div>

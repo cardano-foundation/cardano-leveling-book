@@ -1,101 +1,43 @@
 ---
-title: 'CIP-68: token do usuário e estado de referência'
-short_title: CIP-68 e estado
-map_title: CIP-68
-summary: Relacionar os dois assets por CIP-67 e distinguir leitura por referência de atualização do datum.
+title: Consultar e atualizar o datum
+map_title: Consultar e atualizar o datum
+summary: Leitura por referência e atualização sem reescrever o histórico.
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Relacionar User Token e Reference NFT por policy ID, label CIP-67 e base name.</li>
-<li>Interpretar o wrapper do datum sem confundir versão do padrão com revisão do registro.</li>
-<li>Distinguir reference input de gasto normal e delimitar o que um validator confere.</li>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>distinguir reference input de gasto normal e delimitar o que um validator confere;</li>
+<li>preparar uma proposta de revisão que preserve o Reference NFT e a versão do formato do datum;</li>
+<li>identificar o que precisa ser reconstruído quando o estado consultado já foi consumido ou quando outra transação disputa a mesma saída.</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome identidade de ativos e CIP-25 na Aula 1.10 e a validação de sucessoras Plutus na Aula 1.12. Aqui aplicamos esses mecanismos a um estado descoberto por meio de um par de ativos.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como atualizar a descrição de um registro sem retirar do usuário o token que identifica esse registro?</p></div></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome o par de ativos e o wrapper na <a href="#aula-13-1">Aula 13.1</a> e a continuação de estado na <a href="#aula-12-1">Aula 12.1</a>. O nome-base REC-0042 identifica o registro do exemplo; sua revisão pode mudar sem trocar a identidade do par.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Como consultar a descrição atual e depois propor uma revisão sem emitir outro par de tokens?</p></div></div>
 
-<h3 id="aula-1-13-s1">1. Dois ativos com controles distintos</h3>
-<p>Considere o registro REC-0042. Seu usuário recebe um token que pode transferir. A aplicação precisa atualizar a descrição de referência de REC-0042 quando o relatório é revisado. Se o estado depender do output do usuário, cada atualização exigiria consumir esse output. A convenção <strong>CIP-68</strong> separa o ativo transferível do ativo que identifica o estado de referência.</p>
-<p>O <strong>User Token</strong> fica no output controlado pelo usuário. O <strong>Reference NFT</strong> identifica o output que carrega o datum de referência. Os dois pertencem à mesma policy e têm o mesmo nome-base, mas prefixos diferentes no asset name. São dois assets distintos; compartilhar policy não significa compartilhar condição de gasto.</p>
-<p>Nesta aplicação, o User Token é um NFT com quantidade 1, em endereço de chave. O Reference NFT tem quantidade 1 e está em endereço de script Plutus, com um validator que limita atualizações. CIP-68 organiza representação e descoberta; a segurança da emissão, a unicidade do Reference NFT e as regras de gasto dependem das políticas e scripts escolhidos.</p>
-
-<h3 id="aula-1-13-s2">2. Os labels são bytes do asset name</h3>
-<p>CIP-67 define um prefixo de quatro bytes que codifica label e checksum. O Reference NFT usa label 100; o User Token usa 222 para NFT, 333 para token fungível (FT) ou 444 para Rich Fungible Token (RFT). Não escreva os dígitos “100” ou “222” como texto e não coloque o label apenas em metadata: o prefixo faz parte dos bytes do nome.</p>
-<div class="table-scroll"><table><thead><tr><th>Papel</th><th>Label</th><th>Prefixo CIP-67 em hex</th></tr></thead><tbody>
-<tr><td>Reference NFT</td><td>100</td><td><code>000643b0</code></td></tr>
-<tr><td>User Token NFT</td><td>222</td><td><code>000de140</code></td></tr>
-<tr><td>User Token FT</td><td>333</td><td><code>0014df10</code></td></tr>
-<tr><td>User Token RFT</td><td>444</td><td><code>001bc280</code></td></tr>
-</tbody></table></div>
-<p>O nome-base <code>REC-0042</code> tem bytes UTF-8 <code>5245432d30303432</code>. Para a mesma policy, os nomes completos ficam:</p>
-<pre data-python-runner="true" data-exercise-id="cip68-labeled-names-demo"><code class="language-python">base = "REC-0042".encode("utf-8")
-usuario = bytes.fromhex("000de140") + base
-referencia = bytes.fromhex("000643b0") + base
-print("User Token:", usuario.hex())
-print("Reference NFT:", referencia.hex())
-print("nomes iguais?", usuario == referencia)
-print("mesma base?", usuario[4:] == referencia[4:])
-</code></pre>
-<p>A saída tem nomes diferentes e bases iguais. O limite total de 32 bytes do asset name continua valendo, deixando no máximo 28 bytes para o nome-base. Em produção, valide o prefixo CIP-67, inclusive o checksum, com ferramenta compatível. Os prefixos completos da tabela bastam para reconhecer os três tipos usados no exercício.</p>
-<div class="activity" data-progress-id="cip68-reference-name-activity"><div class="box-label">Atividade 1: derive o nome da referência</div>
-<p>Complete <code>nome_referencia</code>: receba os bytes do nome de um User Token, reconheça um dos três prefixos permitidos, conserve o nome-base e troque o prefixo pelo label 100. Rejeite com <code>ValueError</code> nomes menores que 4 ou maiores que 32 bytes e prefixos desconhecidos. A função não altera nem procura o policy ID; a consulta posterior deve manter a mesma policy.</p>
-<pre data-python-runner="true" data-exercise-id="cip68-reference-name" data-exercise-version="1" data-validator="cip68-reference-name-tests"><code class="language-python">def nome_referencia(nome_usuario):
-    return nome_usuario
-
-usuario = bytes.fromhex("000de1405245432d30303432")
-print(nome_referencia(usuario).hex())
-</code></pre>
-<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Depois de validar tamanho e os quatro bytes iniciais contra a tabela, devolva <code>bytes.fromhex("000643b0") + nome_usuario[4:]</code>. Para REC-0042, o resultado é <code>000643b05245432d30303432</code>. Procurar esse nome sob outra policy pode encontrar um ativo sem relação com o usuário; o par é determinado pelos dois componentes.</p></div></details>
-</div>
-<script type="application/json" id="cip68-reference-name-tests">
-{"version":1,"tests":[
-{"name":"Trocar label, preservar base","code":"for prefixo in ('000de140', '0014df10', '001bc280'):\n    for base in (b'REC-0042', b'outro', b''):\n        assert nome_referencia(bytes.fromhex(prefixo) + base) == bytes.fromhex('000643b0') + base, 'Troque somente os quatro bytes do prefixo e preserve a base.'"},
-{"name":"Respeitar o limite em bytes","code":"assert len(nome_referencia(bytes.fromhex('000de140') + b'x' * 28)) == 32\nfor invalido in (b'', b'abc', bytes.fromhex('000de140') + b'x' * 29):\n    try:\n        nome_referencia(invalido)\n    except ValueError:\n        continue\n    raise AssertionError('Rejeite nomes fora do intervalo de 4 a 32 bytes.')"},
-{"name":"Prefixo não é texto nem qualquer label","code":"for invalido in (b'222:REC-0042', bytes.fromhex('000643b05245432d30303432'), bytes.fromhex('000de1415245432d30303432')):\n    try:\n        nome_referencia(invalido)\n    except ValueError:\n        continue\n    raise AssertionError('Aceite somente os prefixos completos de User Token da tabela, incluindo o checksum.')"}
-]}</script>
-
-
-<h3 id="aula-1-13-s3">3. O datum contém um wrapper, não apenas uma descrição</h3>
-<p>O output do Reference NFT guarda um inline datum segundo CIP-32. CIP-68 define um constructor 0 de Plutus Data com três campos: <code>[metadata, version, extra]</code>. A primeira posição é o mapa de metadata; a segunda é a versão de representação do padrão; a terceira contém Plutus Data adicional. Essa metadata em datum é visível a Plutus e não se confunde com transaction metadata dos auxiliary data.</p>
-<p>Para o NFT de label 222 do exemplo, a metadata direta inclui <code>name</code> e <code>image</code>. Nossa aplicação acrescenta <code>record_version</code> e <code>artifact_hash</code>. O hash abaixo está abreviado e a notação <code>utf8</code> apenas indica bytes de texto; este bloco não é CBOR serializado.</p>
-<pre><code class="language-text">constructor 0 [
-  {
-    utf8("name"): utf8("Registro REC-0042"),
-    utf8("image"): utf8("https://example.org/rec-0042.svg"),
-    utf8("record_version"): 3,
-    utf8("artifact_hash"): h'7c20...'
-  },
-  1,
-  unit
-]
-</code></pre>
-<p>A revisão do registro é 3; a versão do wrapper usada aqui é 1. Atualizar o relatório para revisão 4 não significa trocar automaticamente <code>version</code> para 4. O aplicativo deve interpretar a versão suportada antes de ler os demais campos. Dar ao campo da aplicação o nome <code>record_version</code> evita misturar esses contadores.</p>
-
-<h3 id="aula-1-13-s4">4. Ler por referência ou consumir para atualizar</h3>
+<h3 id="aula-1-13-s4">1. Ler por referência ou consumir para atualizar</h3>
 <style>
-#aula-1-13 .cip68-figure { width:100%; text-align:left; }
-#aula-1-13 .cip68-stage { margin:26px 0 12px; font:600 18px/1.4 var(--font-sans); }
-#aula-1-13 .cip68-scroll { overflow-x:auto; padding:4px; scrollbar-width:thin; }
-#aula-1-13 .cip68-scroll:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-#aula-1-13 .cip68-scene { display:block; width:100%; min-width:680px; max-width:none; height:auto; }
-#aula-1-13 .cip68-scene text { font:18px var(--font-sans); fill:var(--ink); }
-#aula-1-13 .cip68-scene .small { font-size:16px; }
-#aula-1-13 .cip68-scene .field { font:16px var(--font-mono); }
-#aula-1-13 .cip68-scene .output-ref { font:600 20px var(--font-mono); }
-#aula-1-13 .cip68-scene .asset-label { font-weight:600; }
-#aula-1-13 .cip68-scene .quantity { font-size:23px; font-weight:700; fill:var(--paper); }
-#aula-1-13 .cip68-scene .datum-title { fill:var(--deck-teal); font-size:16px; font-weight:600; }
-#aula-1-13 .cip68-scene .obj-transaction { fill:#fff7e3; stroke:#2f6787; }
-#aula-1-13 .cip68-scene .ticket-text { fill:#2f6787; }
-#aula-1-13 .cip68-scene .ticket-rule { fill:none; stroke:#2f6787; stroke-width:1.5; stroke-dasharray:5 6; }
-#aula-1-13 .cip68-scene .consumed-note { fill:var(--deck-neutral-fill); stroke:var(--ink-dim); stroke-width:3; }
-#aula-1-13 .cip68-scene .consumed-inner { fill:none; stroke:var(--ink-dim); stroke-width:1.4; stroke-dasharray:3 3; opacity:.48; }
-#aula-1-13 .cip68-hint { display:none; }
-@media(max-width:700px) { #aula-1-13 .cip68-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+#aula-13-2 .cip68-figure { width:100%; text-align:left; }
+#aula-13-2 .cip68-stage { margin:26px 0 12px; font:600 18px/1.4 var(--font-sans); }
+#aula-13-2 .cip68-scroll { overflow-x:auto; padding:4px; scrollbar-width:thin; }
+#aula-13-2 .cip68-scroll:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+#aula-13-2 .cip68-scene { display:block; width:100%; min-width:680px; max-width:none; height:auto; }
+#aula-13-2 .cip68-scene text { font:18px var(--font-sans); fill:var(--ink); }
+#aula-13-2 .cip68-scene .small { font-size:16px; }
+#aula-13-2 .cip68-scene .field { font:16px var(--font-mono); }
+#aula-13-2 .cip68-scene .output-ref { font:600 20px var(--font-mono); }
+#aula-13-2 .cip68-scene .asset-label { font-weight:600; }
+#aula-13-2 .cip68-scene .quantity { font-size:23px; font-weight:700; fill:var(--paper); }
+#aula-13-2 .cip68-scene .datum-title { fill:var(--deck-teal); font-size:16px; font-weight:600; }
+#aula-13-2 .cip68-scene .obj-transaction { fill:#fff7e3; stroke:#2f6787; }
+#aula-13-2 .cip68-scene .ticket-text { fill:#2f6787; }
+#aula-13-2 .cip68-scene .ticket-rule { fill:none; stroke:#2f6787; stroke-width:1.5; stroke-dasharray:5 6; }
+#aula-13-2 .cip68-scene .consumed-note { fill:var(--deck-neutral-fill); stroke:var(--ink-dim); stroke-width:3; }
+#aula-13-2 .cip68-scene .consumed-inner { fill:none; stroke:var(--ink-dim); stroke-width:1.4; stroke-dasharray:3 3; opacity:.48; }
+#aula-13-2 .cip68-hint { display:none; }
+@media(max-width:700px) { #aula-13-2 .cip68-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
 @media print {
-  #aula-1-13 .cip68-figure { break-inside:auto; }
-  #aula-1-13 .cip68-scroll { overflow:visible; break-inside:avoid; }
-  #aula-1-13 .cip68-scene { min-width:0; }
-  #aula-1-13 .cip68-stage { break-after:avoid; }
-  #aula-1-13 .cip68-hint { display:none; }
+  #aula-13-2 .cip68-figure { break-inside:auto; }
+  #aula-13-2 .cip68-scroll { overflow:visible; break-inside:avoid; }
+  #aula-13-2 .cip68-scene { min-width:0; }
+  #aula-13-2 .cip68-stage { break-after:avoid; }
+  #aula-13-2 .cip68-hint { display:none; }
 }
 </style>
 <!-- Workshop visual language f4536110de13ab69c1b42311b823f84afdc2b6f7.
@@ -184,16 +126,85 @@ print(nome_referencia(usuario).hex())
 <p>Um <strong>reference input</strong>, definido na CIP-31, torna um output disponível para leitura sem consumi-lo. Seu valor não financia a transação, e só referenciá-lo não executa seu spending validator. Um script que lê essa referência precisa conferir a identidade completa do Reference NFT e o formato dos dados; não deve confiar em qualquer datum encontrado no mesmo endereço.</p>
 <p>Para atualizar, a transação usa o output de referência como <strong>input normal</strong>, satisfaz seu spending validator e cria uma sucessora com o mesmo Reference NFT e datum atualizado. A regra deve conferir autorização, continuação do token e transição permitida, como no exercício Plutus. O User Token pode permanecer onde estava. Se outra transação já consumiu a referência, o builder precisa consultar o estado ativo e reconstruir sua tentativa.</p>
 <p>A versão antiga continua no histórico, mas já não é um output disponível. Ler uma cópia em cache não demonstra que ela seja a versão atual; confira a referência e seu estado de consumo. Mudar código do validator continua exigindo a migração aceita pelo script anterior.</p>
-<div class="activity" data-progress-id="cip68-read-update-activity"><div class="box-label">Atividade 2: o relatório mudou</div><p>REC-0042 passa de revisão 3 para 4. A versão CIP-68 continua compatível com 1. Uma aplicação propõe somente adicionar <code>d42e8a1b6c90…#0</code> como reference input e alterar o datum em memória. Anote o que falta para efetivar a atualização.</p><details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Reference input apenas lê. A atualização precisa consumir <code>d42e8a1b6c90…#0</code> como input normal e criar <code>0c7f92a6e4b1…#0</code> com o mesmo Reference NFT, sob a condição de gasto esperada, preservando o wrapper version 1 e alterando <code>record_version</code> para 4. O validator precisa aceitar essa transição. Alterar a memória da aplicação não altera o ledger.</p></div></details></div>
+<div class="activity" data-progress-id="cip68-read-update-activity"><div class="box-label">Atividade 1: o relatório mudou</div><p>Atende ao Objetivo 1. REC-0042 passa de revisão 3 para 4. A versão CIP-68 continua compatível com 1. Uma aplicação propõe somente adicionar <code>d42e8a1b6c90…#0</code> como reference input e alterar o datum em memória. Anote o que falta para efetivar a atualização.</p><details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Reference input apenas lê. A atualização precisa consumir <code>d42e8a1b6c90…#0</code> como input normal e criar <code>0c7f92a6e4b1…#0</code> com o mesmo Reference NFT, sob a condição de gasto esperada, preservando o wrapper version 1 e alterando <code>record_version</code> para 4. O validator precisa aceitar essa transição. Alterar a memória da aplicação não altera o ledger.</p></div></details></div>
 
-<h3 id="aula-1-13-s5">5. O que a atualização não verifica</h3>
-<p>Mesmo um validator correto só verifica as condições implementadas sobre dados visíveis. CIP-68 não obriga o ledger a recuperar a imagem ou o relatório e não comprova sua correção. Para conferir <code>artifact_hash</code>, obtenha o original e use o mesmo algoritmo e a mesma representação de bytes definidos para o registro, como estudamos nas <a href="#aula-0-1">Aulas 0.1</a> e <a href="#aula-0-2">0.2</a>. Posse do User Token também não prova entrega do artefato, autorização institucional ou acesso ao repositório.</p>
+<h3 id="aula-13-2-proposta">2. Preparar a revisão antes de construir a transação</h3>
+<p>O exemplo a seguir monta uma proposta em memória. Ele usa dicionários Python para inspecionar a relação entre os campos; não serializa Plutus Data, não verifica autorização e não submete uma transação. O marcador <code>None</code> em <code>extra</code> pertence ao modelo didático, não é a codificação on-chain de Unit. O hash é mostrado em hexadecimal; os tipos usados na serialização do datum ainda precisam seguir o perfil da aplicação.</p>
+<p>O estado anterior tem revisão 3. A função recebe os bytes do novo documento, calcula seu hash e propõe revisão 4. A identidade e a quantidade do Reference NFT permanecem iguais, assim como a versão 1 do wrapper.</p>
+<pre data-python-runner="true" data-exercise-id="cip68-revision-proposal" data-exercise-version="1"><code class="language-python">from copy import deepcopy
+import hashlib
+
+anterior = {
+    "reference_nft": (
+        "b42438993a121732d88cf0719ef8a895953e5cd686c48782bccec209",
+        "000643b05245432d30303432",
+    ),
+    "quantity": 1,
+    "datum": {
+        "metadata": {
+            "name": "Registro REC-0042",
+            "image": "https://example.org/rec-0042.svg",
+            "record_id": "REC-0042",
+            "record_version": 3,
+            "artifact_hash": hashlib.sha256(
+                "REC-0042: revisão 3\n".encode("utf-8")
+            ).hexdigest(),
+        },
+        "version": 1,
+        "extra": None,
+    },
+}
+
+def preparar_revisao(estado, documento):
+    if estado["datum"]["version"] != 1:
+        raise ValueError("Versão de wrapper não suportada neste exemplo.")
+    proposta = deepcopy(estado)
+    metadata = proposta["datum"]["metadata"]
+    metadata["record_version"] += 1
+    metadata["artifact_hash"] = hashlib.sha256(documento).hexdigest()
+    return proposta
+
+proposta = preparar_revisao(anterior, "REC-0042: revisão 4\n".encode("utf-8"))
+print("referência preservada:", proposta["reference_nft"] == anterior["reference_nft"])
+print("quantidade:", proposta["quantity"])
+print("revisões:", anterior["datum"]["metadata"]["record_version"],
+      proposta["datum"]["metadata"]["record_version"])
+print("versão do wrapper:", proposta["datum"]["version"])
+print("hash mudou:", proposta["datum"]["metadata"]["artifact_hash"]
+      != anterior["datum"]["metadata"]["artifact_hash"])
+</code></pre>
+<p>A saída mantém a referência e a quantidade 1, mostra revisões 3 e 4, conserva o wrapper em 1 e informa que o hash mudou. O objeto anterior continua intacto. Na transação real, o builder ainda precisa selecionar a UTxO ativa, codificar o datum no formato esperado e criar a sucessora, com taxa, ADA, redeemer e autorizações adequados. O script precisa exigir a continuação correta; o fato de esta função produzir uma cópia adequada não protege o ledger contra outro builder.</p>
+
+<h3 id="aula-13-2-atualidade">3. Conferir qual estado ainda está disponível</h3>
+<p>Antes de atualizar, o caminho é derivar o nome da referência a partir do User Token, manter a policy esperada e encontrar a saída que realmente contém a referência. A conferência inclui a quantidade, a condição de gasto e o formato do datum. Procurar apenas um nome legível, ou qualquer datum no mesmo endereço, permite confundir registros.</p>
+<p>Se dois editores consultarem a mesma saída e propuserem revisões diferentes, apenas uma transação poderá consumir aquele input na história aceita. O segundo editor precisa consultar o novo estado, avaliar se sua alteração ainda faz sentido e reconstruir a proposta. Trocar o input muda o corpo; assinaturas coletadas para o corpo antigo não autorizam o novo.</p>
+<p>Uma transação que só usa a saída como reference input também depende de ela continuar no conjunto de UTxOs quando for validada. Ler por referência evita o consumo por essa leitura, mas não impede que uma atualização concorrente consuma a saída. A aplicação deve tratar a consulta como uma observação de estado, não como uma reserva permanente daquele estado.</p>
+
+<h3 id="aula-1-13-s5">4. O que a atualização não verifica</h3>
+<p>Mesmo um validator correto só verifica as condições implementadas sobre dados visíveis. CIP-68 não obriga o ledger a recuperar a imagem ou o relatório e não comprova sua correção. Para conferir <code>artifact_hash</code>, obtenha o original e use o mesmo algoritmo e a mesma representação de bytes definidos para o registro, como estudamos na <a href="#aula-1-4">Aula 1.4</a>. Posse do User Token também não prova entrega do artefato, autorização institucional ou acesso ao repositório.</p>
 <p>O par CIP-68 é útil quando a aplicação precisa dessa relação entre ativo transferível e estado descoberto por referência. Um estado de script sem token do usuário pode bastar em outro caso; adotar o padrão não elimina a necessidade de definir quem atualiza, como o estado é identificado e como os artefatos permanecem recuperáveis.</p>
 
+<div class="activity"><div class="box-label">Atividade 2: qual mudança expressa a revisão 4</div>
+<p>Atende aos Objetivos 2 e 3. Uma aplicação precisa registrar a revisão 4 do REC-0042. A referência está ativa em <code>d42e8a1b6c90…#0</code>, com <code>record_version</code> 3 e wrapper <code>version</code> 1. Alguém propõe quatro caminhos.</p>
+<form class="activity-quiz" id="quiz-aula-13-2-revisao" data-answer="answer-aula-13-2-revisao">
+<fieldset class="quiz-question"><legend>Qual caminho efetiva a revisão no registro?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-13-2-revisao" type="radio" value="a"/><span class="quiz-option-text">Trocar <code>version</code> para 4 no datum atual, sem gastar a saída.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-13-2-revisao" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Consumir <code>d42e8a1b6c90…#0</code> como input normal e criar a sucessora com o mesmo Reference NFT, <code>record_version</code> 4 e <code>version</code> 1.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-13-2-revisao" type="radio" value="c"/><span class="quiz-option-text">Acrescentar a saída como reference input e alterar o datum na memória da aplicação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-13-2-revisao" type="radio" value="d"/><span class="quiz-option-text">Emitir um novo par de ativos com o mesmo nome-base e queimar o par anterior.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-13-2-revisao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O estado vive no datum de uma saída, e mudar o estado exige gastar essa saída e criar a próxima sob a regra do script. A opção A tenta editar o ledger pela memória, e a leitura não altera o output. A opção C é a confusão central da aula: reference input lê sem consumir, então a alteração nunca chega ao registro. A opção D troca a identidade junto com o estado, que é justamente o que o par CIP-68 evita.</p>
+</div></details>
+</div>
+
 <div class="closing"><h3>O que aprendemos</h3><ul>
-<li>CIP-68 relaciona dois assets por policy e base name, com labels CIP-67 distintos.</li>
-<li>O wrapper contém metadata, version e extra; revisão do registro é um campo separado.</li>
 <li>Reference input lê sem gastar. Atualizar exige consumo e sucessora sob a regra aplicável.</li>
 <li>O padrão organiza estado e descoberta, sem comprovar o conteúdo externo.</li>
-</ul></div>
-<div class="bridge"><h3>Próxima aula</h3><p>No Módulo 2, começaremos por eventos encadeados e checkpoints. Veremos como registrar mudanças e acrescentar correções a um histórico externo, sem confundir a visão atual com a sequência que a produziu.</p></div>
+<li>A revisão do registro e a versão do wrapper são contadores com propósitos diferentes.</li>
+<li>Uma atualização precisa partir da saída ainda ativa e preservar as condições exigidas pela regra vigente.</li>
+</ul><p>Se você não conseguir explicar por que acrescentar um reference input não atualiza o registro, releia a seção 1, refaça a Atividade 1 e consulte as referências do módulo.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-14-1">Aula 14.1: Expressar e testar a regra em Aiken</a>. Vamos escrever a regra que autoriza a transição e testá-la antes de publicar.</p></div>

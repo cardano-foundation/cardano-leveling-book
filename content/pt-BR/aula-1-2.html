@@ -1,40 +1,381 @@
 ---
-title: Arquitetura do node e eras
-map_title: Node e eras
-summary: Separar rede, consenso, ledger e indexação sob regras versionadas.
-description: Separar difusão, seleção de cadeia e validação do ledger, reconhecendo que as regras dependem da era.
+title: 'Blockchains: história e computação descentralizada'
+map_title: História e computação descentralizada
+summary: Partir de uma transferência que qualquer um pode reabrir e seguir até a coordenação que dispensa o administrador central, o peso dos participantes e o que a rede não verifica.
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><p>Ao final desta aula, você será capaz de:</p><ol class="objective-list"><li>separar as funções de rede, consenso e ledger em um node Cardano;</li><li>explicar por que serialização, inclusão e validação dependem das regras da era;</li><li>diagnosticar em qual camada uma falha observada deve ser investigada.</li></ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome a Aula 1.1 e a diferença entre transportar uma proposta e aceitar uma transição.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Receber uma transação de outro nó significa que ela será aceita?</p></div></div>
-<h3 id="aula-1-2-s1">1. Rede transporta</h3>
-<p>A camada de rede mantém conexões com outros nós, chamados peers, e difunde blocos e transações. Receber um pacote significa apenas que os bytes chegaram por um caminho de rede. Ainda é necessário decodificar a estrutura, aplicar regras e decidir se o objeto participa da cadeia ou do estado local.</p>
-<p>Uma transação pode chegar ao node e ser recusada porque tenta gastar um recurso já utilizado, oferece uma taxa insuficiente ou não apresenta uma assinatura exigida. Um bloco pode ser recebido e não pertencer à cadeia selecionada. Por isso, “o node recebeu” e “o ledger aceitou” descrevem eventos diferentes.</p>
-<h3 id="aula-1-2-s2">2. Consenso seleciona uma história</h3>
-<p>O consenso organiza produção de blocos e seleção de cadeia. Ele trata concorrência entre histórias candidatas e fornece as regras pelas quais os participantes convergem. Essa camada não decide se um relatório externo é verdadeiro nem interpreta a finalidade comercial de uma transação.</p>
-<p>Uma cadeia observada em determinado instante pode mudar perto da ponta. Aplicações precisam distinguir recepção, inclusão observada e aceitação segundo sua política de confirmação. O próximo capítulo aprofunda slots, epochs, stake e produção de blocos.</p>
-<h3 id="aula-1-2-s3">3. Ledger valida transições</h3>
-<p>O ledger verifica se a operação pode mudar o estado atual. Os recursos que ela pretende gastar ainda estão disponíveis? As autorizações exigidas foram apresentadas? Os valores e a taxa fecham a conta? Essas verificações seguem as regras da era e os parâmetros vigentes. Nas próximas aulas, veremos os campos que permitem realizá-las.</p>
-<p>Indexadores e explorers formam outra camada. Eles organizam dados derivados para consulta. Um indexador atrasado pode omitir uma transação que já está na cadeia observada por um node; uma interface também pode truncar ou traduzir valores. A falha de consulta não deve ser atribuída automaticamente ao consenso.</p>
-<div class="table-scroll"><table><thead><tr><th>Camada</th><th>Pergunta principal</th><th>Exemplo de falha</th></tr></thead><tbody><tr><td>Rede</td><td>O objeto chegou e foi difundido?</td><td>Peer indisponível ou pacote não propagado.</td></tr><tr><td>Consenso</td><td>Qual cadeia candidata é selecionada?</td><td>Bloco observado perto da ponta deixa a cadeia selecionada.</td></tr><tr><td>Ledger</td><td>A transição respeita as regras da era?</td><td>Input gasto, valor não conservado ou witness inválida.</td></tr><tr><td>Indexação</td><td>Como dados aceitos são organizados para consulta?</td><td>Explorer atrasado ou campo apresentado de modo incompleto.</td></tr></tbody></table></div>
-<h3 id="aula-1-2-s4">4. Eras e evolução do protocolo</h3>
-<p>Cardano evolui por eras. Cada era introduz ou altera capacidades, formatos e regras. O hard fork combinator coordena a transição entre protocolos no mesmo histórico Cardano. Ferramentas precisam conhecer a era ativa e a representação aplicável.</p>
-<p>Conseguir ler os bytes de uma transação não basta para aceitá-la. Seus campos e efeitos também precisam respeitar as regras do ledger da era. Da mesma forma, uma biblioteca que reconhece um campo novo não garante que o node, a wallet e o indexador usados no ambiente ofereçam o mesmo suporte. Na Aula 1.6, veremos como os campos são representados em bytes.</p>
-<div class="sp-box note"><span class="sp-col-title">Contexto da verificação</span><p>Ao investigar uma falha, registre a rede, a era, a versão do node ou biblioteca e a fonte dos parâmetros. Esses dados permitem repetir a verificação nas mesmas condições e identificar incompatibilidades entre ferramentas.</p></div>
-<div class="activity"><div class="box-label">Atividade 1: localize a camada</div><p>Considere quatro observações: A recebe uma transação por um peer; B a rejeita porque um input já foi gasto; C não a encontra em seu indexador; D observa um bloco que depois deixa a cadeia selecionada. Classifique cada evento.</p><form class="activity-quiz" data-answer="answer-aula-1-2-a1" id="quiz-aula-1-2-a1"><fieldset class="quiz-question" data-kind="classify"><legend>Associe o principal ponto de investigação.</legend><div class="quiz-items">
-<label class="quiz-item"><span class="quiz-item-text">Recepção pelo peer</span><select class="quiz-select" data-correct="rede"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
-<label class="quiz-item"><span class="quiz-item-text">Input já gasto</span><select class="quiz-select" data-correct="ledger"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
-<label class="quiz-item"><span class="quiz-item-text">Bloco fora da cadeia selecionada</span><select class="quiz-select" data-correct="consenso"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
-<label class="quiz-item"><span class="quiz-item-text">Consulta derivada ausente</span><select class="quiz-select" data-correct="indexador"><option value="">selecione</option><option value="rede">rede</option><option value="ledger">ledger</option><option value="consenso">consenso</option><option value="indexador">indexador</option></select><span class="quiz-verdict"></span></label>
-</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset><div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div></form>
-<details class="answer" id="answer-aula-1-2-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A recepção é rede; o input já gasto é ledger; a seleção da cadeia é consenso; a consulta derivada é indexador. A classificação não elimina causas combinadas, mas impede que transporte, validade, seleção e apresentação sejam tratados como o mesmo problema.</p></div></details>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>explicar por que uma rede aberta precisa de um histórico comum e o que acontece quando duas transações disputam o mesmo recurso;</li>
+<li>descrever o trabalho de coordenação que substitui o administrador central e o custo que ele impõe;</li>
+<li>explicar por que identidades não contam como participantes e por que o peso no consenso depende de um recurso escasso;</li>
+<li>situar no tempo as redes estudadas, de Bitcoin a Cardano, e distinguir o que o protocolo aceita do que exige evidência externa.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Se você fez a <a href="#aula-1-1">Aula 1.1</a>, vai reconhecer a pergunta sobre quem fica entre duas partes. Aqui a pergunta é o que acontece quando ninguém ocupa esse lugar. Nada nesta aula depende de instalar software ou de ter uma carteira.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Quem decide que uma transferência vale quando não existe uma empresa responsável por dizer isso?</p></div></div>
+
+<h3 id="aula-1-2-reabrir">1. Uma transferência que você pode reabrir hoje</h3>
+<p>Em 31 de outubro de 2008, <a href="https://www.metzdowd.com/pipermail/cryptography/2008-October/014810.html" target="_blank" rel="noopener noreferrer">uma mensagem enviada a uma lista de discussão sobre criptografia</a> apresentou uma proposta de dinheiro eletrônico trocado diretamente entre duas partes. O documento descrevia como manter um histórico de transferências sem um processador central para aquela transação, com cada participante aplicando as mesmas regras por software. Em 3 de janeiro de 2009, <a href="https://blockstream.info/block/000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f" target="_blank" rel="noopener noreferrer">o primeiro bloco</a> dessa rede foi produzido.</p>
+<p>Esse bloco traz, no campo em que o produtor pode escrever alguma coisa, <a href="https://en.bitcoin.it/wiki/Genesis_block" target="_blank" rel="noopener noreferrer">a manchete de um jornal daquele dia sobre o resgate a bancos</a> no contexto da crise financeira de 2008. O texto foi gravado por quem produziu o bloco e continua legível para qualquer pessoa que baixe a cadeia.</p>
+<p>Nove dias depois, em 12 de janeiro, <a href="https://blockstream.info/block/00000000d1145790a8694403d4063f323d499e655c83426834d4ce2f8dd4a2ee" target="_blank" rel="noopener noreferrer">o bloco 170</a> registrou a primeira transferência entre dois endereços, enviando 10 BTC de uma chave para outra. Você pode abrir esse bloco agora, em um explorador de blocos, e conferir o valor, a data e as chaves envolvidas. Não há formulário, cadastro ou autorização, e não existe o escritório nem o banco de dados de uma empresa onde essa informação fique guardada.</p>
+<p>O que você lê ali não é uma cópia preparada para você. É a mesma sequência de transações que os outros participantes da rede guardam. Quem instala o software, segue as regras e recebe os blocos chega ao mesmo histórico, e pode conferir cada passo contra o protocolo.</p>
+<p>Seria tentador concluir que a novidade é ter os mesmos dados em vários computadores. A conclusão parece razoável, porque é isso que aparece quando se olha a rede por fora. Mas copiar dados é o que um backup já faz, e o problema que a proposta atacava não era apenas de disponibilidade: era de ordem.</p>
+<p>Duas pessoas podem guardar a mesma lista de transferências e discordar sobre qual veio primeiro. A cópia por sí só não decide nada. O que a rede mantém é um histórico com uma ordem acordada, e é essa ordem que define qual transação vale.</p>
+
+<figure class="fig deck-figure" id="aula-1-2-mesmo-historico" style="width:100%;margin:30px 0">
+<style>
+#aula-1-2-mesmo-historico .mh-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#aula-1-2-mesmo-historico .mh-scene .mh-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-1-2-mesmo-historico .mh-scene .mh-label { font-size:16px; font-weight:650; fill:var(--ink); }
+#aula-1-2-mesmo-historico .mh-scene .mh-mono { font-family:var(--font-mono); font-size:12px; font-weight:600; fill:var(--ink-dim); }
+#aula-1-2-mesmo-historico .mh-scene .mh-note { font-size:14px; fill:var(--ink-dim); }
+#aula-1-2-mesmo-historico .mh-hint { display:none; }
+@media(max-width:700px) { #aula-1-2-mesmo-historico .mh-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #aula-1-2-mesmo-historico .mh-scene { min-width:0; } #aula-1-2-mesmo-historico .table-scroll { overflow:visible; } #aula-1-2-mesmo-historico .mh-hint { display:none; } }
+</style>
+<p class="mh-hint">Deslize o desenho para comparar as três cópias.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três participantes guardam a mesma sequência de blocos, com a mesma ordem">
+<svg class="mh-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 214" role="img" aria-labelledby="mh-title mh-desc">
+<title id="mh-title">Três participantes guardam a mesma sequência de blocos, na mesma ordem.</title>
+<desc id="mh-desc">Três colunas mostram, cada uma, um participante e a sua cópia do histórico com quatro blocos. O terceiro bloco está destacado nas três cópias, na mesma posição, e corresponde à mesma transferência.</desc>
+<g aria-hidden="true">
+<text class="mh-kicker" x="20" y="20">TRÊS PARTICIPANTES, UM HISTÓRICO</text>
+<text class="mh-label" x="120" y="56" text-anchor="middle">Participante 1</text>
+<text class="mh-label" x="360" y="56" text-anchor="middle">Participante 2</text>
+<text class="mh-label" x="600" y="56" text-anchor="middle">Participante 3</text>
+<rect class="obj-ledger" x="40" y="70" width="160" height="52" rx="4"/>
+<rect class="obj-ledger" x="280" y="70" width="160" height="52" rx="4"/>
+<rect class="obj-ledger" x="520" y="70" width="160" height="52" rx="4"/>
+<rect class="obj-block" x="50" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="84" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="118" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="152" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="290" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="324" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="358" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="392" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="530" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="564" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="598" y="80" width="30" height="32" rx="3"/>
+<rect class="obj-block" x="632" y="80" width="30" height="32" rx="3"/>
+<rect x="114" y="76" width="38" height="40" rx="4" style="fill:none;stroke:var(--deck-red);stroke-width:2;stroke-dasharray:5 4"/>
+<rect x="354" y="76" width="38" height="40" rx="4" style="fill:none;stroke:var(--deck-red);stroke-width:2;stroke-dasharray:5 4"/>
+<rect x="594" y="76" width="38" height="40" rx="4" style="fill:none;stroke:var(--deck-red);stroke-width:2;stroke-dasharray:5 4"/>
+<text class="mh-mono" x="120" y="142" text-anchor="middle">bloco 170</text>
+<text class="mh-mono" x="360" y="142" text-anchor="middle">bloco 170</text>
+<text class="mh-mono" x="600" y="142" text-anchor="middle">bloco 170</text>
+<path d="M120 154 V176 M360 154 V176 M600 154 V176" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<path d="M120 176 H600" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<text class="mh-note" x="360" y="200" text-anchor="middle">a mesma transferência, na mesma posição: nenhuma cópia é a original</text>
+</g>
+</svg>
 </div>
+<figcaption>O que se repete nas três cópias não é apenas o conteúdo: é a posição de cada bloco na sequência. Uma cópia que traga os mesmos blocos em outra ordem não é outro ponto de vista sobre o mesmo registro, e sim outro registro.</figcaption>
+</figure>
+
+<p>Por que a ordem decide o valor? A resposta aparece quando duas transações tentam usar o mesmo recurso.</p>
+
+<h3 id="aula-1-2-gasto-duplo">2. Duas transações, um mesmo recurso</h3>
+<p>Enviar uma fotografia pela internet cria uma cópia: você continua com o arquivo, e quem recebeu também. Um pagamento não se comporta assim. Depois de transferir o valor, o remetente não pode continuar usando o mesmo valor como se nada tivesse acontecido.</p>
+<p>Imagine que uma chave controla um saldo de 10 BTC. Duas transações são preparadas, gastando esse saldo de modo distinto. A primeira paga a carteira de um fornecedor; a segunda paga a carteira de outra pessoa. As duas estão assinadas corretamente e as duas podem chegar aos participantes da rede. Se as duas transações são válidas, as duas carteiras teriam recebido, e o mesmo valor teria sido usado duas vezes. Esse é o problema do <strong>gasto duplo</strong>.</p>
+<p>Um operador central resolve a disputa de um jeito simples: registra a primeira e recusa a segunda. A ordem de chegada ao banco de dados dele passa a ser a ordem válida, e não há outra de onde tirar uma versão diferente.</p>
+<p>Numa rede blockchain aberta, não existe esse banco de dados único. Cada participante recebe transações em ordens diferentes, e o que chegou por último em um nó pode ter chegado primeiro em outro. Por isso a regra não pode ser a chegada, mas sim o histórico aceito. Uma transação é válida quando o saldo que ela usa está disponível no histórico que a rede acompanha e as demais regras são satisfeitas. Quando a primeira transação entra nesse histórico, a segunda perde o saldo que tinha e deixa de poder ser aplicada. Não existe cancelamento nesso caso, apenas uma transação que se torna inválida por uma ordem acordada.</p>
+
+<figure class="fig deck-figure" id="aula-1-2-duas-transacoes" style="width:100%;margin:30px 0">
+<style>
+#aula-1-2-duas-transacoes .gd-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#aula-1-2-duas-transacoes .gd-scene .gd-label { font-size:15px; font-weight:650; fill:var(--ink); }
+#aula-1-2-duas-transacoes .gd-scene .gd-note { font-size:13px; fill:var(--ink-dim); }
+#aula-1-2-duas-transacoes .gd-hint { display:none; }
+@media(max-width:700px) { #aula-1-2-duas-transacoes .gd-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #aula-1-2-duas-transacoes .gd-scene { min-width:0; } #aula-1-2-duas-transacoes .table-scroll { overflow:visible; } #aula-1-2-duas-transacoes .gd-hint { display:none; } }
+</style>
+<p class="gd-hint">Deslize o desenho para ver as duas transações.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Duas transações assinadas disputam o mesmo saldo, e apenas uma encontra o recurso disponível">
+<svg class="gd-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="gd-title gd-desc">
+<title id="gd-title">Duas transações assinadas disputam o mesmo saldo, e apenas uma encontra o recurso disponível.</title>
+<desc id="gd-desc">Um saldo de 10 BTC é usado por duas transações, A e B, ambas assinadas pela mesma chave. A transação A entra no histórico aceito e consome o saldo. A transação B é recusada, porque o saldo que ela usaria já foi gasto.</desc>
+<defs><marker id="gd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker></defs>
+<g aria-hidden="true">
+<rect class="obj-utxo" x="20" y="112" width="152" height="72" rx="5"/>
+<text class="gd-label" x="96" y="144" text-anchor="middle">saldo de 10 BTC</text>
+<text class="gd-note" x="96" y="166" text-anchor="middle">ainda disponível</text>
+<path class="rel-protocol" d="M172 144 L240 78" marker-end="url(#gd-arrow)"/>
+<path class="rel-protocol" d="M172 152 L240 222" marker-end="url(#gd-arrow)"/>
+<rect class="obj-transaction" x="246" y="36" width="214" height="72" rx="5"/>
+<text class="gd-label" x="353" y="66" text-anchor="middle">transação A</text>
+<text class="gd-note" x="353" y="88" text-anchor="middle">paga o fornecedor</text>
+<rect class="obj-transaction" x="246" y="192" width="214" height="72" rx="5"/>
+<text class="gd-label" x="353" y="222" text-anchor="middle">transação B</text>
+<text class="gd-note" x="353" y="244" text-anchor="middle">paga outra carteira</text>
+<path class="rel-protocol" d="M460 72 H518" marker-end="url(#gd-arrow)"/>
+<path class="rel-protocol" d="M460 228 H518" marker-end="url(#gd-arrow)"/>
+<rect class="badge-verified" x="524" y="36" width="176" height="72" rx="5"/>
+<text class="gd-label" x="612" y="66" text-anchor="middle">no histórico</text>
+<text class="gd-note" x="612" y="88" text-anchor="middle">consome o saldo</text>
+<rect class="state-rejected" x="524" y="192" width="176" height="72" rx="5"/>
+<text class="gd-label" x="612" y="222" text-anchor="middle">recusada</text>
+<text class="gd-note" x="612" y="244" text-anchor="middle">o saldo já foi usado</text>
+<text class="gd-note" x="360" y="288" text-anchor="middle">as duas assinaturas são válidas: o que falta a B é o saldo que A consumiu</text>
+</g>
+</svg>
+</div>
+<figcaption>Não é a assinatura que decide: as duas transações estão autorizadas pela mesma chave. O que separa A de B é a disponibilidade do recurso no histórico aceito, e é por isso que a ordem entre transações é parte da regra.</figcaption>
+</figure>
+
+
+<div class="activity"><div class="box-label">Atividade 1: a entrega antes da ordem</div>
+<p><strong>Atende ao Objetivo 1.</strong> Um fornecedor recebe uma transação de 10 BTC em seu nó e confere a assinatura. O saldo usado está disponível na visão que o nó dele tem naquele momento, e ele entrega a mercadoria. Horas depois, o histórico aceito pela rede contém outra transação, com o mesmo saldo, assinada pela mesma chave e paga a outro destinatário. A transação do fornecedor não aparece no histórico.</p>
+<form class="activity-quiz" data-answer="answer-aula-1-2-entrega" id="quiz-aula-1-2-entrega">
+<fieldset class="quiz-question"><legend>Onde está o erro dessa decisão?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-2-entrega" type="radio" value="a"/><span class="quiz-option-text">O protocolo aceitou duas transações sobre o mesmo saldo, e por isso deveria devolver o valor ao fornecedor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-entrega" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">O fornecedor tratou a chegada ao nó dele como se fosse a ordem aceita no histórico, e a transação que ele aceitou perdeu o saldo.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-entrega" type="radio" value="c"/><span class="quiz-option-text">O comprador deveria ter assinado duas vezes, uma para cada destinatário, e o fornecedor deveria exigir as duas assinaturas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-entrega" type="radio" value="d"/><span class="quiz-option-text">A rede deveria consultar a chave do comprador e estornar o valor, porque a entrega já tinha acontecido.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-2-entrega"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>O protocolo não aceita as duas transações. Ele aplica uma regra sobre o saldo, e a transação que primeiro entra no histórico o consome. A partir daí, a outra não pode ser aplicada, e não existe estorno porque não existe uma entidade que reescreva o histórico em nome de uma das partes.</p><p>O que o fornecedor tinha era uma visão local, não a ordem aceita. Ver uma transação no próprio nó informa que ela é válida contra aquele estado, e não que ela vai chegar primeiro. A ordem é o que a rede reconhece depois, e é por isso que aceitar uma transação ainda não incluída é uma decisão sobre risco.</p><p>Assinar duas vezes não resolve: as duas assinaturas continuariam disputando o mesmo saldo. Exigir mais assinaturas só mudaria o conjunto de chaves que autoriza a transação, e não quem decide a ordem.</p><p>Não há estorno por consulta à chave. A rede não lê a intenção, não sabe que houve entrega e não tem um registro paralelo de pedidos. O caso é um exemplo de por que a conferência do histórico, e não a confiança no remetente, é o que sustenta a decisão.</p></div></details>
+</div>
+
+<h3 id="aula-1-2-coordenacao">3. Coordenar sem administrador</h3>
+<p>Sem um administrador, sobra o trabalho de manter o histórico comum. Esse trabalho tem nome e custo. Os participantes trocam mensagens por uma rede que atrasa, perde conexão eventualmente e reordena. Um participante pode parar de responder. Outro pode enviar versões diferentes do histórico para destinatários diferentes.</p>
+<p>Em 1982, o artigo <em><a href="https://lamport.azurewebsites.net/pubs/byz.pdf" target="_blank" rel="noopener noreferrer">The Byzantine Generals Problem</a></em> descreveu esse formato de problema. Vários generais precisam combinar um ataque, comunicam-se apenas por mensageiros e podem receber ordens contraditórias de um traidor. O resultado formal mostra que o acordo só é possível sob condições: um limite para quantos participantes podem se comportar de forma arbitrária e mensagens que chegam dentro de um prazo previsível. O nome ficou associado a falhas bizantinas, e a formulação é usada até hoje para descrever consenso sob desacordo.</p>
+
+<figure class="fig deck-figure" id="aula-1-2-generais" style="width:100%;margin:30px 0">
+<style>
+#aula-1-2-generais .bg-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#aula-1-2-generais .bg-scene .bg-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-1-2-generais .bg-scene .bg-sub { font-size:13px; fill:var(--ink-dim); }
+#aula-1-2-generais .bg-scene .bg-title { font-size:14px; font-weight:700; fill:var(--ink); letter-spacing:.04em; }
+#aula-1-2-generais .bg-scene .bg-order { font-size:13px; font-weight:650; fill:var(--ink); }
+#aula-1-2-generais .bg-scene .bg-label { font-size:13px; fill:var(--ink-dim); }
+#aula-1-2-generais .bg-scene .bg-result { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-1-2-generais .bg-scene .bg-result-bad { font-size:15px; font-weight:700; fill:var(--deck-red); }
+#aula-1-2-generais .bg-scene .bg-note-bad { font-size:12px; fill:var(--deck-red); }
+#aula-1-2-generais .bg-hint { display:none; }
+@media(max-width:700px) { #aula-1-2-generais .bg-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #aula-1-2-generais .bg-scene { min-width:0; } #aula-1-2-generais .table-scroll { overflow:visible; } #aula-1-2-generais .bg-hint { display:none; } }
+</style>
+<p class="bg-hint">Deslize o desenho para comparar os dois casos.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três generais enviam a ordem ao quarto; com um traidor a maioria acerta, com dois a maioria erra">
+<svg class="bg-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" role="img" aria-labelledby="bg-title bg-desc">
+<title id="bg-title">Com um traidor a maioria acerta; com dois, a maioria erra.</title>
+<desc id="bg-desc">Dois painéis, cada um com quatro generais. Em cada painel, três generais enviam a sua ordem e o quarto decide pela maioria. À esquerda, com um traidor, as ordens são atacar, atacar e recuar, e a conclusão é atacar. À direita, com dois traidores, as ordens são atacar, recuar e recuar, e a conclusão é recuar, embora a ordem verdadeira fosse atacar. Os generais que enviam a ordem falsa estão marcados com um anel tracejado vermelho.</desc>
+<g aria-hidden="true">
+<text class="bg-kicker" x="20" y="18">UMA ORDEM FALSA NÃO MUDA A DECISÃO; DUAS MUDAM</text>
+<text class="bg-sub" x="20" y="38">o anel tracejado marca o general que envia a ordem falsa</text>
+<path d="M360 52 V330" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-dasharray:6 6"/>
+<text class="bg-title" x="175" y="58" text-anchor="middle">UM TRAIDOR</text>
+<circle class="obj-actor" cx="55" cy="88" r="11"/><path class="obj-actor" d="M37 118 C40 100 70 100 73 118 M55 99 V114"/>
+<circle class="obj-actor" cx="175" cy="88" r="11"/><path class="obj-actor" d="M157 118 C160 100 190 100 193 118 M175 99 V114"/>
+<circle class="obj-actor" cx="295" cy="88" r="11"/><path class="obj-actor" d="M277 118 C280 100 310 100 313 118 M295 99 V114"/>
+<rect class="obj-system" x="20" y="128" width="70" height="38" rx="4"/>
+<text class="bg-order" x="55" y="152" text-anchor="middle">atacar</text>
+<rect class="obj-system" x="140" y="128" width="70" height="38" rx="4"/>
+<text class="bg-order" x="175" y="152" text-anchor="middle">atacar</text>
+<circle cx="295" cy="88" r="18" style="fill:none;stroke:var(--deck-red);stroke-width:2;stroke-dasharray:5 4"/>
+<rect class="obj-system" x="260" y="128" width="70" height="38" rx="4" style="stroke:var(--deck-red);stroke-width:2"/>
+<text class="bg-order" x="295" y="152" text-anchor="middle">recuar</text>
+<path d="M55 166 L160 212 M175 166 V212 M295 166 L190 212" style="fill:none;stroke:var(--ink-dim);stroke-width:2"/>
+<circle class="obj-actor" cx="175" cy="226" r="11"/><path class="obj-actor" d="M157 256 C160 238 190 238 193 256 M175 237 V252"/>
+<text class="bg-label" x="175" y="276" text-anchor="middle">general leal</text>
+<text class="bg-result" x="175" y="304" text-anchor="middle">conclui atacar</text>
+<text class="bg-title" x="545" y="58" text-anchor="middle">DOIS TRAIDORES</text>
+<circle class="obj-actor" cx="425" cy="88" r="11"/><path class="obj-actor" d="M407 118 C410 100 440 100 443 118 M425 99 V114"/>
+<circle class="obj-actor" cx="545" cy="88" r="11"/><path class="obj-actor" d="M527 118 C530 100 560 100 563 118 M545 99 V114"/>
+<circle class="obj-actor" cx="665" cy="88" r="11"/><path class="obj-actor" d="M647 118 C650 100 680 100 683 118 M665 99 V114"/>
+<rect class="obj-system" x="390" y="128" width="70" height="38" rx="4"/>
+<text class="bg-order" x="425" y="152" text-anchor="middle">atacar</text>
+<circle cx="545" cy="88" r="18" style="fill:none;stroke:var(--deck-red);stroke-width:2;stroke-dasharray:5 4"/>
+<rect class="obj-system" x="510" y="128" width="70" height="38" rx="4" style="stroke:var(--deck-red);stroke-width:2"/>
+<text class="bg-order" x="545" y="152" text-anchor="middle">recuar</text>
+<circle cx="665" cy="88" r="18" style="fill:none;stroke:var(--deck-red);stroke-width:2;stroke-dasharray:5 4"/>
+<rect class="obj-system" x="630" y="128" width="70" height="38" rx="4" style="stroke:var(--deck-red);stroke-width:2"/>
+<text class="bg-order" x="665" y="152" text-anchor="middle">recuar</text>
+<path d="M425 166 L530 212 M545 166 V212 M665 166 L560 212" style="fill:none;stroke:var(--ink-dim);stroke-width:2"/>
+<circle class="obj-actor" cx="545" cy="226" r="11"/><path class="obj-actor" d="M527 256 C530 238 560 238 563 256 M545 237 V252"/>
+<text class="bg-label" x="545" y="276" text-anchor="middle">general leal</text>
+<text class="bg-result-bad" x="545" y="304" text-anchor="middle">conclui recuar</text>
+<text class="bg-note-bad" x="545" y="324" text-anchor="middle">a ordem verdadeira era atacar</text>
+</g>
+</svg>
+</div>
+<figcaption>Cada general envia a sua ordem ao quarto, que decide pela maioria. Com um traidor entre quatro, duas ordens coincidem com a verdadeira e a conclusão acerta. Com dois, a maioria se forma sobre a ordem falsa. O general que recebe não tem como saber qual ordem é falsa; a figura mostra ao leitor o que ele não vê. O limite não está no número de generais, e sim em quantos podem se comportar de forma arbitrária, junto com o prazo das mensagens.</figcaption>
+</figure>
+<p>Transportado para uma rede blockchain: o protocolo precisa definir o que fazer quando as versões divergem e em que condições pode prometer que o histórico converge. Essa função é o <strong>consenso</strong>. Cada rede a implementa com um algoritmo próprio, como a prova de trabalho ou a prova de participação, e é daí que vem o nome algoritmo de consenso. Ele define quem pode propor o próximo bloco e qual ramo vale quando aparecem dois. Se as transações dentro do bloco respeitam as regras de saldo e de assinatura é outra verificação, feita pelo ledger. As garantias do consenso valem enquanto a parcela de participantes que segue as regras estiver acima de um limite e enquanto as hipóteses sobre atraso e entrega das mensagens se mantiverem. Fora dessas condições, o protocolo não promete o mesmo resultado.</p>
+
+
+
+<h3 id="aula-1-2-aplicacao">4. Do pagamento sem intermediários ao valor programável</h3>
+<p>Depois do Bitcoin, outras redes usaram a mesma base para outras finalidades. Sete delas aparecem abaixo, e cada uma responde à sua maneira às mesmas três perguntas: o que a rede mantém, como ela decide qual histórico vale e o que a aplicação pode definir.</p>
+
+<figure class="fig deck-figure" id="aula-1-2-linha-do-tempo" style="width:100%;margin:30px 0">
+<style>
+#aula-1-2-linha-do-tempo .tl-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#aula-1-2-linha-do-tempo .tl-scene .tl-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-1-2-linha-do-tempo .tl-scene .tl-year { font-family:var(--font-mono); font-size:12px; font-weight:650; fill:var(--ink-dim); }
+#aula-1-2-linha-do-tempo .tl-scene .tl-name { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-1-2-linha-do-tempo .tl-scene .tl-note { font-size:12px; fill:var(--ink-dim); }
+#aula-1-2-linha-do-tempo .tl-hint { display:none; }
+@media(max-width:700px) { #aula-1-2-linha-do-tempo .tl-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #aula-1-2-linha-do-tempo .tl-scene { min-width:0; } #aula-1-2-linha-do-tempo .table-scroll { overflow:visible; } #aula-1-2-linha-do-tempo .tl-hint { display:none; } }
+</style>
+<p class="tl-hint">Deslize o desenho para ver a linha do tempo inteira.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Linha do tempo de 2008 a 2021 com sete redes e a decisão que cada uma representa">
+<svg class="tl-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" role="img" aria-labelledby="tl-title tl-desc">
+<title id="tl-title">De 2008 a 2021, sete redes deram respostas diferentes à mesma pergunta.</title>
+<desc id="tl-desc">Linha do tempo vertical, de 2008 a 2021, com sete entradas. Bitcoin, em 2008 e 2009, transfere valor sem um processador central. Namecoin, em 2011, usa a mesma base para registrar nomes. Litecoin, também em 2011, repete os mecanismos com outros parâmetros. Peercoin, em 2012, usa prova de participação na escolha de blocos. Ethereum, em 2015, executa regras de aplicação na mesma rede. Hyperledger, também em 2015, reúne projetos de redes permissionadas mantidas por consórcios. Cardano, de 2017 a 2021, entra em operação e passa a executar contratos.</desc>
+<g aria-hidden="true">
+<text class="tl-kicker" x="20" y="18">SETE REDES, DE 2008 A 2021</text>
+<path d="M120 30 V418" style="fill:none;stroke:var(--rule);stroke-width:2" marker-end="url(#tl-arrow)"/>
+<defs><marker id="tl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--rule)"/></marker></defs>
+<circle cx="120" cy="58" r="6" style="fill:var(--paper);stroke:var(--ink);stroke-width:2"/>
+<path d="M120 58 H140" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<rect x="140" y="36" width="548" height="44" rx="4" style="fill:var(--paper);stroke:var(--rule-soft);stroke-width:1.5"/>
+<text class="tl-year" x="156" y="61">2008-2009</text>
+<text class="tl-name" x="240" y="61">Bitcoin</text>
+<text class="tl-note" x="240" y="75">transferências sem um processador central</text>
+<circle cx="120" cy="114" r="6" style="fill:var(--paper);stroke:var(--ink);stroke-width:2"/>
+<path d="M120 114 H140" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<rect x="140" y="92" width="548" height="44" rx="4" style="fill:var(--paper);stroke:var(--rule-soft);stroke-width:1.5"/>
+<text class="tl-year" x="156" y="117">2011</text>
+<text class="tl-name" x="240" y="117">Namecoin</text>
+<text class="tl-note" x="240" y="131">a mesma base para registrar nomes</text>
+<circle cx="120" cy="170" r="6" style="fill:var(--paper);stroke:var(--ink);stroke-width:2"/>
+<path d="M120 170 H140" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<rect x="140" y="148" width="548" height="44" rx="4" style="fill:var(--paper);stroke:var(--rule-soft);stroke-width:1.5"/>
+<text class="tl-year" x="156" y="173">2011</text>
+<text class="tl-name" x="240" y="173">Litecoin</text>
+<text class="tl-note" x="240" y="187">os mesmos mecanismos, outros parâmetros</text>
+<circle cx="120" cy="226" r="6" style="fill:var(--paper);stroke:var(--ink);stroke-width:2"/>
+<path d="M120 226 H140" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<rect x="140" y="204" width="548" height="44" rx="4" style="fill:var(--paper);stroke:var(--rule-soft);stroke-width:1.5"/>
+<text class="tl-year" x="156" y="229">2012</text>
+<text class="tl-name" x="240" y="229">Peercoin</text>
+<text class="tl-note" x="240" y="243">a primeira rede com prova de participação</text>
+<circle cx="120" cy="282" r="6" style="fill:var(--paper);stroke:var(--ink);stroke-width:2"/>
+<path d="M120 282 H140" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<rect x="140" y="260" width="548" height="44" rx="4" style="fill:var(--paper);stroke:var(--rule-soft);stroke-width:1.5"/>
+<text class="tl-year" x="156" y="285">2015</text>
+<text class="tl-name" x="240" y="285">Ethereum</text>
+<text class="tl-note" x="240" y="299">regras de aplicação na mesma rede</text>
+<circle cx="120" cy="338" r="6" style="fill:var(--paper);stroke:var(--ink);stroke-width:2"/>
+<path d="M120 338 H140" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<rect x="140" y="316" width="548" height="44" rx="4" style="fill:var(--paper);stroke:var(--rule-soft);stroke-width:1.5"/>
+<text class="tl-year" x="156" y="341">2015</text>
+<text class="tl-name" x="240" y="341">Hyperledger</text>
+<text class="tl-note" x="240" y="355">projetos de redes permissionadas</text>
+<circle cx="120" cy="394" r="6" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:2.5"/>
+<path d="M120 394 H140" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<rect x="140" y="372" width="548" height="44" rx="4" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:2"/>
+<text class="tl-year" x="156" y="397">2017-2021</text>
+<text class="tl-name" x="240" y="397">Cardano</text>
+<text class="tl-note" x="240" y="411">rede em operação e contratos desde 2021</text>
+</g>
+</svg>
+</div>
+<figcaption>O eixo é o tempo, e cada cartão registra uma decisão sobre o que a rede mantém, com que recurso ela decide e o que a aplicação pode definir. A Cardano aparece destacada por ser a rede usada no curso.</figcaption>
+</figure>
+
+<p>O Namecoin, de 2011, manteve a transferência de valor e passou a registrar também nomes e os dados associados a eles, com o sufixo .bit entre seus usos. A pergunta compartilhada deixa de ser apenas quem pagou quanto e passa a ser quem pode registrar ou atualizar determinado nome. A resolução de um nome .bit ainda depende de software compatível, e uma página continua precisando de hospedagem e de acesso.</p>
+<p>Naquele mesmo ano, o Litecoin seguiu o caminho de mudar parâmetros sem mudar a ideia. Manteve a prova de trabalho e alterou o algoritmo de hash, o intervalo entre blocos e o limite de emissão. Já o Peercoin, em 2012, mexeu no critério que dá peso aos participantes. Além do trabalho computacional, o stake comprometido passou a contar. Foi a primeira rede a usar prova de participação na escolha de quem produz blocos, a alternativa que a Aula 1.1 apresentou.</p>
+<p>Em 2015, o Ethereum mudou a resposta sobre o que a aplicação pode definir. A regra passou a ser um programa que determina como o estado compartilhado muda quando recebe uma transação. Em vez de uma rede nova para cada regra de negócio, a mesma rede executa programas diferentes. Os programas que fazem isso são chamados de smart contracts, e o nome não promete contrato jurídico. Promete a execução de regras por participantes da rede.</p>
+<p>É nesse ponto que o valor passa a ser útil de outro jeito. Com regras programáveis, o token deixa de servir só para transferir uma quantia e passa a representar outra coisa, como um crédito, um certificado de origem ou um lote de produto. É essa a <strong>contabilidade de valores</strong> de que o curso trata adiante, com o valor inteiro na rede ou ligado a algo que existe fora dela.</p>
+<p>No mesmo ano, o Hyperledger começou como um conjunto de projetos para redes permissionadas, mantidas por empresas. Ali a pergunta não é quem pode entrar, porque a resposta é dada pelo consórcio que opera a rede. O que se busca é um registro que nenhuma das organizações controla sozinha, e a Aula 1.1 já separou leitura e validação por permissão.</p>
+<p>A Cardano entrou em operação em 2017 com o Ouroboros, um protocolo de prova de participação, um dos primeiros na época a ter análise de segurança publicada em artigos científicos, e desde 2021 executa contratos. A regra que decide se uma transação vale recebe a transação inteira e o saldo que ela gasta, sem consultar nada além disso, e como nada muda enquanto ela roda, o resultado pode ser testado antes de enviar. Os ativos nativos entram no ledger com o mesmo status da ADA e circulam pelas mesmas regras de qualquer saldo, o que faz do token um objeto do ledger, e não algo que só existe dentro de um programa.</p>
+
+
+<div class="activity"><div class="box-label">Atividade 2: a rede que já existe</div>
+<p><strong>Atende ao Objetivo 4.</strong> Uma equipe quer registrar certificados de origem e propõe criar uma rede própria, com as regras desenhadas para o setor e a governança nas mãos das empresas do consórcio. Um colega lembra que o Namecoin partiu de uma cópia do software do Bitcoin para registrar nomes e que o Ethereum manteve uma rede e passou a executar regras de aplicação.</p>
+<form class="activity-quiz" data-answer="answer-aula-1-2-rede-propria" id="quiz-aula-1-2-rede-propria">
+<fieldset class="quiz-question"><legend>O que esses dois caminhos indicam sobre a decisão?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-2-rede-propria" type="radio" value="a"/><span class="quiz-option-text">Que toda aplicação nova precisa de uma rede nova, como o Namecoin fez ao registrar nomes.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-rede-propria" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que criar uma rede é decidir quais regras e quais participantes se quer, e que uma plataforma programável evita uma rede nova para cada regra de negócio.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-rede-propria" type="radio" value="c"/><span class="quiz-option-text">Que registrar certificados exige rede própria, porque redes públicas só servem para mover valor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-rede-propria" type="radio" value="d"/><span class="quiz-option-text">Que as duas redes têm as mesmas regras, porque o Ethereum partiu do código do Namecoin.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-2-rede-propria"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>O Namecoin precisava de uma regra que o Bitcoin não tinha, e por isso partiu de uma cópia do software para mudar o que a rede registra. Isso não estabelece que toda aplicação precise do mesmo caminho: estabelece que mudar a regra do protocolo exige uma rede que a aplique.</p><p>O Ethereum mostrou o outro caminho: em vez de uma rede por regra de negócio, uma plataforma com regras programáveis permite que aplicações diferentes usem a mesma rede, cada uma com seu programa. A escolha entre criar rede e usar uma plataforma depende de onde a regra deve morar e de quem precisa participar das decisões sobre ela.</p><p>Registrar certificados não exige rede própria por natureza. Uma rede pública pode registrar um compromisso ou executar um programa que trate o registro, e o que muda é quem controla as regras e quem arca com o custo de coordenação.</p><p>As duas redes não são cópias uma da outra. O Ethereum não partiu do Namecoin, e comparar redes exige comparar as regras e o estado que cada uma mantém, não a ordem em que apareceram.</p></div></details>
+</div>
+
+<h3 id="aula-1-2-primitivas">5. As peças que a aplicação combina</h3>
+<p>Redes blockchain não inventaram criptografia. Elas combinam <strong>primitivas criptográficas</strong> que já existiam para tornar uma transação verificável por qualquer participante, sem confiar em quem a enviou. As principais são o hash, o par de chaves e a assinatura, e a regra da aplicação as combina com as condições do negócio.</p>
+<p>O <strong>hash</strong> transforma um conjunto de bytes em uma referência de tamanho fixo. O mesmo conteúdo produz sempre a mesma referência, e um byte diferente produz outra. Ele permite comparar conteúdo sem carregar o conteúdo. Quem recebe um arquivo recalcula o hash e compara com a referência publicada. Não é cifra, então não esconde o conteúdo, e não prova que o conteúdo é verdadeiro.</p>
+<p>A <strong>chave privada</strong> é o material secreto que produz uma <strong>assinatura</strong>. A chave pública correspondente é derivada dela e é o que os outros usam para conferir se a assinatura cobre exatamente aqueles dados e se veio daquela chave. A assinatura prova autorização, não identidade. Ela mostra qual chave assinou, sem dizer quem é a pessoa nem se ela tinha competência para aquilo. Também não esconde o conteúdo assinado.</p>
+<p>A <strong>regra programada</strong> combina essas verificações com condições sobre a transação e o estado. É ela que aplica limites de valor, prazos e conjuntos de chaves autorizadas, e executa o que foi escrito, não o que se pretendia. Quando a rede executa essa regra, o programa costuma ser chamado de smart contract, ou contrato inteligente. Na Cardano, a forma geral é o <strong>script validador</strong>, que decide se a transação satisfaz as condições que ele impõe, seja para gastar um valor, emitir um ativo, sacar uma recompensa ou executar outra ação sob seu controle.</p>
+
+<figure class="fig deck-figure" id="aula-1-2-verificacoes" style="width:100%;margin:30px 0">
+<style>
+#aula-1-2-verificacoes .pv-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#aula-1-2-verificacoes .pv-scene .pv-kicker { font-family:var(--font-mono); font-size:11px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-1-2-verificacoes .pv-scene .pv-q { font-size:15px; font-weight:700; fill:var(--ink); }
+#aula-1-2-verificacoes .pv-scene .pv-note { font-size:12px; fill:var(--ink-dim); }
+#aula-1-2-verificacoes .pv-scene .pv-limit { font-size:11.5px; font-style:italic; fill:var(--ink-dim); }
+#aula-1-2-verificacoes .pv-scene .pv-foot { font-size:13.5px; fill:var(--ink); }
+#aula-1-2-verificacoes .pv-hint { display:none; }
+@media(max-width:700px) { #aula-1-2-verificacoes .pv-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #aula-1-2-verificacoes .pv-scene { min-width:0; } #aula-1-2-verificacoes .table-scroll { overflow:visible; } #aula-1-2-verificacoes .pv-hint { display:none; } }
+</style>
+<p class="pv-hint">Deslize o desenho para ver as três verificações.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Três verificações independentes: hash, assinatura e regra">
+<svg class="pv-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" role="img" aria-labelledby="pv-title pv-desc">
+<title id="pv-title">Hash, assinatura e regra respondem a perguntas diferentes e têm limites próprios.</title>
+<desc id="pv-desc">Três painéis lado a lado. O primeiro, sobre hash, pergunta se o conteúdo confere, compara bytes com a referência e não esconde o conteúdo. O segundo, sobre assinatura, pergunta quem autorizou, confere chave e dados cobertos e não identifica a pessoa. O terceiro, sobre regra, pergunta se as condições valem, aplica o que foi escrito e não julga o mérito. Uma faixa inferior diz que a transação passa quando as três conferem.</desc>
+<g aria-hidden="true">
+<text class="pv-kicker" x="20" y="18">O QUE CADA PEÇA FAZ E O QUE NÃO FAZ</text>
+<rect x="20" y="34" width="213" height="132" rx="6" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:2"/>
+<text class="pv-kicker" x="38" y="62">HASH</text>
+<text class="pv-q" x="38" y="92">o conteúdo confere?</text>
+<text class="pv-note" x="38" y="120">compara com a referência</text>
+<text class="pv-limit" x="38" y="148">não esconde o conteúdo</text>
+<rect x="253" y="34" width="213" height="132" rx="6" style="fill:var(--paper);stroke:var(--deck-orange);stroke-width:2"/>
+<text class="pv-kicker" x="271" y="62">ASSINATURA</text>
+<text class="pv-q" x="271" y="92">quem autorizou?</text>
+<text class="pv-note" x="271" y="120">confere chave e dados</text>
+<text class="pv-limit" x="271" y="148">não identifica a pessoa</text>
+<rect x="486" y="34" width="213" height="132" rx="6" style="fill:var(--paper);stroke:var(--deck-teal);stroke-width:2"/>
+<text class="pv-kicker" x="504" y="62">REGRA</text>
+<text class="pv-q" x="504" y="92">as condições valem?</text>
+<text class="pv-note" x="504" y="120">aplica o que foi escrito</text>
+<text class="pv-limit" x="504" y="148">não julga o mérito</text>
+<rect x="20" y="186" width="679" height="52" rx="6" style="fill:var(--deck-neutral-fill);stroke:var(--rule-soft);stroke-width:1.5"/>
+<text class="pv-foot" x="360" y="217" text-anchor="middle">A transação passa quando as três conferem; nenhuma responde pela outra.</text>
+</g>
+</svg>
+</div>
+<figcaption>Cada peça responde a uma pergunta e tem um limite próprio. O hash compara conteúdo, a assinatura mostra autorização e a regra aplica as condições sobre a transação e o estado. Trocar uma pela outra produz conclusões erradas.</figcaption>
+</figure>
+
+
+<p>As três verificações são independentes, e confundi-las produz conclusões erradas. Um hash igual não diz quem autorizou. Uma assinatura válida não diz se a condição foi cumprida. E uma regra bem escrita não corrige um dado alterado depois da assinatura.</p>
+
+<h3 id="aula-1-2-limite">6. O limite de toda aplicação</h3>
+<p>Em 22 de maio de 2010, uma pessoa pagou <a href="https://blockstream.info/tx/a1075db55d416d3ca199f55b6084e2115b9345e16c5cf302fc80e9d5fbf5d48d" target="_blank" rel="noopener noreferrer">10.000 BTC</a> por <a href="https://bitcointalk.org/index.php?topic=137.msg1195" target="_blank" rel="noopener noreferrer">duas pizzas</a>, no que veio a se tornar possivelmente a transação em BTC mais conhecida da história. A transferência está no histórico até hoje, e qualquer um pode conferir valor, data e chaves. Mas o que a rede registra em si é a transferência. Se as pizzas foram entregues, se eram do tamanho combinado e se quem recebeu cumpriu o que prometeu são fatos que o histórico não contém.</p>
+<p>A aceitação de uma transação sustenta que uma chave autorizou aqueles dados no momento em que a transação entrou no histórico. Quando a transação carrega uma declaração sobre uma inspeção, uma medição ou um produto, a concordância não executa a inspeção nem mede o produto. O estado aceito pelo protocolo e a verdade de um fato externo exigem verificações diferentes. A Aula 1.3 separa esses casos com um caso concreto.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: dois selos para o mesmo lote</div>
+<p><strong>Atende aos Objetivos 1, 3 e 4.</strong> Três empresas publicam um selo por lote de produto, e a regra combinada entre elas exige duas assinaturas de três chaves. Para o lote 42, as empresas A e B assinam uma transação que aponta para o relatório X. Quase ao mesmo tempo, A e C assinam outra transação, apontando para o relatório Y. As duas transações estão corretas e chegam quase juntas à rede.</p>
+<form class="activity-quiz" data-answer="answer-aula-1-2-selos" id="quiz-aula-1-2-selos">
+<fieldset class="quiz-question"><legend>O que a rede faz com as duas transações?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-2-selos" type="radio" value="a"/><span class="quiz-option-text">Escolhe a transação das empresas com mais peso no consenso, porque são elas que respondem pelo lote.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-selos" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Aceita as duas, porque cada uma está autorizada e nenhuma consome o recurso da outra; impedir dois selos para o mesmo lote exige uma regra que leia o estado e recuse a segunda.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-selos" type="radio" value="c"/><span class="quiz-option-text">Recusa as duas, porque a rede identifica o conflito e não aceita transações contraditórias no mesmo bloco.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-2-selos" type="radio" value="d"/><span class="quiz-option-text">Recusa a segunda automaticamente, porque o identificador do lote já aparece no histórico.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-2-selos"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>As duas transações usam recursos diferentes: cada uma gasta o saldo que a financia, e nenhuma impede a outra. O protocolo não tem uma regra sobre lotes, e sem essa regra ele não vê conflito nenhum. As duas entram no histórico.</p><p>Peso no consenso não decide conteúdo de aplicação. As empresas podem ter stake ou poder computacional, e isso não as torna árbitras de qual relatório vale. O consenso ordena transações; ele não escolhe a versão correta de um documento.</p><p>A rede também não detecta contradição por conta própria. Duas transações contraditórias convivem no mesmo bloco com a mesma naturalidade com que duas compras diferentes convivem. O que cria a restrição é a regra escrita, não a semelhança entre os dados.</p><p>O identificador repetido só é recusado se alguma regra procurar por ele no estado. Uma condição de assinatura não lê o histórico; um validador que lê o estado pode fazer isso. Decidir onde a restrição mora é parte de projetar a aplicação, e é o assunto dos módulos de scripts e de contratos.</p></div></details>
+</div>
+
 <div class="closing"><h3>O que aprendemos</h3>
+<p>Nesta aula, você reabriu uma transferência de 2009 e chegou às redes que transformaram valor em algo programável.</p>
 <ul>
-<li>A camada de rede transporta informações entre participantes.</li>
-<li>O consenso seleciona a cadeia que o nó acompanha; o ledger valida transições de estado.</li>
-<li>As regras de validação dependem da era. Serializar uma transação não basta para torná-la válida.</li>
-<li>Indexadores produzem visões de consulta. Uma falha nessa visão precisa ser distinguida de uma falha de rede, consenso ou validação.</li>
+<li>o histórico comum existe para fixar a ordem das transações: um saldo só pode ser gasto uma vez, e a segunda transação sobre ele deixa de poder ser aplicada quando a primeira entra no histórico aceito;</li>
+<li>manter esse histórico sem administrador custa comunicação, armazenamento e processamento, e as garantias do consenso valem sob condições declaradas sobre falhas e atraso, não em qualquer cenário;</li>
+<li>criar identidades não cria influência: o peso vem de um recurso escasso, e o protocolo mede o recurso, não o número de chaves ou de máquinas;</li>
+<li>as redes que aparecem nesta aula deram respostas diferentes à mesma pergunta, e nenhuma delas verifica o mundo externo: cada uma registra a transação autorizada, e a verdade do que ela declara exige outra evidência.</li>
 </ul></div>
 
-<div class="bridge"><h3>Próxima aula</h3><p>Como o consenso organiza oportunidades de produção de bloco e relaciona participação ao stake?</p></div>
+<div class="sp-box note"><span class="sp-col-title">Antes de seguir</span><p>Você deve conseguir fazer três coisas: dizer o que a rede decide quando duas transações usam o mesmo recurso, explicar por que mil chaves não valem mil participantes e situar as redes que transformaram valor em algo programável. Se alguma dessas respostas não vier, refaça as atividades 1 e 2 e reveja a seção 3. Consulte as referências do Módulo 1.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-1-3">Aula 1.3: Registros e confiança</a>. Se a rede aceita uma transação sem saber se o documento é verdadeiro, o que um registro publicado permite afirmar sobre ele?</p></div>

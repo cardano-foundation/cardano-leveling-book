@@ -69,7 +69,7 @@ class BuildTests(unittest.TestCase):
         first = build.render_book('pt-BR', SOURCES)
         self.assertEqual(first, build.render_book('pt-BR', SOURCES))
         name, data, count = first
-        self.assertEqual((name, count), ('index.html', 21))
+        self.assertEqual((name, count), ('index.html', 37))
         self.assertTrue(build.is_generated(data))
         doc = BeautifulSoup(data, 'html.parser')
         self.assertEqual(len(doc.select('article.lesson')), count)
@@ -77,25 +77,29 @@ class BuildTests(unittest.TestCase):
         self.assertIn(SOURCES['shared/styles.css'], data.decode())
         self.assertFalse(doc.select('script[src^="shared/"]'))
 
-    def test_every_lesson_ends_with_takeaways_and_next_lesson(self):
+    def test_reorganized_lessons_have_navigation_without_fabricated_closings(self):
         _, data, _ = build.render_book('pt-BR', SOURCES)
         lessons = BeautifulSoup(data, 'html.parser').select('article.lesson')
-        for lesson in lessons:
+        for index, lesson in enumerate(lessons):
             with self.subTest(lesson=lesson['id']):
-                self.assertEqual(len(lesson.select(':scope > .closing')), 1)
-                self.assertEqual(len(lesson.select(':scope > .bridge')), 1)
-                closing, bridge = lesson.find_all(recursive=False)[-2:]
-                self.assertIn('closing', closing.get('class', []))
-                self.assertIn('bridge', bridge.get('class', []))
-                self.assertEqual(closing.h3.get_text(strip=True), 'O que aprendemos')
-                self.assertEqual(len(closing.select(':scope > ul')), 1)
-                bullets = closing.select(':scope > ul > li')
-                self.assertGreaterEqual(len(bullets), 2)
-                self.assertTrue(all(item.get_text(strip=True) for item in bullets))
-                expected_bridge = 'Para continuar' if lesson is lessons[-1] else 'Próxima aula'
-                self.assertEqual(bridge.h3.get_text(strip=True), expected_bridge)
-                self.assertTrue(bridge.select('p'))
-        self.assertIn('Esta é a última aula do guia.', lessons[-1].select_one('.bridge').get_text())
+                bridges = lesson.select(':scope > .bridge')
+                self.assertEqual(len(bridges), 1)
+                bridge = bridges[0]
+                self.assertEqual(lesson.find_all(recursive=False)[-1], bridge)
+                if index + 1 < len(lessons):
+                    self.assertEqual(bridge.h3.get_text(), 'Próxima aula')
+                    self.assertEqual(bridge.a['href'], '#' + lessons[index + 1]['id'])
+                else:
+                    self.assertEqual(bridge.h3.get_text(), 'Para continuar')
+                    self.assertEqual(bridge.a['href'], '#sumario')
+                for closing in lesson.select('.closing'):
+                    self.assertEqual(closing.h3.get_text(strip=True), 'O que aprendemos')
+                    bullets = closing.select(':scope > ul > li')
+                    self.assertTrue(bullets)
+                    self.assertTrue(all(item.get_text(strip=True) for item in bullets))
+                placeholder = lesson.select_one('.lesson-placeholder')
+                if placeholder and placeholder.get_text() == 'Conteúdo a escrever.':
+                    self.assertFalse(lesson.select('.objectives, .activity, .closing, pre'))
 
     def test_each_module_opens_with_its_prose_summary(self):
         _, data, _ = build.render_book('pt-BR', SOURCES)
@@ -113,14 +117,15 @@ class BuildTests(unittest.TestCase):
 
     def test_metadata_generates_all_navigation_views(self):
         sources = SOURCES.copy()
-        sources[PREFIX + 'aula-0-1.html'] = sources[PREFIX + 'aula-0-1.html'].replace('Do texto aos bytes', 'Renamed lesson', 1)
+        name = PREFIX + 'aula-1-4.html'
+        sources[name] = sources[name].replace('title: Dos dados aos bytes e ao hash', 'title: Renamed lesson', 1)
         _, data, _ = build.render_book('pt-BR', sources)
         doc = BeautifulSoup(data, 'html.parser')
-        self.assertEqual(doc.select_one('#aula-0-1 .lesson-title').get_text(), 'Renamed lesson')
-        for selector in ('#toc a[href="#aula-0-1"]', '#sumario a[href="#aula-0-1"] strong'):
+        self.assertEqual(doc.select_one('#aula-1-4 .lesson-title').get_text(), 'Renamed lesson')
+        for selector in ('#toc a[href="#aula-1-4"]', '#sumario a[href="#aula-1-4"] strong'):
             self.assertIn('Renamed lesson', doc.select_one(selector).get_text())
         order = [el['id'] for el in doc.select('.lesson[data-module="1"]')]
-        self.assertLess(order.index('aula-1-9'), order.index('aula-1-10'))
+        self.assertEqual(order, [f'aula-1-{n}' for n in range(1, 6)])
 
     def test_language_isolation_without_duplicate_runtime(self):
         sources = english_fixture()

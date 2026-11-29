@@ -1,0 +1,417 @@
+---
+title: Definir a unidade, a elegibilidade e a dupla alocação
+map_title: Definir a unidade, a elegibilidade e a dupla alocação
+summary: 'Definir o que se conta, o que a evidência permite alocar e como impedir que a mesma unidade seja usada duas vezes.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>definir uma unidade contábil com escopo, equivalência e escala explícitos, sem depender de preço de mercado;</li>
+<li>descrever o que um certificado de atributo ambiental representa na cadeia do clínquer e o que ele não representa;</li>
+<li>separar quantidade declarada, quantidade verificada, limite de elegibilidade e saldo disponível;</li>
+<li>distinguir o saldo operacional mantido pela aplicação da trilha de eventos publicada em rede pública;</li>
+<li>explicar qual controle impede que a mesma unidade seja alocada duas vezes e o que continua fora do ledger.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome o consumo de saídas na <a href="#aula-3-1">Aula 3.1</a> e a autorização por chaves no <a href="#modulo-7">módulo 7</a>. Agora precisamos definir o que um saldo significa antes de escolher como registrá-lo.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se duas entregas recebem declarações válidas, o que impede que ambas usem o mesmo benefício ambiental?</p></div></div>
+
+<h3 id="aula-8-1-unidade">1. Uma quantidade precisa de unidade, escopo e escala</h3>
+<p>Uma fábrica informa que possui 35.000 unidades disponíveis. O número ainda não diz o suficiente. Podem ser toneladas produzidas, ensaios aprovados, horas de uso de um equipamento ou certificados de um atributo ambiental. Cada leitura exige uma evidência diferente e permite operações diferentes.</p>
+<p>Para registrar a quantidade, comece por uma frase que possa ser conferida: uma unidade corresponde a qual quantidade de quê, em qual período e sob quais condições? Defina também quando duas unidades podem ser tratadas como equivalentes. Uma hora de uso de um equipamento calibrado não é intercambiável com uma hora de outro equipamento só porque as duas se chamam hora.</p>
+<p>A escala faz parte da definição. O ledger guarda números inteiros, e a aplicação decide onde fica a vírgula. Com três casas decimais, o inteiro <code>12088322</code> é exibido como 12.088,322. Se o emissor usa três casas, o comprador lê duas e o auditor supõe uma, o mesmo registro sustenta três quantidades diferentes. Os números inteiros que aparecem nesta apostila são unidades didáticas; não se deve inferir deles uma oferta real de certificados.</p>
+<pre data-python-runner="true"><code class="language-python">from decimal import Decimal
+
+quantidade = Decimal("12088.322")
+print(int(quantidade * 1000))
+</code></pre>
+<p>Preço é outra propriedade. Um token pode registrar uma quantidade sob regras de emissão e movimentação mesmo quando ninguém pretende negociá-lo em uma bolsa. O sistema precisa saber o que uma unidade permite contabilizar antes de saber quanto alguém pagaria por ela. O caso desta aula é um crédito: algo que se cria em um momento, se consome em outro e precisa permanecer contabilmente fechado no meio do caminho.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: quem lê mil</div>
+<p>Atende ao Objetivo 1. Um projeto registra “1.000 unidades” de um atributo. O emissor exibe 1,000. O comprador lê mil unidades inteiras. O auditor supõe uma única unidade, já que a quantidade tem quatro dígitos.</p>
+<form class="activity-quiz" id="quiz-aula-8-1-escala" data-answer="answer-aula-8-1-escala">
+<fieldset class="quiz-question"><legend>Qual é o problema e qual é a correção?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-8-1-escala" type="radio" value="a"/><span class="quiz-option-text">É formatação de tela, e cada parte pode exibir a quantidade como preferir.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-escala" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">A escala não está declarada: com três casas decimais, 1,000 é uma unidade inteira, e a mesma convenção precisa valer para emissor, comprador e auditor.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-escala" type="radio" value="c"/><span class="quiz-option-text">Basta multiplicar tudo por mil, porque assim a ambiguidade desaparece.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-escala" type="radio" value="d"/><span class="quiz-option-text">O ledger não aceita quantidade fracionária, então o caso não pode existir.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-8-1-escala"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A quantidade inteira só ganha significado junto com a escala, e a convenção precisa ser a mesma nas três pontas, porque a decisão de alocar depende dela. A opção A trata a exibição como detalhe de interface, quando ela muda a quantidade que cada parte acredita existir. A opção C desloca a ambiguidade para outro lugar, porque o novo número continua sem escala declarada. A opção D acerta o fato de o ledger guardar inteiros e erra a conclusão: é justamente por isso que a convenção precisa estar escrita.</p>
+</div></details>
+</div>
+
+<h3 id="aula-8-1-cadeia">2. Da farinha crua ao certificado</h3>
+<p>O caso desta aula vem da produção de cimento. Em Brevik, na Noruega, a Heidelberg Materials produz clínquer com captura de CO₂. A cadeia começa na farinha crua, feita de calcário e argila. Ela entra em um forno rotativo a aproximadamente 1.450 °C e sinteriza. O que sai do forno são nódulos de clínquer. Depois da moagem com gesso, o clínquer vira cimento.</p>
+<p>O CO₂ separado na planta é capturado, liquefeito, transportado por navio e injetado em armazenamento geológico no Mar do Norte, no projeto Northern Lights. São etapas industriais distintas, com equipamentos, operadores e registros próprios.</p>
+<figure class="fig deck-figure" id="aula-8-1-cadeia-fig">
+<style>
+#aula-8-1-cadeia-fig .cd-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-8-1-cadeia-fig .k { font-family:var(--font-mono); font-size:11.5px; font-weight:700; letter-spacing:.11em; fill:var(--ink-dim); }
+#aula-8-1-cadeia-fig .t { font-size:17px; font-weight:700; fill:var(--ink); }
+#aula-8-1-cadeia-fig .b { font-size:13px; fill:var(--ink-dim); }
+#aula-8-1-cadeia-fig .m { font-family:var(--font-mono); font-size:10.5px; font-weight:700; fill:var(--ink-dim); }
+#aula-8-1-cadeia-fig .thesis { font-size:13.5px; font-weight:700; fill:var(--ink); }
+#aula-8-1-cadeia-fig .p1 { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-8-1-cadeia-fig .p2 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-8-1-cadeia-fig .p3 { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-8-1-cadeia-fig .box { fill:var(--paper); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }
+#aula-8-1-cadeia-fig .soft { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; }
+#aula-8-1-cadeia-fig .arr { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-8-1-cadeia-fig .co2 { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-linecap:round; }
+#aula-8-1-cadeia-fig .co2box { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:1.5; }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Da farinha crua ao certificado de atributo ambiental">
+<svg class="cd-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 430" role="img" aria-labelledby="cd-title cd-desc">
+<title id="cd-title">Da farinha crua ao certificado de atributo ambiental</title>
+<desc id="cd-desc">Três etapas industriais ligadas por setas: no forno, calcário e argila formam a farinha crua, que sinteriza a aproximadamente 1.450 °C; o forno produz nódulos de clínquer, e a metodologia evoZero v1.2 associa 307,3 kg de CO₂ equivalente a cada tonelada de clínquer elegível; a moagem com gesso transforma o clínquer em cimento entregue ao cliente. Abaixo, uma faixa mostra o fluxo de CO₂: captura e liquefação na planta, transporte marítimo e armazenamento geológico em Northern Lights, no Mar do Norte.</desc>
+<defs>
+<marker id="cd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+<marker id="cd-co2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="p1" x="8" y="8" width="344" height="252" rx="3"/>
+<text class="k" x="28" y="36">1 · FORNO</text>
+<text class="t" x="28" y="62">Farinha crua</text>
+<text class="b" x="28" y="84">calcário + argila</text>
+<rect class="box" x="44" y="102" width="180" height="46" rx="23"/>
+<line x1="70" y1="102" x2="70" y2="148" stroke="var(--ink)" stroke-width="1.5"/>
+<line x1="110" y1="102" x2="110" y2="148" stroke="var(--ink)" stroke-width="1.5"/>
+<line x1="150" y1="102" x2="150" y2="148" stroke="var(--ink)" stroke-width="1.5"/>
+<line x1="190" y1="102" x2="190" y2="148" stroke="var(--ink)" stroke-width="1.5"/>
+<path class="co2" d="M236 112 Q252 124 236 136"/>
+<text class="m" x="44" y="174">forno rotativo · aprox. 1.450 °C</text>
+<text class="b" x="28" y="200">A farinha sinteriza e sai</text>
+<text class="b" x="28" y="216">como material granular.</text>
+<text class="m" x="28" y="240" style="font-size:9px">BREVIK · PRODUÇÃO DE CIMENTO</text>
+
+<path class="arr" d="M356 134 H372" marker-end="url(#cd-arrow)"/>
+
+<rect class="p2" x="378" y="8" width="344" height="252" rx="3"/>
+<text class="k" x="398" y="36">2 · CLÍNQUER</text>
+<text class="t" x="398" y="62">Nódulos de clínquer</text>
+<circle class="box" cx="432" cy="108" r="11"/><circle class="box" cx="462" cy="100" r="13"/>
+<circle class="box" cx="494" cy="110" r="11"/><circle class="box" cx="452" cy="134" r="12"/>
+<circle class="box" cx="486" cy="136" r="10"/><circle class="box" cx="516" cy="122" r="9"/>
+<text class="m" x="398" y="174">METODOLOGIA EVOZERO v1.2</text>
+<text class="thesis" x="398" y="200">307,3 kg CO₂e por EAC</text>
+<text class="b" x="398" y="222">Uma tonelada de clínquer elegível</text>
+<text class="b" x="398" y="238">corresponde a um certificado.</text>
+
+<path class="arr" d="M726 134 H742" marker-end="url(#cd-arrow)"/>
+
+<rect class="p3" x="748" y="8" width="344" height="252" rx="3"/>
+<text class="k" x="768" y="36">3 · CIMENTO E ENTREGA</text>
+<text class="t" x="768" y="62">Moagem com gesso</text>
+<text class="b" x="768" y="84">o clínquer vira cimento</text>
+<rect class="soft" x="768" y="104" width="140" height="52" rx="3"/>
+<text class="m" x="782" y="126">CIMENTO EVOZERO</text>
+<text class="b" x="782" y="144">produto</text>
+<path class="arr" d="M916 130 H948" marker-end="url(#cd-arrow)"/>
+<text class="m" x="956" y="128" style="font-size:9px">ENTREGUE AO</text>
+<text class="m" x="956" y="140" style="font-size:9px">CLIENTE</text>
+<text class="b" x="768" y="200">O cimento entregue carrega</text>
+<text class="b" x="768" y="216">o benefício dos certificados</text>
+<text class="b" x="768" y="232">alocados àquele volume.</text>
+
+<rect class="soft" x="8" y="278" width="1084" height="82" rx="3"/>
+<text class="k" x="28" y="302" style="fill:var(--deck-orange-dark)">FLUXO DE CO₂</text>
+<rect class="co2box" x="28" y="314" width="300" height="34" rx="3"/>
+<text class="m" x="42" y="336" style="fill:var(--deck-orange-dark)">CAPTURA E LIQUEFAÇÃO · NA PLANTA</text>
+<path class="co2" d="M336 331 H376" marker-end="url(#cd-co2)"/>
+<rect class="co2box" x="384" y="314" width="240" height="34" rx="3"/>
+<text class="m" x="398" y="336" style="fill:var(--deck-orange-dark)">TRANSPORTE MARÍTIMO</text>
+<path class="co2" d="M632 331 H672" marker-end="url(#cd-co2)"/>
+<rect class="co2box" x="680" y="314" width="392" height="34" rx="3"/>
+<text class="m" x="694" y="336" style="fill:var(--deck-orange-dark)">ARMAZENAMENTO GEOLÓGICO · NORTHERN LIGHTS</text>
+
+<text class="thesis" x="8" y="392">O EAC representa o benefício atribuído a uma tonelada elegível de clínquer.</text>
+<text class="b" x="8" y="412">Não é o cimento, nem uma tonelada de CO₂, nem uma unidade de carbono negociada.</text>
+</svg>
+</div>
+<figcaption>A cadeia física vem antes do certificado. O forno produz clínquer, a captura e o armazenamento tratam o CO₂, e a moagem entrega cimento. O certificado registra o benefício de uma tonelada elegível de clínquer, não o produto nem o gás.</figcaption>
+</figure>
+<p>O certificado que registra esse benefício é um <em>Environmental Attribute Certificate</em>, ou EAC. Na metodologia evoZero v1.2, uma tonelada de clínquer elegível corresponde a 307,3 kg de CO₂ equivalente. O EAC representa o benefício atribuído a essa tonelada. Ele não é o cimento, não é uma tonelada de CO₂ e não é uma unidade de carbono negociada em mercado.</p>
+<p>As etapas físicas e os documentos que as sustentam ficam fora do ledger. O que a aplicação relaciona ao produto é uma declaração sobre quantas unidades elegíveis aquele volume carrega. Quem produziu, com qual método, em qual período e com qual verificação é assunto do sistema de evidência que descreve o processo.</p>
+
+<h3 id="aula-8-1-funil">3. Produção verificada não é oferta alocável</h3>
+<p>Os números do primeiro período assegurado mostram por que a conta não é imediata. A DNV verificou 12.088,322 toneladas de clínquer com captura em Brevik e 2.389,099 toneladas de CO₂ armazenado em Northern Lights. A verificação é de <em>limited assurance</em>: cobre informações selecionadas sobre produção, armazenamento e cálculos, com o escopo declarado no relatório.</p>
+<p>A metodologia aplica três limites em sequência. A base de depósito é o clínquer verificado, 12.088,322 EAC. A cobertura pelo CO₂ armazenado é 2.389,099 dividido por 0,3073, aproximadamente 7.774,5 EAC. Sobre essa cobertura incide o teto inicial de 90%, com 10% reservados para reconciliação, o que dá aproximadamente 6.997,0 EAC. O menor limite prevalece.</p>
+<figure class="fig deck-figure" id="aula-8-1-funil-fig">
+<style>
+#aula-8-1-funil-fig .fn-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-8-1-funil-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-8-1-funil-fig .t { font-size:12.5px; font-weight:700; fill:var(--ink); }
+#aula-8-1-funil-fig .b { font-size:12px; fill:var(--ink-dim); }
+#aula-8-1-funil-fig .m { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink-dim); }
+#aula-8-1-funil-fig .val { font-family:var(--font-mono); font-size:20px; font-weight:700; fill:var(--ink); }
+#aula-8-1-funil-fig .pane { fill:var(--paper); stroke:var(--rule); stroke-width:1.5; }
+#aula-8-1-funil-fig .bar-base { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-8-1-funil-fig .bar-cut { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-8-1-funil-fig .bar-final { fill:var(--deck-teal-fill); stroke:var(--deck-teal); stroke-width:2.5; }
+#aula-8-1-funil-fig .bv { font-family:var(--font-mono); font-size:11px; font-weight:700; fill:var(--ink); }
+#aula-8-1-funil-fig .bo { font-family:var(--font-mono); font-size:11px; font-weight:700; fill:var(--deck-orange-dark); }
+#aula-8-1-funil-fig .bt { font-family:var(--font-mono); font-size:12px; font-weight:700; fill:var(--deck-teal); }
+#aula-8-1-funil-fig .note { font-size:12px; fill:var(--ink-dim); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Funil de elegibilidade do primeiro período">
+<svg class="fn-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 430" role="img" aria-labelledby="fn-title fn-desc">
+<title id="fn-title">Funil de elegibilidade: produção verificada, CO₂ armazenado e teto de 90%</title>
+<desc id="fn-desc">À esquerda, as informações asseguradas do primeiro período: 12.088,322 toneladas de clínquer com captura em Brevik, 2.389,099 toneladas de CO₂ armazenado em Northern Lights e a verificação seletiva da DNV. À direita, quatro barras decrescentes mostram que a base de depósito de 12.088,322 EAC é reduzida pela cobertura do CO₂ armazenado, aproximadamente 7.774,5 EAC, e depois pelo teto inicial de 90% com reconciliação, aproximadamente 6.997,0 EAC. A oferta alocável inicial é o menor limite.</desc>
+
+<rect class="pane" x="8" y="8" width="420" height="414" rx="3"/>
+<text class="k" x="26" y="32">INFORMAÇÕES ASSEGURADAS · 1º PERÍODO</text>
+<text class="b" x="26" y="62">BREVIK · clínquer com captura</text>
+<text class="val" x="26" y="90">12.088,322 t</text>
+<text class="m" x="26" y="108">produção verificada</text>
+<line x1="26" y1="124" x2="410" y2="124" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="b" x="26" y="150">NORTHERN LIGHTS · CO₂ armazenado</text>
+<text class="val" x="26" y="178">2.389,099 t</text>
+<text class="m" x="26" y="196">injeção confirmada</text>
+<line x1="26" y1="212" x2="410" y2="212" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="b" x="26" y="238">DNV · limited assurance</text>
+<text class="m" x="26" y="258">testes seletivos sobre produção,</text>
+<text class="m" x="26" y="272">armazenamento e cálculos</text>
+<rect x="26" y="292" width="384" height="112" rx="3" fill="var(--deck-orange-fill)" stroke="var(--deck-orange)" stroke-width="1.5"/>
+<text class="k" x="42" y="316" style="fill:var(--deck-orange-dark)">METODOLOGIA EVOZERO v1.2</text>
+<text class="b" x="42" y="340" style="fill:var(--ink)">307,3 kg CO₂e por EAC</text>
+<text class="b" x="42" y="362">buffer de 10% do equivalente</text>
+<text class="b" x="42" y="378">armazenado, reservado para</text>
+<text class="b" x="42" y="394">reconciliação do saldo</text>
+
+<text class="k" x="444" y="32">FUNIL DE ELEGIBILIDADE · O MENOR LIMITE PREVALECE</text>
+
+<text class="b" x="444" y="62">BASE DE DEPÓSITO · clínquer verificado</text>
+<rect class="bar-base" x="444" y="70" width="648" height="28" rx="2"/>
+<text class="bv" x="1076" y="89" text-anchor="end" style="font-size:12px">12.088,322 EAC</text>
+
+<text class="b" x="444" y="126">COBERTURA PELO CO₂ ARMAZENADO · 2.389,099 ÷ 0,3073</text>
+<rect class="bar-cut" x="444" y="134" width="417" height="28" rx="2"/>
+<text class="bo" x="875" y="153">≈ 7.774,5 EAC</text>
+
+<text class="b" x="444" y="190">TETO DE 90% SOBRE A COBERTURA + RECONCILIAÇÃO</text>
+<rect class="bar-cut" x="444" y="198" width="375" height="28" rx="2"/>
+<text class="bo" x="833" y="217">≈ 6.997,0 EAC</text>
+
+<text class="b" x="444" y="254">OFERTA ALOCÁVEL INICIAL</text>
+<rect class="bar-final" x="444" y="262" width="375" height="32" rx="2"/>
+<text class="bt" x="460" y="283">o menor limite prevalece</text>
+<text class="bt" x="833" y="283">≈ 6.997,0 EAC</text>
+
+<line x1="444" y1="318" x2="1092" y2="318" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="note" x="444" y="344">Os 12.088,322 EAC formam a base de depósito. Eles não são a oferta final alocável.</text>
+<text class="note" x="444" y="366">O valor continua limitado pelo armazenamento assegurado, pelo teto de 90% e pela</text>
+<text class="note" x="444" y="388">reconciliação. O restante reservado pode ser liberado depois, se não for necessário.</text>
+</svg>
+</div>
+<figcaption>O funil não é uma conta única: cada linha impõe um limite diferente, e a menor quantidade decide o que a metodologia permite alocar no início do período.</figcaption>
+</figure>
+<p>É comum tomar a produção verificada como a quantidade a emitir. A conclusão confunde o que foi produzido com o que a metodologia permite alocar. O clínquer pode ter sido produzido sem que o CO₂ correspondente esteja armazenado, e é o armazenamento confirmado que sustenta o benefício. Emitir 12.088,322 porque o número existe no relatório criaria unidades que nenhum limite autoriza.</p>
+<p>A reserva também não desaparece. O que fica retido para reconciliação pode ser liberado depois, se não for necessário, e uma atualização da metodologia exige nova verificação por terceira parte.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: quanto emitir no início do período</div>
+<p>Atende ao Objetivo 3. Um operador quer emitir, no início do período, a maior quantidade que a metodologia permite.</p>
+<form class="activity-quiz" id="quiz-aula-8-1-funil" data-answer="answer-aula-8-1-funil">
+<fieldset class="quiz-question"><legend>Qual valor ele pode emitir, e por quê?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-8-1-funil" type="radio" value="a"/><span class="quiz-option-text">12.088,322 EAC, porque é o clínquer verificado no período.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-funil" type="radio" value="b"/><span class="quiz-option-text">7.774,5 EAC, porque é a cobertura do CO₂ armazenado.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-funil" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">6.997,0 EAC, porque o teto de 90% incide sobre a cobertura e é o menor limite; o restante depende da reconciliação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-funil" type="radio" value="d"/><span class="quiz-option-text">A soma do clínquer com o CO₂ armazenado, porque os dois foram verificados.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-8-1-funil"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa C é a correta. Cada limite corta a quantidade anterior, e o menor prevalece. A opção A usa a produção como se ela autorizasse a emissão, sem passar pelo armazenamento confirmado. A opção B para no limite intermediário e ignora o teto de 90%. A opção D soma grandezas diferentes: toneladas de clínquer e toneladas de CO₂ não compartilham unidade, e a relação entre elas é dada pela metodologia, não por adição.</p>
+</div></details>
+</div>
+
+<h3 id="aula-8-1-aplicacao">4. O saldo fica na aplicação; a trilha vai para a rede</h3>
+<p>A contabilidade que produz esses números não roda na rede pública. No sistema real, uma aplicação chamada Carbon Bank calcula a elegibilidade, mantém o saldo disponível, verifica pedido e fatura, retira as unidades, aloca ao produto e emite a declaração uma única vez. Eventos selecionados desse ciclo são publicados em uma blockchain pública, a Hedera.</p>
+<figure class="fig deck-figure" id="aula-8-1-arquitetura-fig">
+<style>
+#aula-8-1-arquitetura-fig .ar-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-8-1-arquitetura-fig .k { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-8-1-arquitetura-fig .t { font-size:13.5px; font-weight:700; fill:var(--ink); }
+#aula-8-1-arquitetura-fig .b { font-size:12px; fill:var(--ink-dim); }
+#aula-8-1-arquitetura-fig .step { font-size:12.5px; fill:var(--ink); }
+#aula-8-1-arquitetura-fig .m { font-family:var(--font-mono); font-size:10px; font-weight:700; fill:var(--ink-dim); }
+#aula-8-1-arquitetura-fig .pane-op { fill:var(--paper); stroke:var(--ink); stroke-width:2; }
+#aula-8-1-arquitetura-fig .pane-pub { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-8-1-arquitetura-fig .num { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:1.5; }
+#aula-8-1-arquitetura-fig .numtxt { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-8-1-arquitetura-fig .evt { fill:var(--paper); stroke:var(--deck-blue); stroke-width:1.5; }
+#aula-8-1-arquitetura-fig .ext { fill:none; stroke:var(--deck-orange); stroke-width:2.5; stroke-dasharray:7 6; stroke-linecap:round; }
+#aula-8-1-arquitetura-fig .extl { font-family:var(--font-mono); font-size:10.5px; font-weight:700; fill:var(--deck-orange-dark); text-anchor:middle; }
+#aula-8-1-arquitetura-fig .foot { font-size:11.5px; fill:var(--ink-dim); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="A contabilidade operacional e a trilha publicada">
+<svg class="ar-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 380" role="img" aria-labelledby="ar-title ar-desc">
+<title id="ar-title">O saldo na aplicação e a trilha na rede pública</title>
+<desc id="ar-desc">Dois painéis ligados por uma seta tracejada com a palavra publica. À esquerda, a aplicação Carbon Bank executa cinco passos: calcular a elegibilidade, manter o saldo disponível, verificar pedido e fatura, retirar e alocar os certificados e emitir a declaração uma vez. À direita, a rede pública guarda eventos selecionados e registros do fluxo publicado, sem substituir o saldo da aplicação; o cliente recebe uma declaração com produto, volume e certificados, e não um token livre.</desc>
+<defs>
+<marker id="ar-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-orange)"/></marker>
+</defs>
+
+<rect class="pane-op" x="8" y="8" width="600" height="320" rx="3"/>
+<text class="k" x="28" y="34">CARBON BANK · APLICAÇÃO</text>
+<text class="t" x="28" y="58">A contabilidade operacional</text>
+
+<circle class="num" cx="42" cy="88" r="9"/><text class="numtxt" x="42" y="91">1</text>
+<text class="step" x="62" y="92">calcular a elegibilidade do período</text>
+<circle class="num" cx="42" cy="122" r="9"/><text class="numtxt" x="42" y="125">2</text>
+<text class="step" x="62" y="126">manter o saldo disponível para alocação</text>
+<circle class="num" cx="42" cy="156" r="9"/><text class="numtxt" x="42" y="159">3</text>
+<text class="step" x="62" y="160">verificar o pedido e a fatura</text>
+<circle class="num" cx="42" cy="190" r="9"/><text class="numtxt" x="42" y="193">4</text>
+<text class="step" x="62" y="194">retirar as unidades e alocar ao produto</text>
+<circle class="num" cx="42" cy="224" r="9"/><text class="numtxt" x="42" y="227">5</text>
+<text class="step" x="62" y="228">emitir a declaração uma única vez</text>
+
+<line x1="28" y1="252" x2="588" y2="252" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="foot" x="28" y="276">A aplicação é a fonte do saldo. É ela que recusa uma alocação acima do disponível.</text>
+<text class="foot" x="28" y="298">Nenhum passo acima é executado pelo protocolo de uma rede pública.</text>
+
+<path class="ext" d="M614 120 H654" marker-end="url(#ar-arrow)"/>
+<text class="extl" x="630" y="104">publica</text>
+
+<rect class="pane-pub" x="660" y="8" width="432" height="320" rx="3"/>
+<text class="k" x="680" y="34">REDE PÚBLICA · REGISTRO</text>
+<text class="t" x="680" y="58">A trilha dos eventos publicados</text>
+<rect class="evt" x="680" y="76" width="392" height="34" rx="2"/>
+<text class="m" x="694" y="97" style="fill:var(--ink)">EVENTO PUBLICADO · alocação de 125 EAC à entrega A</text>
+<rect class="evt" x="680" y="118" width="392" height="34" rx="2"/>
+<text class="m" x="694" y="139" style="fill:var(--ink)">EVENTO PUBLICADO · retirada e novo saldo do período</text>
+<text class="b" x="680" y="176">Eventos selecionados, não todos. A trilha não</text>
+<text class="b" x="680" y="192">substitui o saldo mantido pela aplicação.</text>
+<line x1="680" y1="208" x2="1072" y2="208" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="b" x="680" y="232">O cliente recebe uma declaração com</text>
+<text class="b" x="680" y="248">produto, volume e certificados alocados.</text>
+<text class="b" x="680" y="270" style="fill:var(--ink)">Ele não recebe um token livre para negociar.</text>
+<text class="foot" x="680" y="298">O registro público preserva a trilha; a elegibilidade</text>
+<text class="foot" x="680" y="314">e o saldo continuam na aplicação.</text>
+</svg>
+</div>
+<figcaption>O mesmo ciclo aparece em dois lugares com funções diferentes: a aplicação decide e contabiliza, a rede pública preserva o que foi publicado. Confundir os dois leva a procurar no registro um saldo que ele nunca guardou.</figcaption>
+</figure>
+<p>A separação importa. O registro público preserva a trilha do que foi publicado: quem publicou, quais bytes, em que ordem. Ele não guarda o saldo, não decide elegibilidade e não substitui a fatura. Procurar o saldo no registro é procurar uma informação que aquele sistema nunca teve.</p>
+<p>O cliente também não recebe um token livre. Ele recebe uma declaração com produto, volume e certificados alocados. Em uma implementação com ativos nativos, como a que esta apostila constrói a partir da próxima aula, o saldo é representado por tokens e o consumo por burn. Essa é uma tradução didática do ciclo, não a descrição das operações da implementação industrial.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: o que a consulta ao registro prova</div>
+<p>Atende ao Objetivo 4. Um comprador consulta o registro público e encontra um evento de alocação de 125 EAC ao lote que recebeu. Não encontra evento algum para uma segunda entrega que a mesma empresa diz ter feito.</p>
+<form class="activity-quiz" id="quiz-aula-8-1-trilha" data-answer="answer-aula-8-1-trilha">
+<fieldset class="quiz-question"><legend>O que ele pode concluir?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-8-1-trilha" type="radio" value="a"/><span class="quiz-option-text">Que o evento prova que o saldo da aplicação está correto.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-trilha" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Que o evento foi publicado por quem detinha a chave e não foi alterado desde a inclusão; a ausência do segundo evento não prova que a entrega não aconteceu.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-trilha" type="radio" value="c"/><span class="quiz-option-text">Que a ausência do segundo evento prova que a empresa não entregou.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-8-1-trilha" type="radio" value="d"/><span class="quiz-option-text">Que ninguém consegue concluir nada, porque o registro público não serve para conferência.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-8-1-trilha"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O registro confirma autoria da chave, integridade e ordem do que foi publicado, e a publicação é seletiva por desenho. A opção A procura no registro um saldo que ele não mantém. A opção C trata ausência de publicação como prova de que o fato não ocorreu, o que confunde um recorte do processo com o processo inteiro. A opção D exagera o limite: dá para conferir o que foi publicado, e é isso que o evento permite.</p>
+</div></details>
+</div>
+
+<h3 id="aula-8-1-dupla">5. A mesma unidade não pode entrar em duas entregas</h3>
+<p>Considere o saldo disponível <code>S</code>. A entrega A usa <code>q</code> unidades. Depois do débito, o saldo é <code>S − q</code>, e a entrega B só pode usar o que restou. Para conferir, o auditor acompanha a emissão e as retiradas, identificando a mesma unidade e o mesmo período.</p>
+<figure class="fig deck-figure" id="aula-8-1-dupla-fig">
+<style>
+#aula-8-1-dupla-fig .dl-scene { display:block; width:100%; min-width:720px; height:auto; font-family:var(--font-sans); }
+#aula-8-1-dupla-fig .k { font-family:var(--font-mono); font-size:11px; font-weight:700; letter-spacing:.1em; fill:var(--ink-dim); }
+#aula-8-1-dupla-fig .b { font-size:12px; fill:var(--ink-dim); }
+#aula-8-1-dupla-fig .m { font-family:var(--font-mono); font-size:11px; font-weight:700; fill:var(--ink); }
+#aula-8-1-dupla-fig .p1 { fill:var(--deck-blue-fill); stroke:var(--deck-blue); stroke-width:2; }
+#aula-8-1-dupla-fig .p2 { fill:var(--deck-orange-fill); stroke:var(--deck-orange); stroke-width:2; }
+#aula-8-1-dupla-fig .p3 { fill:var(--deck-teal-fill); stroke:var(--deck-teal); stroke-width:2; }
+#aula-8-1-dupla-fig .chip { fill:var(--paper); stroke:var(--deck-blue); stroke-width:1.5; }
+#aula-8-1-dupla-fig .chip-t { font-family:var(--font-mono); font-size:7.5px; font-weight:700; fill:var(--deck-blue); text-anchor:middle; }
+#aula-8-1-dupla-fig .used { fill:var(--deck-neutral-fill); stroke:var(--ink-dim); stroke-width:1.5; }
+#aula-8-1-dupla-fig .used-t { font-family:var(--font-mono); font-size:7.5px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-8-1-dupla-fig .arr { fill:none; stroke:var(--ink-dim); stroke-width:2; stroke-linecap:round; }
+#aula-8-1-dupla-fig .arl { font-family:var(--font-mono); font-size:9px; font-weight:700; fill:var(--ink-dim); text-anchor:middle; }
+#aula-8-1-dupla-fig .foot { font-size:11.5px; fill:var(--ink-dim); }
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Alocação única e saldo restante">
+<svg class="dl-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 340" role="img" aria-labelledby="dl-title dl-desc">
+<title id="dupla-title">A mesma unidade não entra em duas entregas</title>
+<desc id="dupla-desc">Três painéis. No primeiro, o saldo antes da entrega tem seis unidades disponíveis e vale S. No segundo, o pedido A usa q unidades, e essas unidades aparecem marcadas como já usadas. No terceiro, o saldo depois da entrega tem apenas as unidades restantes, vale S menos q, e o pedido B pode usar somente essas.</desc>
+<defs>
+<marker id="dupla-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink-dim)"/></marker>
+</defs>
+
+<rect class="p1" x="8" y="8" width="330" height="250" rx="3"/>
+<text class="k" x="26" y="34">1 · SALDO ANTES</text>
+<text class="b" x="26" y="58">unidades elegíveis do período</text>
+<rect class="chip" x="26" y="74" width="56" height="28" rx="2"/><text class="chip-t" x="54" y="92">EAC</text>
+<rect class="chip" x="90" y="74" width="56" height="28" rx="2"/><text class="chip-t" x="118" y="92">EAC</text>
+<rect class="chip" x="154" y="74" width="56" height="28" rx="2"/><text class="chip-t" x="182" y="92">EAC</text>
+<rect class="chip" x="26" y="110" width="56" height="28" rx="2"/><text class="chip-t" x="54" y="128">EAC</text>
+<rect class="chip" x="90" y="110" width="56" height="28" rx="2"/><text class="chip-t" x="118" y="128">EAC</text>
+<rect class="chip" x="154" y="110" width="56" height="28" rx="2"/><text class="chip-t" x="182" y="128">EAC</text>
+<text class="m" x="26" y="170" style="font-size:13px">saldo = S</text>
+<text class="b" x="26" y="196">Todas as unidades ainda estão</text>
+<text class="b" x="26" y="212">disponíveis para qualquer pedido.</text>
+
+<path class="arr" d="M342 130 H366" marker-end="url(#dl-arrow)"/>
+
+<rect class="p2" x="374" y="8" width="330" height="250" rx="3"/>
+<text class="k" x="392" y="34">2 · ENTREGA A</text>
+<text class="b" x="392" y="58">pedido A usa q unidades</text>
+<rect class="used" x="392" y="74" width="56" height="28" rx="2"/><text class="used-t" x="420" y="92">EAC</text>
+<path d="M402 80 L438 96" stroke="var(--deck-red)" stroke-width="2" stroke-linecap="round"/>
+<rect class="used" x="456" y="74" width="56" height="28" rx="2"/><text class="used-t" x="484" y="92">EAC</text>
+<path d="M466 80 L502 96" stroke="var(--deck-red)" stroke-width="2" stroke-linecap="round"/>
+<text class="m" x="392" y="128" style="fill:var(--deck-red);font-size:9.5px">ESSAS UNIDADES JÁ FORAM USADAS</text>
+<text class="b" x="392" y="156">Declaração A registra produto,</text>
+<text class="b" x="392" y="172">volume e unidades vinculadas.</text>
+<text class="b" x="392" y="196">A declaração sozinha não altera</text>
+<text class="b" x="392" y="212">o saldo. O débito é a operação</text>
+<text class="b" x="392" y="228">que retira as unidades.</text>
+
+<path class="arr" d="M708 130 H732" marker-end="url(#dl-arrow)"/>
+
+<rect class="p3" x="740" y="8" width="352" height="250" rx="3"/>
+<text class="k" x="758" y="34">3 · SALDO DEPOIS</text>
+<text class="b" x="758" y="58">unidades que restaram</text>
+<rect class="chip" x="758" y="74" width="56" height="28" rx="2"/><text class="chip-t" x="786" y="92">EAC</text>
+<rect class="chip" x="822" y="74" width="56" height="28" rx="2"/><text class="chip-t" x="850" y="92">EAC</text>
+<rect class="chip" x="758" y="110" width="56" height="28" rx="2"/><text class="chip-t" x="786" y="128">EAC</text>
+<rect class="chip" x="822" y="110" width="56" height="28" rx="2"/><text class="chip-t" x="850" y="128">EAC</text>
+<text class="m" x="758" y="170" style="font-size:13px">saldo = S − q</text>
+<text class="b" x="758" y="196">O pedido B usa apenas as</text>
+<text class="b" x="758" y="212">unidades restantes, e o saldo</text>
+<text class="b" x="758" y="228">pode ser reconstruído do histórico.</text>
+
+<text class="foot" x="8" y="292">A declaração só é confiável quando o débito é único e o saldo restante pode ser reconstruído a partir do registro.</text>
+</svg>
+</div>
+<figcaption>Uma declaração publicada descreve o que aconteceu. O débito é o que impede a reutilização: sem ele, dois pedidos podem citar o mesmo saldo e ambos parecerem legítimos.</figcaption>
+</figure>
+<p>Duas declarações assinadas não fazem essa conta. O emissor pode assinar uma declaração para A e outra para B citando a mesma quantidade. Publicar as duas torna as declarações observáveis, e o saldo continua igual, porque nenhuma delas retirou nada.</p>
+<p>No modelo Cardano, a transação consome a saída que contém as unidades, queima a parte entregue e cria a saída com o restante. Uma saída consumida não pode ser consumida de novo na história aceita pelo ledger. Se duas tentativas usam o mesmo input, uma delas precisa ser reconstruída a partir do estado que permanecer disponível.</p>
+<p>O controle vale para o estado daquele ledger. Se a empresa emitir certificados sobre o mesmo benefício em outro registro, Cardano não descobre a duplicação física. O processo precisa relacionar os registros, impedir emissões paralelas e definir qual contabilidade é reconhecida. A integridade de um saldo não resolve a elegibilidade da origem.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: encontre o controle que falta</div>
+<p>Atende ao Objetivo 5. Um sistema emite 8.400 unidades de um período e publica duas declarações: uma usa 5.000 e a outra usa 4.000. Ambas têm assinaturas válidas. O saldo continua mostrando 8.400, porque as declarações foram anexadas apenas como metadata.</p>
+<ol><li>Qual é a quantidade total declarada como usada?</li><li>O que as assinaturas deixam verificar e qual operação contábil está faltando?</li><li>Um hash do laudo resolve a falta dessa operação?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>As declarações somam 9.000, excedendo em 600 o total emitido. As assinaturas permitem conferir a autorização técnica dos registros, mas o sistema precisa debitar as unidades usadas e recusar uma alocação que exceda o saldo disponível. O hash permite comparar os bytes do laudo com uma referência; ele não efetua o débito nem limita a quantidade declarada. Mesmo depois de corrigir a contabilidade, a elegibilidade das 8.400 unidades ainda depende da evidência e das regras de emissão.</p></div></details>
+</div>
+
+<h3 id="aula-8-1-credito">6. Contar relações sem fixar um preço</h3>
+<p>Outro tipo de unidade registra uma relação entre participantes. Três laboratórios combinam trocar horas de trabalho, com aceitação prévia do serviço e limite de três horas de débito por participante. Quando Alfa presta duas horas a Beta, os saldos passam a Alfa +2, Beta −2 e Gama 0. Quando Gama presta uma hora a Alfa, os saldos ficam +1, −2 e +1, e a soma continua zero.</p>
+<p>Nenhum passo fixou um preço em reais. Foi preciso combinar o que conta como uma hora aceita, quem confirma o serviço e quanto débito pode permanecer aberto. A qualidade do trabalho e a resolução de uma contestação continuam no acordo entre os laboratórios. Esse é um modelo de crédito mútuo: os saldos negativos são obrigações entre participantes, não quantidades negativas de ativos nos outputs de Cardano. Implementá-lo exigiria regras próprias.</p>
+
+<div class="activity"><div class="box-label">Atividade 5: uma unidade para horas de máquina</div>
+<p>Atende aos Objetivos 1 e 5. Uma empresa aluga horas de máquina e quer permitir que o cliente use o saldo em qualquer equipamento da mesma família.</p>
+<ol><li>Escreva a unidade em uma frase que possa ser conferida.</li><li>Que evidência sustenta que uma hora foi prestada?</li><li>Qual controle impede que a mesma hora seja usada duas vezes?</li></ol>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Uma frase possível é: uma unidade corresponde a uma hora de uso de um equipamento da família X, calibrado segundo o procedimento Y, no período Z, com registro de início e fim. A evidência envolve o registro do equipamento, a calibração, o operador e o vínculo com o contrato. O controle exige consumir a saída que contém as horas e criar a saída com o restante, de modo que o mesmo input não possa ser gasto outra vez; a aplicação ainda precisa recusar uma alocação acima do saldo disponível. Se as horas também forem registradas em outro sistema, a conciliação entre os dois passa a ser parte do processo.</p></div></details>
+</div>
+
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Unidade, período, equivalência e escala dão significado à quantidade; o preço é outra propriedade.</li>
+<li>O EAC representa o benefício de uma tonelada elegível de clínquer, e não o cimento nem uma tonelada de CO₂.</li>
+<li>Produção verificada, cobertura pelo CO₂ armazenado e teto de 90% são limites diferentes, e o menor decide o que pode ser alocado.</li>
+<li>A aplicação mantém o saldo e decide a elegibilidade; a rede pública preserva a trilha do que foi publicado.</li>
+<li>Alocação exige débito: duas declarações assinadas não impedem a reutilização da mesma unidade.</li>
+<li>O controle vale para um registro. Duplicação entre registros exige conciliação de processo, não apenas integridade de bytes.</li>
+</ul><p>Se você não conseguir explicar por que 12.088,322 não é a quantidade a emitir, releia a seção 3, refaça a Atividade 2 e consulte as referências do módulo no fim do guia.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-9-1">Aula 9.1: Identidade e quantidade</a>. Vamos identificar a unidade no ledger usando policy ID e asset name, mantendo a quantidade em um campo próprio.</p></div>

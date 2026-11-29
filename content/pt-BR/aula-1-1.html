@@ -1,133 +1,621 @@
 ---
-title: A rede Cardano e as aplicações
-map_title: Rede Cardano
-summary: Entender a rede e distinguir aplicação, serviço de acesso e protocolo.
-description: Uma infraestrutura pública, operada por participantes diferentes, que aplicações independentes podem usar.
+title: Redes, coordenação e descentralização
+map_title: Redes e descentralização
+summary: Partir da dependência de intermediários para entender distribuição de autoridade, participação e coordenação em uma rede.
 ---
 
-<div class="objectives"><div class="box-label">Objetivos</div><ol class="objective-list">
-<li>Distinguir a aplicação, os serviços de acesso e os nós da rede.</li>
-<li>Diferenciar uma consulta, a submissão de uma transação e sua inclusão no histórico.</li>
-<li>Explicar por que mudar uma interface não altera as regras da rede nem apaga os registros publicados.</li>
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>identificar o poder que um intermediário exerce sobre uma relação entre outras partes e o que muda quando o registro dessa relação passa a ser mantido por muitos participantes;</li>
+<li>separar a distribuição de infraestrutura da distribuição de autoridade;</li>
+<li>distinguir quem pode ler os dados, quem pode enviar transações e quem participa da validação;</li>
 </ol></div>
-<div class="prereq"><div class="box-label">Antes de começar</div>
-<p>Os conceitos de hash e assinatura do Módulo 0 ajudam a acompanhar esta aula. Você não precisa conhecer blockchain nem instalar uma carteira.</p>
-<div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>O que uma aplicação faz por conta própria e para quais operações recorre à rede Cardano?</p></div></div>
-<h3 id="aula-1-1-s1">1. A aplicação e a infraestrutura que ela usa</h3>
-<p>Uma aplicação web costuma ter uma interface, serviços que recebem solicitações e algum lugar para guardar dados. Quando alguém envia um formulário, por exemplo, a aplicação verifica os dados recebidos e decide o que registrar. Quem desenvolve esse sistema pode mudar suas regras, reorganizar o armazenamento ou trocar a interface conforme o produto evolui.</p>
-<p>Quando essa aplicação usa Cardano, ela se conecta a uma rede que já existe e que outras aplicações também utilizam. Algumas solicitações buscam informações já registradas; outras propõem novas operações. Consultar esses dados e pedir a inclusão de uma operação são dois usos diferentes da rede.</p>
-<p>Cardano é uma rede pública de computadores conectados pela internet e operados por pessoas e organizações diferentes. Esses computadores são os <strong>nós</strong>. Eles trocam informações sobre as operações e conferem o que recebem antes de aceitar uma mudança no registro que mantêm. O conjunto comum de regras que orienta essa comunicação e essas verificações é o <strong>protocolo</strong>.</p>
-<!-- Visual source: cardano-workshop-visual-language/assets/svg/objects/network.svg. Geometry retained; labels localized. -->
-<figure class="fig" style="width:100%">
-<div style="max-width:400px;margin:0 auto;background:transparent;border-radius:8px;padding:8px">
-<svg aria-label="Representação esquemática da rede Cardano: quatro nós conectados entre si" role="img" viewBox="0 0 360 280" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto" preserveAspectRatio="xMidYMid meet">
-<path d="M62 135 L180 58 L298 135 L180 212 Z M62 135 H298 M180 58 V212" style="fill:none;stroke:var(--deck-blue);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"></path>
-<circle cx="62" cy="135" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle><circle cx="180" cy="58" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle><circle cx="298" cy="135" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle><circle cx="180" cy="212" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle>
-<text x="62" y="141" text-anchor="middle" style="fill:var(--ink);font-family:Switzer,Arial,sans-serif;font-size:17px;font-weight:700">NÓ</text><text x="180" y="64" text-anchor="middle" style="fill:var(--ink);font-family:Switzer,Arial,sans-serif;font-size:17px;font-weight:700">NÓ</text><text x="298" y="141" text-anchor="middle" style="fill:var(--ink);font-family:Switzer,Arial,sans-serif;font-size:17px;font-weight:700">NÓ</text><text x="180" y="218" text-anchor="middle" style="fill:var(--ink);font-family:Switzer,Arial,sans-serif;font-size:17px;font-weight:700">NÓ</text>
-<text x="180" y="271" text-anchor="middle" style="fill:var(--ink);font-family:Switzer,Arial,sans-serif;font-size:17px;font-weight:700">REDE CARDANO</text>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Você não precisa saber o que é blockchain para acompanhar esta aula. Vamos partir de pagamentos que você provavelmente já usou e examinar quem fica entre você e o destinatário.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se duas partes querem cooperar, quem mais precisa permitir que essa relação aconteça?</p></div></div>
+
+<h3 id="intro-redes-cooperacao">1. Quem está entre você e a loja</h3>
+<p>Você passa o cartão na maquininha, digita a senha e ouve que o pagamento foi recusado. O limite está disponível, o cartão não venceu e a loja quer vender. Mesmo assim, a compra não acontece.</p>
+<p>Em um pagamento com cartão de crédito, o dinheiro não passa de uma conta para a outra. Ao confirmar a compra, o sistema da loja pede autorização pela rede da bandeira até a instituição que emitiu o seu cartão. Ela verifica se o valor pode ser reservado e devolve uma resposta. A loja recebe a confirmação em segundos, e o acerto entre as instituições acontece depois, numa segunda etapa.</p>
+
+<figure class="fig deck-figure" id="caminho-do-cartao" style="width:100%;margin:30px 0">
+<style>
+#caminho-do-cartao .cc-scene { display:block; width:100%; min-width:600px; height:auto; font-family:var(--font-sans); }
+#caminho-do-cartao .cc-scene .cc-title { font-size:16px; font-weight:700; fill:var(--ink); }
+#caminho-do-cartao .cc-scene .cc-sub { font-size:14px; fill:var(--ink-dim); }
+#caminho-do-cartao .cc-scene .cc-label { font-size:17px; font-weight:650; fill:var(--ink); }
+#caminho-do-cartao .cc-scene .cc-note { font-size:15px; fill:var(--ink-dim); }
+#caminho-do-cartao .cc-hint { display:none; }
+@media(max-width:700px) { #caminho-do-cartao .cc-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #caminho-do-cartao .cc-scene { min-width:0; } #caminho-do-cartao .table-scroll { overflow:visible; } #caminho-do-cartao .cc-hint { display:none; } }
+</style>
+<p class="cc-hint">Deslize o desenho para ver o caminho inteiro.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Caminho de um pedido de autorização entre a loja e o emissor do cartão">
+<svg class="cc-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 168" role="img" aria-labelledby="cc-title cc-desc">
+<title id="cc-title">O pedido de autorização atravessa três empresas antes de chegar ao emissor do cartão.</title>
+<desc id="cc-desc">Da esquerda para a direita estão você, o emissor do cartão, a rede da bandeira, a empresa que processa os pagamentos da loja e a loja. O pedido parte da loja e caminha para a esquerda até o emissor, que responde. As três empresas do meio podem negar a operação no trecho que controlam.</desc>
+<defs>
+<marker id="cc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+<g aria-hidden="true">
+<circle class="obj-actor" cx="46" cy="78" r="13" style="fill:var(--paper);stroke:var(--ink);stroke-width:3"/>
+<path class="obj-actor" d="M30 116 C33 96 59 96 62 116 M46 91 V112" style="fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round"/>
+<text class="cc-label" x="46" y="142" text-anchor="middle">Você</text>
+<circle class="obj-actor" cx="640" cy="78" r="13" style="fill:var(--paper);stroke:var(--ink);stroke-width:3"/>
+<path class="obj-actor" d="M624 116 C627 96 653 96 656 116 M640 91 V112" style="fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round"/>
+<text class="cc-label" x="640" y="142" text-anchor="middle">Loja</text>
+<rect class="obj-system" x="104" y="46" width="110" height="64" rx="5"/>
+<text class="cc-title" x="159" y="74" text-anchor="middle">Emissor</text>
+<text class="cc-sub" x="159" y="94" text-anchor="middle">seu banco</text>
+<rect class="obj-system" x="250" y="46" width="110" height="64" rx="5"/>
+<text class="cc-title" x="305" y="74" text-anchor="middle">Bandeira</text>
+<text class="cc-sub" x="305" y="94" text-anchor="middle">rede do cartão</text>
+<rect class="obj-system" x="396" y="46" width="110" height="64" rx="5"/>
+<text class="cc-title" x="451" y="74" text-anchor="middle">Processador</text>
+<text class="cc-sub" x="451" y="94" text-anchor="middle">da loja</text>
+<path class="rel-protocol" d="M610 78 H514" marker-end="url(#cc-arrow)"/>
+<path class="rel-protocol" d="M388 78 H370" marker-end="url(#cc-arrow)"/>
+<path class="rel-protocol" d="M242 78 H224" marker-end="url(#cc-arrow)"/>
+<text class="cc-note" x="561" y="34" text-anchor="middle">pedido de autorização</text>
+<path d="M159 116 V126 M305 116 V126 M451 116 V126 M159 126 H451" fill="none" stroke="var(--rule)" stroke-width="1.5"/>
+<text class="cc-note" x="305" y="148" text-anchor="middle">qualquer uma pode negar</text>
+</g>
 </svg>
 </div>
-<figcaption>Os círculos representam nós; as linhas, conexões para troca de informações. O desenho é esquemático: a rede real tem muitos nós, e cada um se conecta a uma parte deles.</figcaption>
+<figcaption>O pedido sai da loja e caminha por três empresas até o emissor do cartão, que responde pelo mesmo caminho. O desenho omite a etapa de acerto entre as instituições.</figcaption>
 </figure>
-<h4 id="aula-1-1-s2">Uma rede pública</h4>
-<p>Quem desenvolve uma aplicação pode consultar os dados públicos da Cardano e construir serviços que os utilizem. Também é possível operar um nó, assumindo o trabalho de manter esse software conectado e atualizado. A participação na rede não depende de pertencer à organização que criou uma aplicação específica.</p>
-<p>Os operadores dos nós podem ser pessoas ou organizações diferentes. Isso importa porque distribuir servidores por vários lugares não é suficiente para distribuir o controle: uma empresa pode manter todos eles e decidir sozinha quais operações aceita.</p>
-<p>Na Cardano, cada nó verifica as operações que recebe. Se um operador modificar o software do seu nó para aceitar uma operação sem a assinatura exigida, os outros nós que seguem o protocolo vão rejeitá-la por falta dessa assinatura.</p>
-<h4 id="aula-1-1-implementacoes">Implementações de nó</h4>
-<p>O programa que um operador instala é uma <strong>implementação</strong> do nó. O <a href="https://github.com/IntersectMBO/cardano-node"><code>cardano-node</code></a> é a implementação de referência em Haskell, desenvolvida originalmente pela Input Output Global (IOG). Outros projetos desenvolvem implementações próprias, em diferentes linguagens:</p>
-<ul>
-<li><a href="https://github.com/pragma-org/amaru">Amaru</a>, em Rust, da PRAGMA.</li>
-<li><a href="https://github.com/blinklabs-io/dingo">Dingo</a>, em Go, da Blink Labs.</li>
-</ul>
-<p>Esses programas podem organizar o código de formas diferentes, mas, para participar da mesma rede Cardano, precisam ser compatíveis na comunicação e aplicar as mesmas regras de verificação. A assinatura exigida no exemplo anterior precisa ser conferida independentemente da linguagem em que o nó foi escrito.</p>
-<p>Os projetos têm estágios e limitações diferentes. Antes de usar uma versão para operar um nó, confira no respectivo repositório quais funções e redes ela suporta e se os mantenedores recomendam seu uso em produção. Para conhecer outros projetos, consulte o <a href="https://developers.cardano.org/tools/?tags=node">catálogo de nós da Cardano</a> no Cardano Developer Portal.</p>
-<h3 id="aula-1-1-s3">2. Como a aplicação consulta a rede</h3>
-<p>A aplicação pode consultar os dados da Cardano por uma <strong>API</strong>, uma interface de comunicação entre programas. Ela envia uma solicitação a um serviço conectado à rede e recebe uma resposta com as informações pedidas.</p>
-<h4 id="aula-1-1-consultas">Do registro à resposta da consulta</h4>
-<p>O nó acompanha os registros da rede, mas uma aplicação pode precisar pesquisar essas informações de várias formas. Para atender a consultas por período ou por identificador, por exemplo, um serviço pode usar um <strong>indexador</strong>: um software que lê os dados do nó e os organiza em um banco de dados para consulta. A API pode buscar a resposta nesse banco, sem percorrer o histórico inteiro a cada solicitação. Você pode conhecer exemplos no <a href="https://developers.cardano.org/tools/?tags=indexer">catálogo de indexadores</a>.</p>
-<p>Serviços como o <a href="https://blockfrost.io/">Blockfrost</a> e o <a href="https://www.koios.rest/">Koios</a> oferecem APIs para consultar dados da Cardano. Quem desenvolve a aplicação pode usar esses serviços ou operar um nó com seus próprios serviços de consulta. Nesse segundo caso, também será necessário cuidar da atualização dos dados e manter o acesso disponível. Outras opções de acesso estão no <a href="https://developers.cardano.org/tools/?tags=api">catálogo de provedores de API</a>.</p>
-<!-- Visual sources: cardano-workshop-visual-language/assets/svg/objects/system.svg and objects/network.svg; simplified access scene from scenes/cardano-as-infrastructure.svg. -->
-<figure class="fig" style="width:100%">
-<div role="region" tabindex="0" aria-label="Diagrama da aplicação, do serviço de acesso e da rede Cardano; permite rolagem horizontal em telas estreitas" style="max-width:100%;overflow-x:auto;background:transparent;border-radius:8px">
-<svg aria-label="Uma aplicação se conecta à rede Cardano por uma API de acesso. O serviço e a aplicação são distintos da rede." role="img" viewBox="0 0 780 300" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;min-width:650px;height:auto" preserveAspectRatio="xMidYMid meet">
-<path d="M220 144 H310 M490 144 H557" style="fill:none;stroke:var(--deck-blue);stroke-width:3;stroke-dasharray:9 8;stroke-linecap:round"></path>
-<g transform="translate(10 35) scale(.75)" aria-hidden="true">
-<rect height="180" rx="9" style="fill:var(--paper);stroke:var(--ink);stroke-width:4" width="240" x="40" y="43"></rect><line style="stroke:var(--ink);stroke-width:4" x1="40" x2="280" y1="87" y2="87"></line><circle cx="65" cy="65" r="6" style="fill:var(--deck-blue)"></circle>
-<text x="66" y="128" style="font-family:Switzer,Arial,sans-serif;fill:var(--ink);font-size:24px;font-weight:700">Aplicação</text><text x="66" y="165" style="font-family:Switzer,Arial,sans-serif;fill:var(--ink-dim);font-size:18px">interface e serviços</text><text x="66" y="195" style="font-family:Switzer,Arial,sans-serif;fill:var(--ink-dim);font-size:18px">consultas e envios</text>
+
+<p>O emissor do seu cartão, a rede da bandeira e a empresa que processa os pagamentos da loja ficam entre você e a loja. Cada uma executa uma função nesse percurso e pode negar a operação no trecho que controla. Chame de <strong>intermediário</strong> cada parte que executa uma função entre você e o destinatário e pode condicioná-la.</p>
+<p>Nenhuma delas decide se você quer comprar. O emissor não escolhe o produto, e a bandeira não sabe o que está na sacola. Elas decidem se a operação atravessa o trecho do caminho que ocupam. Por isso, a pergunta que ajuda é qual parte tem poder sobre qual etapa, e o que acontece quando ela decide não deixar passar.</p>
+<p>Numa compra comum, você recebe o resultado e um motivo em categoria, sem saber qual das três empresas decidiu nem sob qual regra. Há situações em que a recusa é dirigida a um destinatário identificado e se torna pública.</p>
+
+<h3 id="intro-redes-cooperacao-caso">2. O poder de recusar</h3>
+<p>Você provavelmente já ouviu falar do WikiLeaks, uma organização de mídia sem fins lucrativos que recebe documentos de fontes anônimas e publica os originais que sustentam cada reportagem. Ela não cobra pelo acesso e se sustenta com doações. Quem quer contribuir entra no site, escolhe um valor e paga com cartão ou PayPal.</p>
+<p>No fim de novembro de 2010, a organização começou a publicar mensagens internas do governo americano: os telegramas trocados entre as embaixadas dos Estados Unidos e o Departamento de Estado. Eram os chamados cabos diplomáticos, um conjunto confidencial que ficou conhecido como Cablegate e foi divulgado junto com jornais de vários países. O material expunha avaliações francas de governos e dirigentes, relatos de negociações reservadas e informações que os países envolvidos não queriam ver publicadas. A divulgação virou crise diplomática, com protestos oficiais e pressão política sobre a organização.</p>
+<p>Poucos dias depois, em 3 de dezembro, o PayPal suspendeu o serviço. Quatro dias mais tarde, Visa e MasterCard pararam de processar pagamentos ao WikiLeaks.</p>
+<p>Para a organização, a consequência foi direta: as doações que passavam por esses canais pararam de entrar, e era com elas que se pagava equipe, servidores e a operação de publicação. O PayPal, a Visa e a MasterCard não desligaram seus sistemas, e cada um continuou atendendo os demais clientes. A recusa foi dirigida a um destinatário específico.</p>
+<figure class="fig deck-figure" id="wikileaks-payment-routes" style="width:100%;margin:32px 0">
+<style>
+#wikileaks-payment-routes .wl-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#wikileaks-payment-routes .wl-scene text { fill:var(--ink); font-family:var(--font-sans); font-size:18px; }
+#wikileaks-payment-routes .wl-scene .wl-heading { font-size:20px; font-weight:700; }
+#wikileaks-payment-routes .wl-scene .wl-label { font-size:19px; font-weight:650; }
+#wikileaks-payment-routes .wl-scene .wl-detail { font-size:16px; fill:var(--ink-dim); }
+#wikileaks-payment-routes .wl-scene .wl-rejected { fill:var(--deck-red); font-size:16px; font-weight:700; }
+#wikileaks-payment-routes .wl-scene .wl-blue { fill:var(--deck-blue); }
+#wikileaks-payment-routes .wl-scroll-hint { display:none; }
+@media(max-width:700px) { #wikileaks-payment-routes .wl-scroll-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #wikileaks-payment-routes .wl-scene { min-width:0; } #wikileaks-payment-routes .table-scroll { overflow:visible; } #wikileaks-payment-routes .wl-scroll-hint { display:none; } }
+</style>
+<p class="wl-scroll-hint">Deslize o desenho para acompanhar os dois caminhos.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Comparação entre um canal de doação bloqueado e a transferência direta em bitcoin">
+<svg class="wl-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 540" role="img" aria-labelledby="wl-routes-title wl-routes-desc">
+<title id="wl-routes-title">Os mesmos participantes, dois caminhos para a doação.</title>
+<desc id="wl-routes-desc">Em 2010, o doador e o WikiLeaks desejam realizar a doação, mas o canal de pagamento formado por PayPal, Visa e MasterCard recusa seu processamento. O caminho é interrompido no intermediário. Em 2011, a opção de doação direta em bitcoin permite ao doador autorizar uma transação para o endereço divulgado pelo WikiLeaks. A rede Bitcoin aplica suas regras à transferência. A segunda rota ainda depende de conectividade, controle das chaves, taxas e confirmação. O desenho simplifica um canal de cada tipo; não mostra compra, conversão de moedas ou custódia por terceiros.</desc>
+<defs>
+<symbol id="wl-actor" viewBox="72 40 176 164">
+<circle class="obj-actor" cx="160" cy="78" r="32" style="fill:var(--paper);stroke:var(--ink);stroke-width:4"/>
+<path class="obj-actor" d="M92 190 C104 129 216 129 228 190 M160 110 V177" style="fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+</symbol>
+<marker id="wl-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+<g aria-hidden="true">
+<text class="wl-heading" x="20" y="34">2010 · Um canal intermediado é bloqueado</text>
+<text class="wl-label" x="110" y="81" text-anchor="middle">Doador</text>
+<text class="wl-label" x="610" y="81" text-anchor="middle">WikiLeaks</text>
+<use href="#wl-actor" x="70" y="102" width="80" height="90"/>
+<use href="#wl-actor" x="570" y="102" width="80" height="90"/>
+<path class="rel-protocol" d="M160 148 H250" marker-end="url(#wl-flow-arrow)"/>
+<text class="wl-detail" x="205" y="128" text-anchor="middle">doação</text>
+<rect class="obj-system" x="264" y="96" width="192" height="108" rx="6"/>
+<path d="M264 124 H456" fill="none" stroke="var(--ink)" stroke-width="2"/>
+<circle cx="280" cy="110" r="4" fill="var(--ink-dim)"/>
+<text class="wl-label" x="360" y="150" text-anchor="middle">Canal de pagamento</text>
+<text class="wl-detail" x="360" y="176" text-anchor="middle">PayPal · Visa · MasterCard</text>
+<path d="M468 148 H560" fill="none" stroke="var(--rule)" stroke-width="3" stroke-dasharray="7 7"/>
+<path d="M486 132 L514 160 M514 132 L486 160" fill="none" stroke="var(--deck-red)" stroke-width="4" stroke-linecap="round"/>
+<text class="wl-rejected" x="510" y="192" text-anchor="middle">recusada</text>
+<text class="wl-detail" x="110" y="220" text-anchor="middle">quer doar</text>
+<text class="wl-detail" x="610" y="220" text-anchor="middle">quer receber</text>
+<path d="M20 254 H700" fill="none" stroke="var(--rule-soft)" stroke-width="1.5"/>
+<text class="wl-heading" x="20" y="291">2011 · Uma rota adicional em bitcoin</text>
+<text class="wl-label" x="110" y="334" text-anchor="middle">Doador</text>
+<text class="wl-label" x="610" y="334" text-anchor="middle">WikiLeaks</text>
+<use href="#wl-actor" x="70" y="355" width="80" height="90"/>
+<use href="#wl-actor" x="570" y="355" width="80" height="90"/>
+<path class="rel-protocol" d="M160 400 H280" marker-end="url(#wl-flow-arrow)"/>
+<text class="wl-detail" x="216" y="380" text-anchor="middle">transação</text>
+<g transform="translate(270 332) scale(.5)">
+<path class="rel-protocol" d="M62 135 L180 58 L298 135 L180 212 Z M62 135 H298 M180 58 V212"/>
+<circle class="obj-network" cx="62" cy="135" r="25"/>
+<circle class="obj-network" cx="180" cy="58" r="25"/>
+<circle class="obj-network" cx="298" cy="135" r="25"/>
+<circle class="obj-network" cx="180" cy="212" r="25"/>
 </g>
-<g transform="translate(280 35) scale(.75)" aria-hidden="true">
-<rect height="180" rx="9" style="fill:var(--paper);stroke:var(--ink);stroke-width:4" width="240" x="40" y="43"></rect><line style="stroke:var(--ink);stroke-width:4" x1="40" x2="280" y1="87" y2="87"></line><circle cx="65" cy="65" r="6" style="fill:var(--deck-blue)"></circle>
-<text x="66" y="128" style="font-family:Switzer,Arial,sans-serif;fill:var(--ink);font-size:24px;font-weight:700">Acesso</text><text x="66" y="165" style="font-family:Switzer,Arial,sans-serif;fill:var(--ink-dim);font-size:18px">API de um provedor</text><text x="66" y="195" style="font-family:Switzer,Arial,sans-serif;fill:var(--ink-dim);font-size:18px">de infraestrutura</text>
+<path class="rel-protocol" d="M442 400 H560" marker-end="url(#wl-flow-arrow)"/>
+<text class="wl-detail" x="505" y="380" text-anchor="middle">BTC</text>
+<text class="wl-label wl-blue" x="360" y="470" text-anchor="middle">Rede Bitcoin</text>
+<text class="wl-detail" x="360" y="493" text-anchor="middle">regras do protocolo</text>
+<text class="wl-detail" x="110" y="470" text-anchor="middle">carteira do doador</text>
+<text class="wl-detail" x="610" y="470" text-anchor="middle">endereço divulgado</text>
 </g>
-<g transform="translate(535 50) scale(.65)" aria-hidden="true">
-<path d="M62 135 L180 58 L298 135 L180 212 Z M62 135 H298 M180 58 V212" style="fill:none;stroke:var(--deck-blue);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"></path><circle cx="62" cy="135" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle><circle cx="180" cy="58" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle><circle cx="298" cy="135" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle><circle cx="180" cy="212" r="30" style="fill:var(--paper);stroke:var(--deck-blue);stroke-width:3"></circle><text x="180" y="271" text-anchor="middle" style="fill:var(--ink);font-family:Switzer,Arial,sans-serif;font-size:25px;font-weight:700">REDE CARDANO</text>
-</g>
-<text x="255" y="245" text-anchor="middle" style="fill:var(--ink-dim);font-family:Switzer,Arial,sans-serif;font-size:18px">rota de acesso</text><text x="390" y="282" text-anchor="middle" style="fill:var(--ink);font-family:Switzer,Arial,sans-serif;font-size:19px">O serviço de acesso conecta a aplicação à rede.</text>
 </svg>
 </div>
-<figcaption>Neste caminho, a aplicação usa a API de um provedor para consultar dados e enviar operações. O provedor mantém a conexão com a rede e os serviços que atendem à aplicação.</figcaption>
+<figcaption>Fluxos simplificados de uma doação. A rota inferior considera carteiras sob controle das partes e omite compra de bitcoin, conversão de moedas e custódia por terceiros.</figcaption>
 </figure>
-<p>Um provedor pode exigir cadastro, limitar consultas ou cobrar pelo acesso. Essas condições pertencem ao serviço oferecido. Trocar de provedor pode exigir novas credenciais, outras chamadas de API e adaptações aos formatos de resposta, embora a aplicação continue consultando a mesma rede.</p>
-<p>Se a API parar de responder, a aplicação pode ficar sem os dados que precisa mostrar. O erro indica uma falha naquele caminho de consulta; ele não informa, por si só, se os nós continuam aceitando operações. Também é possível receber uma resposta com dados atrasados, caso o serviço ainda não tenha acompanhado os registros mais recentes.</p>
-<h3 id="aula-1-1-transacoes">3. Como uma operação entra no registro</h3>
-<p>Consultar um dado já publicado não acrescenta uma operação ao histórico. Para propor uma mudança, a aplicação precisa preparar uma <strong>transação</strong>. Ela descreve o que se pretende fazer e reúne as autorizações exigidas, em um formato que os nós conseguem verificar.</p>
-<p>Uma transferência de ADA, a moeda da Cardano, é um exemplo: a transação informa quais fundos serão usados e para onde vão. Os nós conferem as autorizações, como as assinaturas estudadas no Módulo 0, e verificam se esses fundos ainda estão disponíveis. Uma transação também pode publicar dados ou criar outros ativos digitais, desde que cumpra as regras correspondentes.</p>
-<h4>Enviar e acompanhar o resultado</h4>
-<p>A transação preparada precisa chegar a um nó. A aplicação pode enviá-la por um serviço de submissão, que recebe os dados e os encaminha à rede. Esse serviço pode estar disponível na mesma API usada para consultas. A mensagem de que o serviço recebeu o envio confirma essa etapa; ainda é necessário acompanhar o resultado para saber se a operação entrou no histórico.</p>
-<p>As verificações feitas pelos nós podem impedir a aceitação da transação. Se faltar uma assinatura exigida, por exemplo, reenviar os mesmos dados por outro provedor não supre essa falta. As credenciais usadas para acessar a API autorizam o uso do serviço; elas não substituem as autorizações exigidas na transação. A operação também precisa cobrir as taxas da rede, que são distintas de uma eventual cobrança do provedor.</p>
-<h4>O histórico e o estado atual</h4>
-<p>Os nós que produzem <strong>blocos</strong> reúnem transações e propõem sua inclusão no histórico. Os demais nós verificam os blocos recebidos. Cada bloco traz uma referência ao anterior por meio de um hash; essas ligações formam a <strong>blockchain</strong>, ou cadeia de blocos. A escolha de qual cadeia acompanhar segue as regras de <strong>consenso</strong> do protocolo.</p>
-<p>A verificação de uma nova transação depende do resultado das anteriores. O <strong>ledger</strong> reúne o estado atual da rede, como os recursos disponíveis para movimentação, e as regras usadas para atualizá-lo. Cada nó aplica essas regras às transações dos blocos que aceita. Esse estado pode ser reconstruído a partir do histórico da blockchain.</p>
-<p>Depois do envio, a aplicação pode consultar uma fonte que indique a inclusão da transação em um bloco. Essa observação é diferente da resposta inicial do serviço de submissão. Conforme o uso e o risco, a aplicação pode aguardar mais blocos antes de tratar a operação como concluída. Esse é um exemplo de <strong>política de confirmação</strong>, que será discutida na <a href="#aula-1-3">Aula 1.3</a>.</p>
-<h3 id="aula-1-1-s4">4. O que continua na aplicação</h3>
-<h4 id="aula-1-1-regras">As regras da interface e as regras da rede</h4>
-<p>Desabilitar um botão de envio pode evitar um engano na interface, mas alguém ainda pode tentar construir a transação por outro programa. Quando uma autorização é exigida pelo protocolo, os nós a verificam independentemente da interface usada. Por isso, quem desenvolve a aplicação precisa saber quais restrições existem apenas em seu software e quais também serão verificadas pela rede.</p>
-<h4>Outras aplicações podem consultar os mesmos registros</h4>
-<p>Uma <strong>carteira</strong> consulta ativos e organiza o uso de chaves para autorizar movimentações. Um sistema de relatórios pode usar os mesmos registros para apresentar um histórico de operações. Cada aplicação organiza a informação conforme sua finalidade; a que criou uma transação não precisa ser a única capaz de consultá-la.</p>
-<h4 id="aula-1-1-publicacao">Escolher o que será publicado</h4>
-<p>A aplicação pode precisar guardar dados pessoais dos usuários e documentos que não devem se tornar públicos. Esses dados precisam de armazenamento e controles de acesso próprios. Usar Cardano não exige publicar todo o conteúdo do sistema; é necessário escolher quais informações podem fazer parte de uma transação pública.</p>
-<p>Depois de publicada, uma informação pode ser copiada e consultada fora da aplicação. Retirá-la de uma tela muda a apresentação, mas não apaga a publicação da blockchain. Isso precisa ser considerado antes do envio, quando ainda é possível decidir o que divulgar.</p>
-<p>A interface, os documentos e os serviços privados também continuam precisando de hospedagem e manutenção. Quem opera a aplicação cuida desse funcionamento e das informações que ela mostra ao usuário. A rede verifica as operações recebidas segundo o protocolo, sem assumir a operação desses outros serviços.</p>
-<div class="activity"><div class="box-label">Atividade 1: acompanhe a consulta e o envio</div>
-<p>Uma aplicação usa a API de um provedor para consultar registros e enviar transações a Cardano. Em cada situação abaixo, escolha a conclusão sustentada pelo que foi observado.</p>
-<form class="activity-quiz" data-answer="answer-aula-1-1-a1" id="quiz-aula-1-1-a1">
-<fieldset class="quiz-question"><legend>1. Ao consultar um histórico, a aplicação recebe da API a mensagem “serviço indisponível”. Nenhum dado é devolvido. Qual mensagem a aplicação pode mostrar ao usuário?</legend><div class="quiz-options">
-<label class="quiz-option"><input data-correct="true" name="q-aula-1-1-a1" type="radio" value="a"/><span class="quiz-option-text">Não foi possível consultar o histórico por este serviço.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-1-a1" type="radio" value="b"/><span class="quiz-option-text">A rede Cardano está temporariamente sem produzir blocos.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-1-a1" type="radio" value="c"/><span class="quiz-option-text">O histórico está vazio; nenhuma operação foi registrada.</span><span class="quiz-verdict"></span></label>
+
+<p>No ano seguinte, a organização passou a aceitar doações em bitcoin. O percurso era outro: o apoiador enviava a moeda de uma carteira própria para um endereço que a organização divulgava, sem pedir autorização a nenhuma empresa. A rede pública, por onde a transação passava, verificava e registrava a operação segundo suas regras. Bitcoin existia havia dois anos, era usado por pouca gente e funcionava sem instituição por trás, o que fazia da adoção uma aposta em ferramenta nova.</p>
+<p>Trocar de provedor de pagamento não teria o mesmo efeito. O bloqueio não veio de um defeito daquelas empresas, e sim da posição em que estavam: processavam pagamentos de forma regulada e respondiam a pressão política. Outra empresa no mesmo lugar enfrentaria a mesma pressão e poderia ceder a ela. Enquanto o caminho dependesse de um único intermediário desse tipo, a organização seguiria à mercê da decisão dele.</p>
+<p>Seria tentador concluir que o WikiLeaks deixou de depender de intermediários. A conclusão parece razoável, porque o bloqueio veio de empresas que processavam o pagamento e a nova rota não passa por nenhuma delas. Mas ela confunde o intermediário com a função que ele executa.</p>
+<p>Bitcoin também não dispensava totalmente os intermediários. Para doar, o apoiador precisava ter a moeda, e quem não minera costuma comprá-la em uma corretora, que é uma empresa. Quem guarda a moeda por conta própria fica também com o segredo que autoriza o gasto, e segredo perdido significa valor perdido: não existe central de atendimento que restaure o acesso. Do outro lado, a organização recebia bitcoin, mas pagava equipe e servidores em moeda convencional, e a conversão também passa por uma empresa, que pode recusar a operação. O que mudou foi o ponto de dependência: aquelas três empresas saíram do percurso, e outras ficaram.</p>
+<div class="activity"><div class="box-label">Atividade 1: o que muda ao trocar quem recebe</div>
+<p><strong>Atende ao Objetivo 1.</strong> Tempos depois do bloqueio, a página de doações da organização passou a receber cartão e PayPal por meio da Wau Holland Foundation, uma fundação sem fins lucrativos que recebe o dinheiro e o repassa. Quem paga com cartão continua usando a mesma bandeira, e a cobrança é creditada na conta da fundação.</p>
+<form class="activity-quiz" data-answer="answer-aula-1-1-fundacao" id="quiz-aula-1-1-fundacao">
+<fieldset class="quiz-question"><legend>O que esse arranjo muda?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-1-fundacao" type="radio" value="a"/><span class="quiz-option-text">Elimina a dependência, porque uma fundação sem fins lucrativos não pode recusar doações.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-fundacao" type="radio" value="b"/><span class="quiz-option-text">Não muda nada, porque o dinheiro continua passando pelas mesmas bandeiras.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-fundacao" type="radio" value="c" data-correct="true"/><span class="quiz-option-text">Desloca a dependência: a fundação passa a ser a parte que recebe e repassa, e as bandeiras e o banco dela seguem no caminho.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-fundacao" type="radio" value="d"/><span class="quiz-option-text">Serve apenas para a dedução fiscal na Europa, sem efeito sobre quem pode bloquear.</span><span class="quiz-verdict"></span></label>
 </div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
-<fieldset class="quiz-question"><legend>2. Ao enviar uma transação, a aplicação recebe a resposta “recebida para encaminhamento”. Essa resposta não informa um bloco. O que ela confirma?</legend><div class="quiz-options">
-<label class="quiz-option"><input name="q-aula-1-1-a2" type="radio" value="a"/><span class="quiz-option-text">A transação foi incluída no histórico; só falta a consulta atualizar.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input data-correct="true" name="q-aula-1-1-a2" type="radio" value="b"/><span class="quiz-option-text">O serviço recebeu o envio; ainda é preciso acompanhar o resultado e verificar a inclusão.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-1-a2" type="radio" value="c"/><span class="quiz-option-text">A transação foi recusada, pois a resposta ainda não identifica um bloco.</span><span class="quiz-verdict"></span></label>
-</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
-<fieldset class="quiz-question"><legend>3. Um nó rejeita uma transação porque falta uma assinatura exigida. A aplicação reenvia os mesmos dados por outro provedor, sem acrescentar a assinatura. O que muda?</legend><div class="quiz-options">
-<label class="quiz-option"><input name="q-aula-1-1-a3" type="radio" value="a"/><span class="quiz-option-text">A permissão de envio na nova API pode autorizar o gasto que ficou sem assinatura.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-1-a3" type="radio" value="b"/><span class="quiz-option-text">O novo provedor pode registrar a operação primeiro e solicitar a assinatura depois.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input data-correct="true" name="q-aula-1-1-a3" type="radio" value="c"/><span class="quiz-option-text">Muda o caminho de envio, mas a condição continua não satisfeita: a transação precisa da assinatura.</span><span class="quiz-verdict"></span></label>
-</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
-<fieldset class="quiz-question"><legend>4. Um site passa a ocultar um registro já publicado, mudando apenas o filtro de exibição da página. Qual é o alcance dessa alteração?</legend><div class="quiz-options">
-<label class="quiz-option"><input data-correct="true" name="q-aula-1-1-a4" type="radio" value="a"/><span class="quiz-option-text">O registro deixa de aparecer nessa página, mas continua publicado e pode ser consultado por outros sistemas.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-1-a4" type="radio" value="b"/><span class="quiz-option-text">O registro deixa de aparecer também nas consultas de outras aplicações que usam o mesmo provedor.</span><span class="quiz-verdict"></span></label>
-<label class="quiz-option"><input name="q-aula-1-1-a4" type="radio" value="c"/><span class="quiz-option-text">A alteração será refletida na rede quando os indexadores sincronizarem a remoção.</span><span class="quiz-verdict"></span></label>
-</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
-<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 4 perguntas respondidas.</p></div>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
 </form>
-<details class="answer" id="answer-aula-1-1-a1"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
-<ol>
-<li>A primeira alternativa descreve o que foi observado: a consulta falhou naquele serviço. Uma falha ao obter dados não demonstra que o histórico está vazio nem que a produção de blocos parou. Retome <a href="#aula-1-1-consultas">o caminho da consulta</a> se você atribuiu o erro diretamente à rede.</li>
-<li>A segunda alternativa distingue o recebimento pelo serviço da inclusão no histórico. A ausência de um bloco nessa resposta também não demonstra rejeição. É preciso acompanhar o resultado do envio, como descrito em <a href="#aula-1-1-transacoes">Como uma operação entra no registro</a>.</li>
-<li>A terceira alternativa mantém a exigência da assinatura. Credenciais da API permitem usar o serviço de acesso, mas não autorizam o gasto dos fundos. O novo provedor pode receber o envio; os mesmos dados continuam sem atender à condição exigida pelos nós.</li>
-<li>A primeira alternativa limita a mudança à página em que o filtro foi aplicado. O site não apagou o registro da rede nem alterou o serviço consultado por outras aplicações. O indexador acompanha dados da rede, não as decisões de exibição de cada site. Retome <a href="#aula-1-1-publicacao">a escolha do que publicar</a> para rever essa diferença.</li>
-</ol>
-</div></details>
+<details class="answer" id="answer-aula-1-1-fundacao"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A fundação não é uma empresa de pagamentos, mas também é uma organização com contas, regras e uma direção que pode ser pressionada. Ela ocupa um lugar novo no percurso: recebe o dinheiro e o repassa. Isso tira a organização que publica da relação direta com a bandeira, e não retira a bandeira do caminho.</p><p>Dizer que nada muda ignora essa troca de posição. O interlocutor passou a ser outro, e a conta que pode ser congelada passou a ser outra.</p><p>Limitar o efeito à dedução fiscal confunde uma vantagem administrativa com a mudança de quem recebe. As duas coisas acontecem, mas só a segunda altera quem pode bloquear o quê.</p></div></details>
 </div>
+
+<h3 id="intro-redes-registro">3. Onde reside a fonte da verdade</h3>
+<p>O bloqueio de 2010 não tirou dinheiro fisicamente de ninguém. O saldo continuou onde estava, em uma linha no banco de dados do emissor, e fora dali não existe uma pilha de dinheiro esperando ser entregue. O valor existe no registro. No cartão, ele está escrito em uma linha, que diz quanto está disponível, e só o emissor escreve nela.</p>
+<p>Quando a loja pede autorização, ela não recebe essa linha, e sim uma resposta. Como só o emissor escreve, é ele quem responde, e a resposta vale como decisão.</p>
+<p>Esse arranjo tem nome. No cartão, a loja é o cliente e o emissor é o servidor: o cliente pergunta, o servidor responde, e é ele quem tem o registro. Um outro arranjo possível, o qual permeia o exemplo da doação com bitcoin, é a rede ponto a ponto, em que não há servidor: cada participante faz os dois papéis, pergunta e responde, sem necessariamente uma autoridade central.</p>
+
+<figure class="fig deck-figure" id="registro-operador-e-rede" style="width:100%;margin:30px 0">
+<style>
+#registro-operador-e-rede .ro-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#registro-operador-e-rede .ro-scene text { fill:var(--ink); font-family:var(--font-sans); }
+#registro-operador-e-rede .ro-scene .ro-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#registro-operador-e-rede .ro-scene .ro-label { font-size:15px; font-weight:700; }
+#registro-operador-e-rede .ro-scene .ro-mono { font-family:var(--font-mono); font-size:12px; font-weight:600; fill:var(--ink-dim); }
+#registro-operador-e-rede .ro-hint { display:none; }
+@media(max-width:700px) { #registro-operador-e-rede .ro-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #registro-operador-e-rede .ro-scene { min-width:0; } #registro-operador-e-rede .table-scroll { overflow:visible; } #registro-operador-e-rede .ro-hint { display:none; } }
+</style>
+<p class="ro-hint">Deslize o desenho para comparar os dois arranjos.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Comparação entre o arranjo cliente-servidor e o arranjo ponto a ponto">
+<svg class="ro-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="ro-title ro-desc">
+<title id="ro-title">Dois arranjos para guardar o registro: cliente-servidor e ponto a ponto.</title>
+<desc id="ro-desc">À esquerda, no arranjo cliente-servidor, três clientes enviam pedidos a um servidor que guarda o registro em um banco de dados. À direita, no arranjo ponto a ponto, quatro participantes ligados entre si, cada um com uma cópia do registro, sem servidor central.</desc>
+<defs><marker id="ro-q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker></defs>
+<g aria-hidden="true">
+<text class="ro-kicker" x="8" y="20">CLIENTE-SERVIDOR</text>
+<rect class="obj-system" x="8" y="32" width="344" height="218" rx="6"/>
+<text class="ro-mono" x="24" y="66">clientes</text>
+<rect class="obj-system" x="24" y="76" width="58" height="34" rx="4"/>
+<path d="M34 93 H72" style="fill:none;stroke:var(--ink-dim);stroke-width:2"/>
+<rect class="obj-system" x="24" y="120" width="58" height="34" rx="4"/>
+<path d="M34 137 H72" style="fill:none;stroke:var(--ink-dim);stroke-width:2"/>
+<rect class="obj-system" x="24" y="164" width="58" height="34" rx="4"/>
+<path d="M34 181 H72" style="fill:none;stroke:var(--ink-dim);stroke-width:2"/>
+<path class="rel-query" d="M84 93 H168" marker-end="url(#ro-q)"/>
+<path class="rel-query" d="M84 137 H168" marker-end="url(#ro-q)"/>
+<path class="rel-query" d="M84 181 H168" marker-end="url(#ro-q)"/>
+<text class="ro-mono" x="126" y="85" text-anchor="middle">pedido</text>
+<rect class="obj-system" x="176" y="64" width="152" height="146" rx="6"/>
+<text class="ro-label" x="252" y="92" text-anchor="middle">servidor</text>
+<path d="M208 116 V160 A44 11 0 0 0 296 160 V116 Z" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2.5"/>
+<ellipse cx="252" cy="116" rx="44" ry="11" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2.5"/>
+<text class="ro-mono" x="252" y="190" text-anchor="middle">guarda o registro</text>
+<text class="ro-mono" x="180" y="272" text-anchor="middle">o servidor responde por todos</text>
+<path d="M352 40 V242" style="fill:none;stroke:var(--rule-soft);stroke-width:1.5;stroke-dasharray:6 6"/>
+<text class="ro-kicker" x="368" y="20">PONTO A PONTO</text>
+<rect x="368" y="32" width="344" height="218" rx="6" style="fill:var(--deck-blue-fill);stroke:var(--deck-blue);stroke-width:2;stroke-dasharray:9 8"/>
+<path d="M540 82 L614 130 L540 178 L466 130 Z M466 130 H614 M540 82 V178" style="fill:none;stroke:var(--deck-blue);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+<circle class="obj-network" cx="540" cy="82" r="25"/>
+<path d="M527 76 V88 A13 4 0 0 0 553 88 V76 Z" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<ellipse cx="540" cy="76" rx="13" ry="4" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<circle class="obj-network" cx="466" cy="130" r="25"/>
+<path d="M453 124 V136 A13 4 0 0 0 479 136 V124 Z" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<ellipse cx="466" cy="124" rx="13" ry="4" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<circle class="obj-network" cx="614" cy="130" r="25"/>
+<path d="M601 124 V136 A13 4 0 0 0 627 136 V124 Z" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<ellipse cx="614" cy="124" rx="13" ry="4" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<circle class="obj-network" cx="540" cy="178" r="25"/>
+<path d="M527 172 V184 A13 4 0 0 0 553 184 V172 Z" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<ellipse cx="540" cy="172" rx="13" ry="4" style="fill:var(--deck-neutral-fill);stroke:var(--ink);stroke-width:2"/>
+<text class="ro-mono" x="540" y="272" text-anchor="middle">cada participante responde pelo que guarda</text>
+</g>
+</svg>
+</div>
+<figcaption>Duas formas de guardar o registro. À esquerda, no arranjo cliente-servidor, os clientes pedem e um servidor responde com o registro que guarda. À direita, no arranjo ponto a ponto, cada participante guarda uma cópia e responde por ela.</figcaption>
+</figure>
+
+<p>Na doação em bitcoin, o registro sobre aquela transferência não fica com uma parte só. Cada participante da rede guarda uma cópia, e nenhum deles é, sozinho, a fonte da verdade sobre o valor.</p>
+<p>Quando uma nova operação chega, cada participante confere contra o próprio registro e escreve o que aceitou na própria cópia, de acordo com regras pré-estabelecidas. Não há um lugar único ou autoridade única que possamos perguntar se o valor existe. A resposta emerge do estado atual do registro que é mantido pelos participantes.</p>
+
+<p>Na contabilidade, esse tipo de registro costuma ser chamado de <strong>ledger</strong>, ou livro-razão, uma lista de operações que diz quanto cada parte tem. O banco de dados do emissor é um tipo de ledger, e o saldo que ele devolve na resposta é uma linha desse livro.</p>
+<p>Um ledger mantido por muitos participantes, como o da doação, é o que se chama de <strong>registro distribuído</strong>. A tecnologia que mantém um registro assim recebe o nome de <strong>DLT</strong>, a sigla de distributed ledger technology, ou tecnologia de registro distribuído. As DLTs diferem no modo de organizar o registro e na gestão da informação. Algumas guardam as operações em <strong>grafo acíclico dirigido</strong>, ou <strong>DAG</strong>, em que cada operação aponta para as que a antecedem e nenhuma aponta de volta. Outras agrupam as operações em blocos, e cada bloco é "amarrado" ao anterior. É desse encadeamento que vem o nome <strong>blockchain</strong>, uma infraestrutura descentralizada que guarda um banco de dados compartilhado de transações numa rede ponto a ponto de computadores.</p>
+
+<figure class="fig deck-figure" id="do-registro-ao-blockchain" style="width:100%;margin:30px 0">
+<style>
+#do-registro-ao-blockchain .lb-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#do-registro-ao-blockchain .lb-scene text { fill:var(--ink); font-family:var(--font-sans); }
+#do-registro-ao-blockchain .lb-scene .lb-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#do-registro-ao-blockchain .lb-scene .lb-gloss { font-size:13px; fill:var(--ink-dim); }
+#do-registro-ao-blockchain .lb-scene .lb-rel { font-family:var(--font-mono); font-size:11px; font-weight:600; fill:var(--ink-dim); }
+#do-registro-ao-blockchain .lb-hint { display:none; }
+@media(max-width:700px) { #do-registro-ao-blockchain .lb-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #do-registro-ao-blockchain .lb-scene { min-width:0; } #do-registro-ao-blockchain .table-scroll { overflow:visible; } #do-registro-ao-blockchain .lb-hint { display:none; } }
+</style>
+<p class="lb-hint">Deslize o desenho para ver a hierarquia dos termos.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Hierarquia dos termos: ledger, registro distribuído, DLT, blockchain e DAG">
+<svg class="lb-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 384" role="img" aria-labelledby="lb-title lb-desc">
+<title id="lb-title">Do ledger ao blockchain: o que cada termo nomeia e como se relacionam.</title>
+<desc id="lb-desc">Diagrama de cima para baixo. O ledger é a lista de operações. O mesmo ledger com uma cópia em cada participante é o registro distribuído, mantido pela DLT, a família de tecnologias. Dessa família aparecem dois tipos: o blockchain, com operações em blocos encadeados, e o DAG, com operações ligadas às anteriores.</desc>
+<g aria-hidden="true">
+<rect class="obj-system" x="210" y="16" width="300" height="56" rx="6"/>
+<text class="lb-kicker" x="360" y="40" text-anchor="middle">LEDGER</text>
+<text class="lb-gloss" x="360" y="60" text-anchor="middle">a lista de operações</text>
+<path d="M360 72 V104" style="fill:none;stroke:var(--deck-blue);stroke-width:2"/>
+<text class="lb-rel" x="372" y="92">com uma cópia em cada participante</text>
+<rect class="obj-system" x="210" y="104" width="300" height="64" rx="6"/>
+<text class="lb-kicker" x="360" y="130" text-anchor="middle">REGISTRO DISTRIBUÍDO</text>
+<text class="lb-gloss" x="360" y="152" text-anchor="middle">o mesmo ledger</text>
+<path d="M360 168 V200" style="fill:none;stroke:var(--deck-blue);stroke-width:2"/>
+<text class="lb-rel" x="372" y="188">mantido por</text>
+<rect class="obj-system" x="210" y="200" width="300" height="60" rx="6"/>
+<text class="lb-kicker" x="360" y="226" text-anchor="middle">DLT</text>
+<text class="lb-gloss" x="360" y="248" text-anchor="middle">a família de tecnologias</text>
+<path d="M360 260 V288" style="fill:none;stroke:var(--deck-blue);stroke-width:2"/>
+<path d="M195 288 H525" style="fill:none;stroke:var(--deck-blue);stroke-width:2"/>
+<path d="M195 288 V304" style="fill:none;stroke:var(--deck-blue);stroke-width:2"/>
+<path d="M525 288 V304" style="fill:none;stroke:var(--deck-blue);stroke-width:2"/>
+<text class="lb-rel" x="372" y="284">tipos de DLT</text>
+<rect class="obj-system" x="70" y="304" width="250" height="64" rx="6"/>
+<text class="lb-kicker" x="195" y="330" text-anchor="middle">BLOCKCHAIN</text>
+<text class="lb-gloss" x="195" y="352" text-anchor="middle">operações em blocos encadeados</text>
+<rect class="obj-system" x="400" y="304" width="250" height="64" rx="6"/>
+<text class="lb-kicker" x="525" y="330" text-anchor="middle">DAG</text>
+<text class="lb-gloss" x="525" y="352" text-anchor="middle">operações ligadas às anteriores</text>
+</g>
+</svg>
+</div>
+<figcaption>Cada termo nomeia uma coisa diferente: o ledger é a lista, o registro distribuído é essa lista com uma cópia em cada participante, a DLT é a família de tecnologias que a mantém, e blockchain e DAG são dois tipos dessa família.</figcaption>
+</figure>
+
+<div class="activity"><div class="box-label">Atividade 2: o pedido para não aparecer</div>
+<p><strong>Atende ao Objetivo 1.</strong> Em 2011, a organização recebe doações em bitcoin no endereço que divulga. Cada transação enviada a esse endereço fica no registro do bitcoin. A organização tem uma página própria, onde cadastra as doações que recebe, e registros internos de contabilidade. Um doador escreve para a organização: não quer que ninguém saiba que doou, e pede que a doação dele deixe de aparecer.</p>
+<form class="activity-quiz" data-answer="answer-aula-1-1-pedido" id="quiz-aula-1-1-pedido">
+<fieldset class="quiz-question"><legend>O que a organização consegue fazer para atender ao pedido?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-1-pedido" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">Retirar a doação da página e dos registros internos. A transação continua no registro do bitcoin.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-pedido" type="radio" value="b"/><span class="quiz-option-text">Retirar a doação de todos os lugares, inclusive do registro do bitcoin, porque foi o endereço da organização que recebeu a transação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-pedido" type="radio" value="c"/><span class="quiz-option-text">Retirar a doação da página e do registro do bitcoin, deixando de fora só as cópias que outras partes já guardaram.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-pedido" type="radio" value="d"/><span class="quiz-option-text">Não retirar de lugar nenhum, porque a página apenas mostra o que o registro do bitcoin já tem.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-1-pedido"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A página e os registros internos são da organização, e ela decide o que aparece neles. O registro do bitcoin não é dela. A transação que levou a doação continua visível para quem consultar, mesmo que a página deixe de mostrá-la.</p><p>Ter recebido o valor não dá à organização controle sobre o registro do bitcoin. Ela decide o que publica, não o que os outros guardam.</p><p>Não existe uma lista central de onde a transação possa ser apagada, deixando cópias para trás. As cópias não são sobras de uma lista apagada, e sim o registro.</p><p>A página não é um espelho do registro do bitcoin. Ela lista o que a própria organização cadastra, e pode deixar de mostrar uma doação sem que o registro mude.</p></div></details>
+</div>
+
+<h3 id="intro-redes-protocolo">4. Protocolo, consenso e token</h3>
+<p>Todo o ledger do bitcoin está disponível para qualquer um ver. Você pode baixá-lo inteiro, guardar uma cópia e percorrer transação por transação, comparando o que foi feito com o que as regras permitem. Nenhum desses passos pede cadastro ou aprovação de quem opera o ledger. Quando qualquer um pode ler o ledger e qualquer um que aceite as regras pode entrar na manutenção dele, sem pedir admissão a alguém, a rede é uma <strong>blockchain pública não permissionada</strong>. O bitcoin foi a primeira, e não é a única. Cardano, Ethereum e outras redes abertas funcionam sob a mesma lógica, e o que se afirma sobre o ledger do bitcoin, naquilo que depende dessa abertura, se aplica a elas.</p>
+<p>Essa abertura cria um problema imediato. Se qualquer um pode entrar e ninguém pede licença a ninguém, o que faz todos reconhecerem o mesmo histórico? O <strong>protocolo</strong> é o conjunto de regras que os participantes seguem, e ele define o que conta como transação válida, o que o software deve recusar e quanto cada campo pode carregar. Dentro do protocolo fica o <strong>algoritmo de consenso</strong>, a parte que decide qual histórico vale quando aparece mais de um. O protocolo também fixa <strong>parâmetros</strong>, como limites e prazos, e parte deles pode ser alterada sem trocar o software. É ele que responde à pergunta do começo, e a resposta custa caro.</p>
+<p>Manter a rede consome recursos, e quem faz isso precisa de um motivo. Cada uma dessas redes emite o próprio <strong>token nativo</strong>, a moeda que ela mesma cria. O token do Bitcoin é o BTC, o do Ethereum é o ETH e o da Cardano é a ADA. Quem mantém a rede recebe esse token conforme as regras do protocolo.</p>
+<p>O direito de propor bloco também vem do protocolo, e ele depende de um recurso que custa caro ao participante. Na <strong>prova de trabalho</strong>, o participante gasta poder computacional para produzir um resultado que os outros conferem com pouco esforço, e o gasto não volta. Na <strong>prova de participação</strong>, o peso do participante acompanha a quantidade de token comprometida com ele, que pode ser dele ou de quem delegou. Essas duas são as formas mais conhecidas, e não as únicas. Cada rede define no próprio algoritmo de consenso qual recurso dá o direito de propor bloco.</p>
+
+<figure class="fig deck-figure" id="prova-de-trabalho-e-de-participacao" style="width:100%;margin:30px 0">
+<style>
+#prova-de-trabalho-e-de-participacao .pp-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#prova-de-trabalho-e-de-participacao .pp-scene text { fill:var(--ink); }
+#prova-de-trabalho-e-de-participacao .pp-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#prova-de-trabalho-e-de-participacao .pp-label { font-size:16px; font-weight:650; }
+#prova-de-trabalho-e-de-participacao .pp-gloss { font-size:13px; fill:var(--ink-dim); }
+#prova-de-trabalho-e-de-participacao .pp-rel { font-family:var(--font-mono); font-size:11px; font-weight:600; fill:var(--ink-dim); }
+#prova-de-trabalho-e-de-participacao .pp-hint { display:none; }
+@media(max-width:700px) { #prova-de-trabalho-e-de-participacao .pp-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #prova-de-trabalho-e-de-participacao .pp-scene { min-width:0; } #prova-de-trabalho-e-de-participacao .table-scroll { overflow:visible; } #prova-de-trabalho-e-de-participacao .pp-hint { display:none; } }
+</style>
+<p class="pp-hint">Deslize o desenho para comparar os dois mecanismos.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Comparação entre prova de trabalho e prova de participação">
+<svg class="pp-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="pp-title pp-desc">
+<title id="pp-title">Nas duas provas, o direito de propor bloco vem de um recurso que custa caro ao participante.</title>
+<desc id="pp-desc">Duas colunas. Na prova de trabalho, o participante gasta poder computacional, que não volta, e isso dá o direito de propor o próximo bloco. Na prova de participação, o peso do participante acompanha o token comprometido com ele, que pode ser dele ou de quem delegou, e isso dá o mesmo direito.</desc>
+<defs>
+<marker id="pp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+<g aria-hidden="true">
+<text class="pp-kicker" x="42" y="28">PROVA DE TRABALHO</text>
+<circle class="obj-actor" cx="78" cy="58" r="11" style="fill:var(--paper);stroke:var(--ink);stroke-width:3"/>
+<path class="obj-actor" d="M62 92 C65 74 91 74 94 92 M78 69 V90" style="fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round"/>
+<text class="pp-label" x="104" y="66">participante</text>
+<text class="pp-gloss" x="104" y="86">que mantém a rede</text>
+<path d="M182 100 V132" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pp-arrow)"/>
+<text class="pp-rel" x="196" y="120">gasta</text>
+<rect class="obj-system" x="42" y="136" width="280" height="56" rx="6"/>
+<rect x="71" y="155" width="18" height="18" rx="3" style="fill:var(--paper);stroke:var(--ink);stroke-width:2.5"/>
+<path d="M75 151 V155 M85 151 V155 M75 173 V177 M85 173 V177 M67 160 H71 M67 168 H71 M89 160 H93 M89 168 H93" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<text class="pp-label" x="106" y="160">poder computacional</text>
+<text class="pp-gloss" x="106" y="178">que não volta</text>
+<path d="M182 192 V224" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pp-arrow)"/>
+<text class="pp-rel" x="196" y="212">dá o direito</text>
+<rect class="badge-verified" x="42" y="228" width="280" height="56" rx="6"/>
+<rect x="70" y="247" width="20" height="18" rx="3" style="fill:var(--deck-blue-fill);stroke:var(--ink);stroke-width:2.5"/>
+<path d="M70 253 H90" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<text class="pp-label" x="106" y="252">propor o próximo bloco</text>
+<text class="pp-gloss" x="106" y="270">e recebe o token por isso</text>
+<text class="pp-kicker" x="394" y="28">PROVA DE PARTICIPAÇÃO</text>
+<circle class="obj-actor" cx="430" cy="58" r="11" style="fill:var(--paper);stroke:var(--ink);stroke-width:3"/>
+<path class="obj-actor" d="M414 92 C417 74 443 74 446 92 M430 69 V90" style="fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round"/>
+<text class="pp-label" x="456" y="66">participante</text>
+<text class="pp-gloss" x="456" y="86">que mantém a rede</text>
+<path d="M534 100 V132" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pp-arrow)"/>
+<text class="pp-rel" x="548" y="120">conta com</text>
+<rect class="obj-system" x="394" y="136" width="280" height="56" rx="6"/>
+<circle cx="432" cy="164" r="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:2.5"/>
+<circle cx="432" cy="164" r="4" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<text class="pp-label" x="458" y="160">token nativo</text>
+<text class="pp-gloss" x="458" y="178">dele ou de quem delegou</text>
+<path d="M534 192 V224" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pp-arrow)"/>
+<text class="pp-rel" x="548" y="212">dá o direito</text>
+<rect class="badge-verified" x="394" y="228" width="280" height="56" rx="6"/>
+<rect x="422" y="247" width="20" height="18" rx="3" style="fill:var(--deck-blue-fill);stroke:var(--ink);stroke-width:2.5"/>
+<path d="M422 253 H442" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<text class="pp-label" x="458" y="252">propor o próximo bloco</text>
+<text class="pp-gloss" x="458" y="270">e recebe o token por isso</text>
+</g>
+</svg>
+</div>
+<figcaption>Nas duas, o direito de propor bloco vem de um recurso que o participante precisa gastar ou que precisa estar comprometido com ele, e é isso que faz o ataque custar caro, seja o esforço que não volta, seja o token comprometido, que pode ser dele ou de quem delegou.</figcaption>
+</figure>
+
+<p>Os <strong>incentivos</strong> são essas recompensas e esses custos. Burlar as regras custa caro a quem tenta, seja pelo esforço que não volta, seja pelo valor que ele mantém comprometido. Deles depende a resistência do ledger a alterações feitas direto nele, como apagar uma transação ou gastar duas vezes o mesmo valor. Enquanto o algoritmo de consenso for sólido e os incentivos funcionarem, essa resistência se mantém. Ela não existe sozinha, e depende de gente mantendo a rede funcionando.</p>
+
+<figure class="fig deck-figure" id="protocolo-e-operadores" style="width:100%;margin:30px 0">
+<style>
+#protocolo-e-operadores .po-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#protocolo-e-operadores .po-scene text { fill:var(--ink); }
+#protocolo-e-operadores .po-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#protocolo-e-operadores .po-label { font-size:16px; font-weight:700; }
+#protocolo-e-operadores .po-gloss { font-size:13px; fill:var(--ink-dim); }
+#protocolo-e-operadores .po-rel { font-family:var(--font-mono); font-size:11px; font-weight:600; fill:var(--ink-dim); }
+#protocolo-e-operadores .po-hint { display:none; }
+@media(max-width:700px) { #protocolo-e-operadores .po-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #protocolo-e-operadores .po-scene { min-width:0; } #protocolo-e-operadores .table-scroll { overflow:visible; } #protocolo-e-operadores .po-hint { display:none; } }
+</style>
+<p class="po-hint">Deslize o desenho para ver a relação inteira.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="O protocolo contém o algoritmo de consenso e os parâmetros, emite o token nativo e é seguido pelos operadores, que mantêm o ledger">
+<svg class="po-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440" role="img" aria-labelledby="po-title po-desc">
+<title id="po-title">O protocolo contém o algoritmo de consenso e os parâmetros, emite o token nativo e é seguido pelos operadores.</title>
+<desc id="po-desc">No alto, a caixa do protocolo reúne as regras que os participantes seguem e contém, dentro dela, o algoritmo de consenso, que decide qual histórico vale, e os parâmetros, que a governança altera. Abaixo, três operadores ligados ao protocolo por setas que dizem que eles seguem essas regras. À direita, uma seta sai do protocolo e traz o token nativo que ele emite, e o token chega aos operadores como incentivo. Mais abaixo, o ledger, ligado aos três operadores por setas que dizem que cada um mantém o ledger.</desc>
+<defs>
+<marker id="po-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+<g aria-hidden="true">
+<rect class="obj-system" x="40" y="16" width="640" height="136" rx="8"/>
+<text class="po-kicker" x="60" y="42">PROTOCOLO</text>
+<text class="po-gloss" x="660" y="42" text-anchor="end">as regras que os participantes seguem</text>
+<rect class="obj-system" x="60" y="50" width="330" height="90" rx="6"/>
+<text class="po-label" x="225" y="82" text-anchor="middle">algoritmo de consenso</text>
+<text class="po-gloss" x="225" y="104" text-anchor="middle">decide qual histórico vale</text>
+<rect class="obj-system" x="410" y="50" width="250" height="90" rx="6"/>
+<text class="po-label" x="535" y="82" text-anchor="middle">parâmetros</text>
+<text class="po-gloss" x="535" y="104" text-anchor="middle">alterados pela governança</text>
+<text class="po-kicker" x="20" y="296">OPERADORES</text>
+<text class="po-kicker" x="20" y="312">DA REDE</text>
+<circle class="obj-network" cx="150" cy="300" r="24"/>
+<circle class="obj-network" cx="300" cy="300" r="24"/>
+<circle class="obj-network" cx="450" cy="300" r="24"/>
+<path d="M150 276 V156" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#po-arrow)"/>
+<path d="M300 276 V156" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#po-arrow)"/>
+<path d="M450 276 V156" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#po-arrow)"/>
+<text class="po-rel" x="172" y="220">seguem o protocolo</text>
+<rect class="obj-system" x="548" y="268" width="152" height="64" rx="8"/>
+<circle cx="566" cy="292" r="9" style="fill:var(--paper);stroke:var(--ink);stroke-width:2.5"/>
+<circle cx="566" cy="292" r="3.5" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<text class="po-kicker" x="584" y="288">TOKEN NATIVO</text>
+<text class="po-gloss" x="584" y="308">BTC · ETH · ADA</text>
+<path d="M630 152 V264" style="fill:none;stroke:var(--deck-blue);stroke-width:2;stroke-dasharray:6 5" marker-end="url(#po-arrow)"/>
+<text class="po-rel" x="642" y="210">emite</text>
+<path d="M548 300 H478" style="fill:none;stroke:var(--deck-blue);stroke-width:2;stroke-dasharray:6 5" marker-end="url(#po-arrow)"/>
+<text class="po-rel" x="519" y="290" text-anchor="middle">incentivo</text>
+<rect class="obj-system" x="100" y="370" width="420" height="54" rx="6"/>
+<text class="po-kicker" x="310" y="394" text-anchor="middle">LEDGER</text>
+<text class="po-gloss" x="310" y="414" text-anchor="middle">o histórico que cada operador mantém</text>
+<path d="M150 324 V366" style="fill:none;stroke:var(--ink-dim);stroke-width:2" marker-end="url(#po-arrow)"/>
+<path d="M300 324 V366" style="fill:none;stroke:var(--ink-dim);stroke-width:2" marker-end="url(#po-arrow)"/>
+<path d="M450 324 V366" style="fill:none;stroke:var(--ink-dim);stroke-width:2" marker-end="url(#po-arrow)"/>
+<text class="po-rel" x="330" y="356">mantêm</text>
+</g>
+</svg>
+</div>
+<figcaption>O protocolo reúne as regras que a rede segue. O algoritmo de consenso é a parte dele que decide qual histórico vale, e os parâmetros são a parte que a governança pode alterar. O protocolo emite o token nativo, que chega aos operadores como incentivo, e são eles que mantêm o ledger.</figcaption>
+</figure>
+
+<div class="activity"><div class="box-label">Atividade 3: o que os dois episódios têm em comum</div>
+<p><strong>Atende ao Objetivo 1.</strong> Na Cardano, em novembro de 2025, um bloco carregava um dado que uma versão do software tratava como inválido e outra aceitava, e por horas a rede teve dois históricos. No Bitcoin, a disputa sobre o limite de tamanho de bloco terminou em dois históricos, e cada um seguiu com as transações que aceitava. Nos dois episódios, uma transação que existia no histórico de um lado podia não existir no outro.</p>
+<form class="activity-quiz" data-answer="answer-aula-1-1-episodios" id="quiz-aula-1-1-episodios">
+<fieldset class="quiz-question"><legend>O que os dois episódios têm em comum?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-1-episodios" type="radio" value="a" data-correct="true"/><span class="quiz-option-text">Em ambos, o histórico que fica é o que os operadores aceitam, e o que difere é o recurso que encarece um histórico alternativo, o trabalho ou a participação.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-episodios" type="radio" value="b"/><span class="quiz-option-text">Em ambos, o ledger guarda um registro das transações recusadas, e a rede marcou a inválida nesse registro.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-episodios" type="radio" value="c"/><span class="quiz-option-text">Em ambos, basta que a maioria dos computadores ligados à rede recuse a transação, porque cada nó conta um voto.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-episodios" type="radio" value="d"/><span class="quiz-option-text">Em ambos, uma entidade que administra a rede decidiu qual histórico manter, e os operadores aplicaram a decisão.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-1-episodios"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>O que é comum é que a transação deixa de estar no histórico quando outro histórico passa a ser aceito, e não quando alguém a apaga. O que difere é o recurso que encarece produzir esse outro histórico: o trabalho que não volta em uma rede, o peso comprometido na outra.</p><p>Não existe um registro de transações recusadas a ser corrigido. O ledger guarda o que foi aceito, e o que muda é qual conjunto de blocos os operadores reconhecem.</p><p>Um computador ligado à rede não vale como um participante, e a contagem de máquinas não soma poder de decisão. O peso de cada um vem do recurso que o protocolo conta, não do número de nós.</p><p>Também não houve uma entidade que escolhesse o histórico e fosse obedecida. Nos dois episódios, quem passou a reconhecer outro histórico foram os operadores.</p></div></details>
+</div>
+
+<h3 id="intro-redes-regra-fora-do-ledger">5. A regra fora do ledger</h3>
+<p>Conferir o ledger responde se cada transação seguiu as regras, e não quais regras valem a partir de agora. Essa segunda pergunta não tem resposta dentro do ledger, porque a regra não é uma linha dele. Ela vive no protocolo, no software que cada participante instala e nos parâmetros que a rede ajusta sem trocar o software. Mudar uma regra, portanto, não é escrever uma transação. É uma decisão tomada fora do ledger, entre os participantes, e que só passa a valer quando eles a aceitam, seja instalando uma versão nova, seja aplicando um parâmetro novo pela governança da rede. Quando essa decisão é contestada, quem responde não é o ledger.</p>
+<p>Um projeto chamado The DAO, em 2016, rodava sobre o Ethereum e tinha levantado dinheiro de muita gente, guardado em um contrato que se administrava sozinho. Alguém encontrou uma falha nesse código e retirou uma quantia grande de ether. As transações tinham seguido as regras, e não havia uma entrada que desfizesse o que já estava no ledger. A rede decidiu reverter o efeito daquelas transações, e a reversão não foi escrita no ledger. Ela veio de uma versão do software que os operadores concordaram em rodar, e essa versão passou a reconhecer outro histórico. Quem não concordou ficou com o ledger original, e as duas redes seguiram existindo, como Ethereum e Ethereum Classic.</p>
+<p>A discussão no Bitcoin durou anos, envolveu empresas e desenvolvedores conhecidos, e era sobre um número. O protocolo tinha, desde o começo, um limite para o tamanho de cada bloco, e esse limite segurava o volume de transações que a rede aceitava. Uma parte dos participantes queria aumentar o limite, e outra queria mantê-lo. Nenhuma linha do ledger podia decidir esse número, porque ele estava no software e não no histórico. Uma proposta anterior, chamada Bitcoin Classic, previa um aumento menor, não reuniu operadores suficientes e não mudou o ledger de ninguém. A mudança que vingou foi feita em outra versão do software, e quem a instalou passou a aceitar blocos que os demais recusavam. O ledger se dividiu, e o Bitcoin Cash nasceu com o limite maior.</p>
+<p>Na Cardano, em novembro de 2025, quase ninguém escolheu discordar. Um bug no nó aceitou um bloco com um dado que uma versão do software tratava como inválido e outra tratava como válido. Por horas, partes da rede consideraram históricos diferentes, e a mesma transação aparecia em um e não no outro. Duas versões do mesmo software discordavam sobre o que era um dado aceitável, e o ledger não tinha como arbitrar. A rede voltou a um histórico só quando os operadores atualizaram o software, e a convergência aconteceu fora do ledger.</p>
+<p>Nos três episódios o ledger se dividiu em dois históricos, e uma divisão assim é um <strong>fork</strong>. Em cada caso, o ledger fez o que o consenso manda fazer com as regras que tinha, e a verdade sobre o dado acabou sendo decidida por quem roda o software. O consenso decide o que entra enquanto as regras são as mesmas. Qual regra vale, e a partir de quando, se decide fora do ledger. Onde a rede tem um processo de governança, é ele que recebe esse tipo de decisão. Onde não tem, a decisão sai do que os operadores combinam entre si, e o resultado depende de quantos aderem. Quando essa decisão está repartida entre os operadores, e não concentrada em um escritório, a rede é <strong>descentralizada</strong>.</p>
+
+<figure class="fig deck-figure" id="fork-de-um-historico" style="width:100%;margin:30px 0">
+<style>
+#fork-de-um-historico .fk-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#fork-de-um-historico .fk-scene text { fill:var(--ink); }
+#fork-de-um-historico .fk-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#fork-de-um-historico .fk-gloss { font-size:13px; fill:var(--ink-dim); }
+#fork-de-um-historico .fk-rel { font-family:var(--font-mono); font-size:11px; font-weight:600; fill:var(--ink-dim); }
+#fork-de-um-historico .fk-hint { display:none; }
+@media(max-width:700px) { #fork-de-um-historico .fk-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #fork-de-um-historico .fk-scene { min-width:0; } #fork-de-um-historico .table-scroll { overflow:visible; } #fork-de-um-historico .fk-hint { display:none; } }
+</style>
+<p class="fk-hint">Deslize o desenho para ver a divisão inteira.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Um histórico comum se divide em dois quando os participantes passam a aplicar regras diferentes">
+<svg class="fk-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="fk-title fk-desc">
+<title id="fk-title">A decisão sobre a regra vem de fora do ledger e separa o histórico em dois.</title>
+<desc id="fk-desc">Uma seta desce de fora do ledger e traz a decisão sobre a regra, que chega ao ponto em que o histórico se separa. Desse ponto saem dois ramos. O ramo de cima reúne quem instalou a versão nova do software, com as regras novas, e o ramo de baixo reúne quem ficou com a versão anterior. Os dois ramos começam no mesmo histórico.</desc>
+<defs>
+<marker id="fk-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+<g aria-hidden="true">
+<path d="M250 16 V156" style="fill:none;stroke:var(--deck-blue);stroke-width:2;stroke-dasharray:6 5" marker-end="url(#fk-arrow)"/>
+<text class="fk-rel" x="262" y="40">decisão tomada fora do ledger</text>
+<text class="fk-kicker" x="30" y="140">O MESMO HISTÓRICO</text>
+<rect class="obj-system" x="30" y="152" width="48" height="36" rx="4"/>
+<rect class="obj-system" x="92" y="152" width="48" height="36" rx="4"/>
+<rect class="obj-system" x="154" y="152" width="48" height="36" rx="4"/>
+<path d="M78 170 H92 M140 170 H154 M202 170 H250" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<path d="M250 170 L296 122 M250 170 L296 218" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<rect class="obj-system" x="296" y="104" width="52" height="36" rx="4"/>
+<rect class="obj-system" x="360" y="104" width="52" height="36" rx="4"/>
+<rect class="obj-system" x="424" y="104" width="52" height="36" rx="4"/>
+<path d="M348 122 H360 M412 122 H424" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<rect class="obj-system" x="296" y="200" width="52" height="36" rx="4"/>
+<rect class="obj-system" x="360" y="200" width="52" height="36" rx="4"/>
+<rect class="obj-system" x="424" y="200" width="52" height="36" rx="4"/>
+<path d="M348 218 H360 M412 218 H424" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<text class="fk-rel" x="488" y="126">quem instalou a versão nova</text>
+<text class="fk-rel" x="488" y="222">quem ficou com a anterior</text>
+<text class="fk-rel" x="300" y="176">a partir daqui, regras diferentes</text>
+</g>
+</svg>
+</div>
+<figcaption>Um histórico comum continua em dois quando as regras que cada lado aplica deixam de ser as mesmas. A decisão que separa os dois é tomada fora do ledger, e cada lado segue válido para quem aplica as suas regras.</figcaption>
+</figure>
+
+
+
+<h3 id="intro-redes-onde-pede-licenca">6. Onde a rede pede licença</h3>
+<p>Uma rede descentralizada entrega a decisão sobre as regras a quem participa dela, e cada rede define quem participa e para quê. Por isso, a mesma pessoa pode ser aceita em uma função e barrada em outra.</p>
+<p>Você consegue conferir o ledger de uma rede pública sem pedir autorização a ninguém, desde que consiga se conectar à rede. Para enviar uma transação, um usuário precisa de uma carteira com saldo e da chave que autoriza o gasto. Para produzir o bloco que registra essa transação, precisa operar a rede nas condições que ela define. São três pedidos diferentes, e a resposta de um não vale para os outros. Quando alguém diz que uma rede é aberta, vale perguntar aberta para qual função.</p>
+<p>Ler o ledger e exercer as funções de manutenção são decisões separadas, e as palavras costumam ser usadas como se fossem uma só. Quem consegue ler o ledger separa as redes públicas das privadas. Quem pode exercer as funções de manutenção, como validar e produzir o histórico, separa as redes não permissionadas das permissionadas.</p>
+<p>Uma rede <strong>permissionada</strong> define, por um processo de admissão, quem pode exercer essas funções. O grupo admitido pode reunir organizações independentes em vez de uma só empresa. Uma rede <strong>não permissionada</strong> não exige aprovação institucional prévia para as funções que mantém abertas, e continua sujeita às regras do protocolo, porque enviar uma transação não autoriza gastar recurso alheio.</p>
+
+
+<figure class="fig deck-figure" id="permissoes-por-funcao" style="width:100%;margin:30px 0">
+<style>
+#permissoes-por-funcao .pf-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#permissoes-por-funcao .pf-scene text { fill:var(--ink); }
+#permissoes-por-funcao .pf-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#permissoes-por-funcao .pf-label { font-size:16px; font-weight:650; }
+#permissoes-por-funcao .pf-gloss { font-size:13px; fill:var(--ink-dim); }
+#permissoes-por-funcao .pf-rel { font-family:var(--font-mono); font-size:11px; font-weight:600; fill:var(--ink-dim); }
+#permissoes-por-funcao .pf-hint { display:none; }
+@media(max-width:700px) { #permissoes-por-funcao .pf-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #permissoes-por-funcao .pf-scene { min-width:0; } #permissoes-por-funcao .table-scroll { overflow:visible; } #permissoes-por-funcao .pf-hint { display:none; } }
+</style>
+<p class="pf-hint">Deslize o desenho para ver as três funções.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="As três funções de uma rede, cada uma com a sua condição de entrada">
+<svg class="pf-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" role="img" aria-labelledby="pf-title pf-desc">
+<title id="pf-title">O mesmo participante encontra três funções, e cada uma tem a sua condição.</title>
+<desc id="pf-desc">À esquerda, um participante. Três setas partem dele para três caixas. O primeiro diz ler o ledger, que pode ser público ou restrito. O segundo diz enviar uma transação, que exige a chave que autoriza. O terceiro diz validar e produzir blocos, e a condição é dada pelas regras e pela admissão. Todas as caixas levam ao ledger.</desc>
+<defs>
+<marker id="pf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--deck-blue)"/></marker>
+</defs>
+<g aria-hidden="true">
+<circle class="obj-actor" cx="44" cy="158" r="12" style="fill:var(--paper);stroke:var(--ink);stroke-width:3"/>
+<path class="obj-actor" d="M26 196 C29 176 59 176 62 196 M44 170 V192" style="fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round"/>
+<text class="pf-rel" x="44" y="216" text-anchor="middle">participante</text>
+<rect class="obj-system" x="190" y="46" width="240" height="56" rx="6"/>
+<text class="pf-label" x="310" y="70" text-anchor="middle">ler o ledger</text>
+<text class="pf-gloss" x="310" y="90" text-anchor="middle">pode ser público ou restrito</text>
+<rect class="obj-system" x="190" y="142" width="240" height="56" rx="6"/>
+<text class="pf-label" x="310" y="166" text-anchor="middle">enviar uma transação</text>
+<text class="pf-gloss" x="310" y="186" text-anchor="middle">exige a chave que autoriza</text>
+<rect class="obj-system" x="190" y="238" width="240" height="56" rx="6"/>
+<text class="pf-label" x="310" y="262" text-anchor="middle">validar e produzir blocos</text>
+<text class="pf-gloss" x="310" y="282" text-anchor="middle">as regras e a admissão decidem</text>
+<path d="M66 154 L186 80" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pf-arrow)"/>
+<path d="M66 164 H186" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pf-arrow)"/>
+<path d="M66 176 L186 258" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pf-arrow)"/>
+<rect class="obj-system" x="486" y="120" width="214" height="100" rx="6"/>
+<text class="pf-kicker" x="593" y="152" text-anchor="middle">LEDGER</text>
+<text class="pf-gloss" x="593" y="184" text-anchor="middle">o histórico da rede</text>
+<path d="M434 74 L482 140" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pf-arrow)"/>
+<path d="M434 170 H482" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pf-arrow)"/>
+<path d="M434 266 L482 200" style="fill:none;stroke:var(--deck-blue);stroke-width:2" marker-end="url(#pf-arrow)"/>
+</g>
+</svg>
+</div>
+<figcaption>O mesmo participante encontra três funções, e cada uma tem a sua condição. A leitura pode ser pública enquanto a validação está restrita, e a chave que autoriza uma transação não admite ninguém a produzir blocos.</figcaption>
+</figure>
+
+<p>Bitcoin, Ethereum e Cardano são exemplos de blockchains públicas não permissionadas, e nelas qualquer um lê o ledger e a validação fica aberta a quem aceite as regras e tenha os recursos que elas exigem. Consórcios de empresas costumam montar redes privadas e permissionadas com ferramentas como Hyperledger Fabric e Hyperledger Besu, e nelas só os membros leem o ledger e participam da validação. Existe também a combinação pública e permissionada, que aparece na Hedera: o ledger é aberto à leitura, e a rede é governada por um conselho de empresas que decide quem opera os nós. Alguns casos ficam entre os dois lados. No XRP Ledger e no Stellar, qualquer um pode rodar um validador, e o peso dele depende de estar nas listas de confiança dos outros participantes, e é por isso que parte da literatura chama essas redes de federadas.</p>
+
+<figure class="fig deck-figure" id="duas-formas-de-rede" style="width:100%;margin:30px 0">
+<style>
+#duas-formas-de-rede .rn-scene { display:block; width:100%; min-width:620px; height:auto; font-family:var(--font-sans); }
+#duas-formas-de-rede .rn-scene text { fill:var(--ink); }
+#duas-formas-de-rede .rn-kicker { font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em; fill:var(--ink-dim); }
+#duas-formas-de-rede .rn-label { font-size:16px; font-weight:650; }
+#duas-formas-de-rede .rn-gloss { font-size:13px; fill:var(--ink-dim); }
+#duas-formas-de-rede .rn-rel { font-family:var(--font-mono); font-size:11px; font-weight:600; fill:var(--ink-dim); }
+#duas-formas-de-rede .rn-hint { display:none; }
+@media(max-width:700px) { #duas-formas-de-rede .rn-hint { display:block; font:14px var(--font-sans); color:var(--ink-dim); } }
+@media print { #duas-formas-de-rede .rn-scene { min-width:0; } #duas-formas-de-rede .table-scroll { overflow:visible; } #duas-formas-de-rede .rn-hint { display:none; } }
+</style>
+<p class="rn-hint">Deslize o desenho para ver as combinações.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Quadro das combinações entre leitura do ledger e validação">
+<svg class="rn-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="rn-title rn-desc">
+<title id="rn-title">Uma rede pode ser pública e permissionada ao mesmo tempo.</title>
+<desc id="rn-desc">Quadro de quatro combinações. Com leitura livre e validação por regra, destacado no quadro, ficam Bitcoin, Ethereum, Cardano, Solana, Avalanche e Sui. Com leitura livre e validação por admissão ficam Hedera, Energy Web e VeChain. Com leitura restrita e validação por admissão ficam os consórcios de empresas com Hyperledger Fabric, Besu e Corda. A combinação de leitura restrita com validação por regra não tem uso corrente.</desc>
+<g aria-hidden="true">
+<rect x="384" y="66" width="296" height="127" rx="6" style="fill:var(--deck-blue-fill);stroke:none"/>
+<path d="M380 60 V330" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<path d="M80 195 H680" style="fill:none;stroke:var(--rule);stroke-width:1.5"/>
+<text class="rn-rel" x="380" y="48" text-anchor="middle">validação por regra</text>
+<text class="rn-rel" x="380" y="350" text-anchor="middle">validação por admissão</text>
+<text class="rn-rel" x="88" y="186" text-anchor="start">leitura restrita</text>
+<text class="rn-rel" x="672" y="186" text-anchor="end">leitura livre</text>
+<text class="rn-label" x="230" y="105" text-anchor="middle">privada e não permissionada</text>
+<text class="rn-gloss" x="230" y="127" text-anchor="middle">não tem uso corrente</text>
+<text class="rn-label" x="530" y="105" text-anchor="middle">pública e não permissionada</text>
+<text class="rn-gloss" x="530" y="127" text-anchor="middle">Bitcoin, Ethereum, Cardano</text>
+<text class="rn-gloss" x="530" y="145" text-anchor="middle">Solana, Avalanche, Sui</text>
+<text class="rn-label" x="230" y="243" text-anchor="middle">privada e permissionada</text>
+<text class="rn-gloss" x="230" y="265" text-anchor="middle">consórcios de empresas</text>
+<text class="rn-gloss" x="230" y="283" text-anchor="middle">com Hyperledger Fabric, Besu e Corda</text>
+<text class="rn-label" x="530" y="243" text-anchor="middle">pública e permissionada</text>
+<text class="rn-gloss" x="530" y="265" text-anchor="middle">Hedera, Energy Web, VeChain</text>
+</g>
+</svg>
+</div>
+<figcaption>Ler e validar são decisões separadas. O quadrante destacado reúne as redes públicas e não permissionadas. Nas públicas e permissionadas, quem opera os nós é admitido por um conselho ou por uma fundação, como na Hedera, na Energy Web e na VeChain.</figcaption>
+</figure>
+
+<p>Numa rede não permissionada, o operador que não gosta de uma transação não consegue recusá-la sozinho. Ele pode parar de participar e pode dizer o que pensa, e a transação entra no ledger do mesmo jeito, porque os outros operadores seguem as mesmas regras. Quando nenhum deles consegue barrar sozinho o que as regras aceitam, a rede tem alguma <strong>resistência à censura</strong>, e ela dura enquanto o algoritmo de consenso e os incentivos funcionarem. Isso vale para uma transação que você assinaria e para uma que você gostaria de ver barrada, e a rede não tem como distinguir as duas. Para barrar uma transação, um operador depende dos outros aceitarem mudar as regras, e essa mudança é uma decisão entre os participantes, que pode dividir a rede.</p>
+
+<div class="activity"><div class="box-label">Atividade 4: o pedido de garantia</div>
+<p><strong>Atende aos Objetivos 2 e 3.</strong> Suponha que uma grande empresa de tecnologia procure a Cardano Foundation, a organização sem fins lucrativos que apoia o desenvolvimento da rede Cardano, para começar a operar um validador da rede. A empresa promete trazer muitos usuários e quer uma garantia de que o validador vai produzir blocos.</p>
+<form class="activity-quiz" data-answer="answer-aula-1-1-garantia" id="quiz-aula-1-1-garantia">
+<fieldset class="quiz-question"><legend>O que a fundação pode garantir?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="q-aula-1-1-garantia" type="radio" value="a"/><span class="quiz-option-text">Que o validador entra na rede, porque o pedido traz muitos usuários e a fundação apoia o crescimento da rede.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-garantia" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Ajuda na operação e no cumprimento das regras, e não a entrada, porque produzir blocos depende de cumprir as regras e do token que o operador compromete.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-garantia" type="radio" value="c"/><span class="quiz-option-text">Que ninguém vai conseguir bloquear o validador, porque a rede é pública.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="q-aula-1-1-garantia" type="radio" value="d"/><span class="quiz-option-text">Uma autorização assinada pela fundação, sem a qual o validador não entra.</span><span class="quiz-verdict"></span></label>
+</div><p aria-live="polite" class="quiz-question-feedback"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p aria-live="polite" class="quiz-status" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-1-1-garantia"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>A fundação apoia o crescimento da rede e não controla quem entra nela. A promessa de usuários não muda isso. A validação é não permissionada: entra quem cumpre as regras e compromete o token, e não quem foi autorizado por alguém. O que ela pode oferecer é ajuda técnica e orientação sobre as regras.</p><p>Participar do desenvolvimento e querer mais usuários não dão poder de admissão. O software é o mesmo para todos, e o que faz um bloco ser aceito são os outros operadores aplicando as regras.</p><p>Nenhum operador sozinho bloqueia um validador que cumpre as regras, e isso não é a mesma coisa que garantir que ninguém nunca consiga. As regras podem mudar, e mudar as regras é uma decisão entre os participantes.</p><p>Não existe autorização da fundação como etapa do protocolo. Uma assinatura dela não seria reconhecida pelos outros operadores, porque a entrada não depende de aprovação institucional.</p></div></details>
+</div>
+
 <div class="closing"><h3>O que aprendemos</h3>
+<p>Nesta aula, você partiu de um pagamento recusado e chegou ao que uma rede blockchain pública garante, e ao que ela deixa em aberto. No percurso:</p>
 <ul>
-<li>A aplicação consulta dados por serviços de acesso, que podem usar indexadores para organizar informações da rede. Uma falha nesse caminho não demonstra, sozinha, uma falha da rede inteira.</li>
-<li>Uma transação propõe uma operação. O recebimento pelo serviço de submissão e a inclusão em um bloco são etapas distintas, que a aplicação precisa acompanhar.</li>
-<li>Os nós verificam transações e blocos segundo o protocolo. O histórico da blockchain permite reconstruir o estado do ledger.</li>
-<li>A interface e os dados privados continuam precisando de serviços próprios. Uma mudança na tela não dispensa autorizações da rede nem apaga registros já publicados.</li>
+<li>um intermediário executa uma função real e pode condicioná-la; o registro de uma relação pode sair do controle dele e passar a ser mantido por muitos participantes, sem que isso elimine todo intermediário;</li>
+<li>uma blockchain pública não permissionada deixa qualquer um ler o ledger e conferir cada operação contra as regras do protocolo, e o que sustenta esse arranjo é condicional, porque depende do algoritmo de consenso e dos incentivos que vêm do token nativo;</li>
+<li>conferir o ledger não decide qual regra vale, porque a regra vive no protocolo, no software e nos parâmetros, e a decisão sobre ela acontece fora do ledger, entre os participantes. Quando a discordância não se resolve, o histórico se divide, e uma divisão assim é um fork;</li>
+<li>leitura, envio de transações e participação na validação são permissões separadas, e a resistência à censura cobre o que as regras aceitam, sem distinguir a causa de quem envia;</li>
 </ul></div>
 
-<div class="bridge"><h3>Próxima aula</h3><p>Uma operação pode chegar a um nó e ainda assim ser recusada. Na próxima aula, veremos como o software separa a comunicação com outros nós, a escolha da cadeia e a verificação das mudanças no ledger. Isso permite investigar essas etapas sem confundir um problema de consulta com uma falha na aceitação das operações.</p></div>
+<div class="sp-box note"><span class="sp-col-title">Antes de seguir</span><p>Você deve conseguir fazer duas coisas: apontar quem fica entre você e o destinatário em um serviço que usa, e dizer onde está a regra que a rede aplica e o que precisa acontecer para que ela mude.</p></div>
+
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-1-2">Aula 1.2: Blockchains: história e computação descentralizada</a>. Como uma rede sem administrador central decide qual gasto vale e impede que o mesmo recurso seja usado duas vezes por partes que não confiam umas nas outras?</p></div>

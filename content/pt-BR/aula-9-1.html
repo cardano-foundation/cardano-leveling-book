@@ -1,0 +1,166 @@
+---
+title: Identidade e quantidade
+map_title: Identidade e quantidade
+summary: 'O ativo nativo no valor da saída, o par policy ID e asset name como identidade, e a quantidade que não está no nome.'
+---
+
+<div class="objectives"><div class="box-label">Objetivos</div><p>Esperamos que, ao final desta aula, você seja capaz de:</p><ol class="objective-list">
+<li>distinguir um ativo nativo, que o ledger contabiliza no valor de uma saída, de um nome escrito em metadata;</li>
+<li>explicar por que o par policy ID e asset name define a identidade do ativo e o que muda quando um dos dois muda;</li>
+<li>ler asset names como bytes e decidir quando dois saldos pertencem ao mesmo ativo.</li>
+</ol></div>
+<div class="prereq"><div class="box-label">Antes de começar</div><p>Retome o consumo de saídas na <a href="#aula-3-1">Aula 3.1</a>, a autorização por chaves no <a href="#modulo-7">módulo 7</a> e a unidade e a escala definidas na <a href="#aula-8-1">Aula 8.1</a>. Um nome escrito em metadata não é um ativo, e essa diferença muda o que você consegue contar.</p><div class="guide-q"><span class="guide-q-label">Pergunta-guia</span><p>Se dois ativos aparecem com o mesmo nome em uma interface, quando o ledger os trata como o mesmo ativo?</p></div></div>
+
+<h3 id="aula-9-1-nativo">1. Um token que o ledger contabiliza</h3>
+<p>Um ativo nativo é um ativo que o ledger consegue representar no valor de uma saída. Ele não precisa de um contrato que mantenha saldos e implemente a transferência. A quantidade aparece no mesmo campo que carrega ADA, e mover o ativo é mover a saída que o contém.</p>
+<p>Em redes que resolvem tudo por contrato, um token é um programa com uma estrutura própria de saldos, e transferir é chamar esse programa. Na Cardano, o token é nativo justamente porque nada disso é necessário: o ledger já sabe somar e mover quantidades que estão no valor.</p>
+<p>Nativo não quer dizer igual a ADA. ADA paga taxa, compõe depósitos e participa de staking e governança. Um ativo nativo faz parte do valor e só isso. O que uma unidade representa, quem pode emiti-la e para que serve são decisões tomadas fora do protocolo.</p>
+<p>Um ativo nativo também não é metadata. Publicar o nome de um token em metadata registra uma declaração sobre aquela transação. Não cria unidade nenhuma, porque a metadata não entra no valor das saídas.</p>
+
+<div class="activity"><div class="box-label">Atividade 1: o que a metadata criou</div>
+<p>Atende ao Objetivo 1. Um fornecedor publica uma transação com metadata contendo <code>TOKEN 1000</code> e envia o endereço da transação. Um painel da empresa passa a exibir “1.000 TOKEN” para os clientes.</p>
+<form class="activity-quiz" id="quiz-aula-9-1-metadata" data-answer="answer-aula-9-1-metadata">
+<fieldset class="quiz-question"><legend>O que o ledger registra depois dessa transação?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-9-1-metadata" type="radio" value="a"/><span class="quiz-option-text">Mil unidades do ativo, porque a transação foi assinada e incluída.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-1-metadata" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Nenhuma unidade do ativo: a metadata registra a declaração, e ativos aparecem apenas no valor das saídas.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-1-metadata" type="radio" value="c"/><span class="quiz-option-text">Mil unidades bloqueadas, que passam a existir quando a policy for publicada.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-1-metadata" type="radio" value="d"/><span class="quiz-option-text">Não é possível responder sem consultar o explorador de blocos.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-9-1-metadata"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. A metadata é um anexo da transação, e o valor das saídas continua sem aquele ativo. A opção A confunde declaração com contabilidade, que é o erro mais comum ao ver um nome publicado. A opção C inventa um estado intermediário que o ledger não tem: ou a quantidade está no valor, ou não está. A opção D parece prudente e não é, porque a resposta está na estrutura da transação, não em um detalhe de interface.</p>
+</div></details>
+</div>
+
+<h3 id="aula-9-1-identidade">2. O par que define a identidade</h3>
+<p>Um ativo é identificado por dois valores: o policy ID e o asset name. O policy ID é o hash de 28 bytes da minting policy, normalmente exibido como 56 caracteres hexadecimais. O emissor escolhe o asset name; o policy ID vem do script que vai autorizar a criação e a destruição daquele ativo.</p>
+<p>O asset name é escolhido pelo emissor. Junto com o policy ID, ele forma a identidade. Todos os tokens sob a mesma política e o mesmo nome são fungíveis entre si, sem diferença entre uma unidade e outra. Um NFT usa a mesma estrutura, com um nome único e uma única unidade emitida.</p>
+<p>É por isso que dois ativos com o mesmo nome visível podem ser ativos diferentes. O ícone e o nome que a carteira mostra são uma convenção da interface, escolhida a partir do que alguém publicou em metadata. A identidade está no par, e é o par que o ledger usa para somar ou separar saldos.</p>
+<pre data-python-runner="true" data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1" data-exercise-id="multiasset-policy-identity" data-exercise-version="1"><code class="language-python">from pycardano import ScriptHash, AssetName, Asset, MultiAsset
+
+p1 = ScriptHash(bytes.fromhex("b42438993a121732d88cf0719ef8a895953e5cd686c48782bccec209"))
+p2 = ScriptHash(bytes.fromhex("d3b22f481e20b76f395e04df54fc7e480c385cdc83f9b99412d295dd"))
+nome = AssetName(b"TOKEN")
+minusculo = AssetName(b"token")
+saldo = MultiAsset({p1: Asset({nome: 50, minusculo: 3}), p2: Asset({nome: 7})})
+for politica, ativos in saldo.items():
+    for nome_do_ativo, quantidade in ativos.items():
+        print(politica.payload.hex(), nome_do_ativo.payload.hex(), quantidade)
+print("CBOR:", saldo.to_cbor_hex())
+</code></pre>
+<p>A saída mostra três identidades distintas. Há 50 unidades de TOKEN e 3 de token sob <code>b42438993a12…</code>, e 7 de TOKEN sob <code>d3b22f481e20…</code>. Criar esse objeto em Python descreve um valor; emitir as unidades no ledger exige uma transação de mint autorizada pela política.</p>
+<!-- Workshop objects/native-asset.svg, revision f4536110de13ab69c1b42311b823f84afdc2b6f7. Reuse the asset silhouette; omit quantity because this comparison concerns identity. Use abbreviated policy IDs from the executable example, not symbolic aliases. -->
+<figure class="fig deck-figure m1-icon-pass" data-visual-revision="f4536110de13ab69c1b42311b823f84afdc2b6f7"><div class="table-scroll" tabindex="0" role="region" aria-label="Comparação de identidade por policy ID e bytes do nome"><svg style="width:100%;min-width:680px" aria-label="TOKEN e token pertencem à política com ID iniciado em b42438993a12, mas têm bytes diferentes. Outro TOKEN tem o mesmo nome sob a política com ID iniciado em d3b22f481e20. As três identidades são diferentes; a comparação não representa uma transferência." role="img" viewBox="0 0 720 300">
+<rect x="12" y="14" width="298" height="275" fill="none" class="boundary-protocol"/><text class="cap" x="32" y="44">POLÍTICA b42438993a12…</text>
+<rect x="410" y="14" width="298" height="153" fill="none" class="boundary-protocol"/><text class="cap" x="430" y="44">POLÍTICA d3b22f481e20…</text>
+<path class="obj-native-asset" data-visual-asset="objects/native-asset.svg" d="M28 38 H246 L272 64 V132 H28 Z" transform="translate(32 65) scale(.78 .74) translate(-28 -38)"/>
+<text class="mono" x="122" y="94" text-anchor="middle">544f4b454e</text><text x="122" y="120" text-anchor="middle">TOKEN</text>
+<path class="obj-native-asset" d="M28 38 H246 L272 64 V132 H28 Z" transform="translate(32 201) scale(.78 .74) translate(-28 -38)"/>
+<text class="mono" x="122" y="230" text-anchor="middle">746f6b656e</text><text x="122" y="256" text-anchor="middle">token</text>
+<text class="dim" x="32" y="176">Mesma política, bytes diferentes.</text>
+<path class="obj-native-asset" d="M28 38 H246 L272 64 V132 H28 Z" transform="translate(430 65) scale(.78 .74) translate(-28 -38)"/>
+<text class="mono" x="520" y="94" text-anchor="middle">544f4b454e</text><text x="520" y="120" text-anchor="middle">TOKEN</text>
+<text x="360" y="111" text-anchor="middle" style="font-size:28px">≠</text><text class="dim" x="430" y="194">Mesmo nome, outra política.</text>
+<text class="mono" x="430" y="244">policy ID + asset name</text><text class="dim" x="430" y="270">formam a identidade do ativo.</text>
+</svg></div><figcaption>Os três ativos têm identidades distintas: mudar os bytes do nome ou o policy ID muda a identidade. Os policy IDs estão abreviados; os bytes dos nomes estão completos.</figcaption></figure>
+<p>Usar apenas <code>TOKEN</code> como chave no banco de dados pode misturar saldos de ativos com políticas diferentes. O nome serve para exibir; a chave precisa do par.</p>
+
+<div class="activity"><div class="box-label">Atividade 2: dois saldos com o mesmo rótulo</div>
+<p>Atende ao Objetivo 2. Um painel soma os saldos de dois fornecedores porque ambos aparecem como <code>EAC</code>. Um deles tem policy <code>b42438993a12…</code>; o outro, <code>d3b22f481e20…</code>.</p>
+<form class="activity-quiz" id="quiz-aula-9-1-painel" data-answer="answer-aula-9-1-painel">
+<fieldset class="quiz-question"><legend>O que a soma produz?</legend><div class="quiz-options">
+<label class="quiz-option"><input name="aula-9-1-painel" type="radio" value="a"/><span class="quiz-option-text">O total do ativo EAC, porque o nome exibido é o mesmo nos dois saldos.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-1-painel" type="radio" value="b" data-correct="true"/><span class="quiz-option-text">Um número sem significado: são dois ativos distintos, e cada um precisa ser somado com as unidades da própria policy.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-1-painel" type="radio" value="c"/><span class="quiz-option-text">O total correto, desde que os dois saldos usem a mesma quantidade de casas decimais.</span><span class="quiz-verdict"></span></label>
+<label class="quiz-option"><input name="aula-9-1-painel" type="radio" value="d"/><span class="quiz-option-text">Um total provisório, que se confirma quando a carteira reconhecer o ícone do ativo.</span><span class="quiz-verdict"></span></label>
+</div><p class="quiz-question-feedback" aria-live="polite"></p></fieldset>
+<div class="quiz-actions"><button class="quiz-check" disabled="" type="submit">Conferir respostas</button><p class="quiz-status" aria-live="polite" tabindex="-1">0 de 1 pergunta respondida.</p></div>
+</form>
+<details class="answer" id="answer-aula-9-1-painel"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body">
+<p>A alternativa B é a correta. O par policy ID e asset name identifica o ativo, e os dois saldos vêm de políticas diferentes. A opção A usa o rótulo como identidade, que é exatamente o erro que a interface induz. A opção C trata a escala como se fosse o problema, quando a escala é a mesma e a política é outra. A opção D desloca a decisão para um símbolo de interface, que não altera o que está no valor.</p>
+</div></details>
+</div>
+
+<h3 id="aula-9-1-bytes">3. O nome são bytes</h3>
+<p>O asset name não é, conceitualmente, uma palavra. Ele é uma sequência de zero a 32 bytes. Muitas vezes esses bytes são escolhidos para formar um texto legível em UTF-8, mas isso é uma decisão de emissão e de integração, não uma garantia do protocolo.</p>
+<p>Por isso, ferramentas frequentemente mostram asset names em hexadecimal, que é uma forma estável de escrever bytes. Cada par de caracteres hex representa um byte. O texto <code>TOKEN</code>, codificado em UTF-8, vira:</p>
+<pre><code class="language-text">54 4f 4b 45 4e
+</code></pre>
+<pre><code class="language-text">544f4b454e
+</code></pre>
+<p>Maiúsculas e minúsculas são sequências diferentes, e portanto ativos diferentes: <code>TOKEN</code> não é <code>token</code>. Também pode existir asset name vazio. Nesse caso, o nome é a sequência de zero bytes, não um texto ausente por esquecimento.</p>
+
+<h3 id="aula-9-1-valor">4. A quantidade mora no Value</h3>
+<p>A identidade responde qual ativo. A quantidade responde quanto, e ela fica em outra parte do objeto: no valor da saída. Uma saída tem endereço e valor, e o valor carrega ADA e, quando houver, ativos identificados pelo par.</p>
+<p>O ledger guarda um inteiro. A escala que transforma esse inteiro na unidade exibida pertence ao esquema da aplicação, como vimos na Aula 8.1. Trocar a escala não muda o inteiro; muda o que cada parte entende que ele significa.</p>
+<figure class="fig deck-figure" id="aula-9-1-valor-fig">
+<style>
+#aula-9-1-valor-fig .va-scene{display:block;width:100%;min-width:680px;height:auto;font-family:var(--font-sans)}
+#aula-9-1-valor-fig .k{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.11em;fill:var(--ink-dim)}
+#aula-9-1-valor-fig .t{font-size:15px;font-weight:700;fill:var(--ink)}
+#aula-9-1-valor-fig .m{font-family:var(--font-mono);font-size:10.5px;font-weight:700;fill:var(--ink)}
+#aula-9-1-valor-fig .mb{font-family:var(--font-mono);font-size:10.5px;font-weight:700;fill:var(--deck-blue)}
+#aula-9-1-valor-fig .b{font-size:11px;fill:var(--ink-dim)}
+#aula-9-1-valor-fig .utxo{fill:var(--deck-blue-fill);stroke:var(--deck-blue);stroke-width:2.5}
+#aula-9-1-valor-fig .note{fill:var(--paper);stroke:var(--rule);stroke-width:1.5}
+#aula-9-1-valor-fig .rule{stroke:var(--rule);stroke-width:1.5}
+#aula-9-1-valor-fig .num{fill:var(--ink);}
+#aula-9-1-valor-fig .numt{font-family:var(--font-mono);font-size:9px;font-weight:700;fill:var(--paper);text-anchor:middle}
+</style>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Onde ficam a identidade e a quantidade dentro de uma saída">
+<svg class="va-scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" role="img" aria-labelledby="va-title va-desc">
+<title id="va-title">A identidade e a quantidade dentro de uma saída</title>
+<desc id="va-desc">Uma saída com endereço e valor. No valor aparecem duas linhas: ada com 10 e o ativo EAC-DEMO-VINTAGE-A com 8400. A identidade do ativo é o par policy_id e asset_name; a quantidade é o inteiro guardado no valor.</desc>
+<rect class="utxo" x="18" y="24" width="400" height="256" rx="4"/>
+<text class="k" x="40" y="52">EUTxO</text>
+<text class="m" x="40" y="80">addr_test1…carbon-bank</text>
+<line class="rule" x1="40" y1="96" x2="396" y2="96"/>
+<text class="k" x="40" y="124">VALUE</text>
+<text class="b" x="40" y="156">ada</text>
+<text class="m" x="396" y="156" text-anchor="end">10</text>
+<line class="rule" x1="40" y1="170" x2="396" y2="170"/>
+<circle class="num" cx="46" cy="194" r="8"/><text class="numt" x="46" y="197">1</text>
+<text class="m" x="62" y="198">EAC-DEMO-VINTAGE-A</text>
+<circle class="num" cx="326" cy="194" r="8"/><text class="numt" x="326" y="197">2</text>
+<text class="m" x="396" y="198" text-anchor="end">8400</text>
+<text class="b" x="40" y="252">O mesmo campo de valor que carrega ADA carrega o ativo.</text>
+
+<rect class="note" x="448" y="24" width="434" height="120" rx="4"/>
+<circle class="num" cx="474" cy="52" r="8"/><text class="numt" x="474" y="55">1</text>
+<text class="t" x="492" y="56">Identidade</text>
+<text class="mb" x="470" y="84">policy_id + asset_name</text>
+<text class="b" x="470" y="108">Muda um dos dois e o ledger passa a tratar como outro ativo.</text>
+<text class="b" x="470" y="128">O nome visível sozinho não identifica.</text>
+
+<rect class="note" x="448" y="160" width="434" height="120" rx="4"/>
+<circle class="num" cx="474" cy="188" r="8"/><text class="numt" x="474" y="191">2</text>
+<text class="t" x="492" y="192">Quantidade</text>
+<text class="mb" x="470" y="220">8400, inteiro</text>
+<text class="b" x="470" y="244">O nome não informa quantidade, e a metadata não cria unidades.</text>
+<text class="b" x="470" y="264">A escala é uma convenção da aplicação, definida na Aula 8.1.</text>
+</svg>
+</div>
+<figcaption>A mesma linha do valor carrega duas informações de naturezas diferentes: o par que identifica o ativo e o inteiro que diz quanto existe. Confundir as duas é o que faz um saldo do ativo errado entrar na soma.</figcaption>
+</figure>
+<p>É comum concluir que, se a carteira mostra <code>8.400 EAC</code>, o ledger guarda oito mil e quatrocentas unidades com esse nome. A conclusão parece razoável porque a tela é a única coisa que quase todo mundo vê. Mas a tela aplica três decisões antes de mostrar o número: qual política está consultando, qual nome está procurando e qual escala está usando. Duas carteiras podem exibir números diferentes para o mesmo saldo sem que o ledger tenha mudado.</p>
+
+<h3 id="aula-9-1-decidir">5. O que decidir antes de emitir</h3>
+<p>Antes de emitir, vale escrever quatro decisões: o que uma unidade representa, os bytes exatos do nome, a escala que a aplicação vai exibir e quem pode autorizar criação e destruição. Nenhuma delas é tomada pela rede.</p>
+<p>O protocolo verifica que a mudança de quantidade foi autorizada pela política. Ele não verifica se a unidade faz sentido, se o nome é legível ou se a escala combina com o contrato. Essas quatro decisões voltam em toda integração, do painel do cliente ao relatório de auditoria.</p>
+<p>A próxima aula trata da operação que cria as unidades: o campo mint, a autorização da política e o que precisa ser revisado antes de assinar.</p>
+
+<div class="activity"><div class="box-label">Atividade 3: a planilha do fornecedor</div>
+<p>Atende aos Objetivos 2 e 3. Um fornecedor envia uma planilha com duas colunas, <code>nome</code> e <code>quantidade</code>, e pede que você totalize o estoque de <code>EAC</code>. As linhas trazem <code>EAC</code>, <code>eac</code> e uma linha com a célula de nome vazia.</p>
+<p>O que falta na planilha para você conseguir totalizar, e o que cada uma das três linhas provavelmente representa?</p>
+<details class="answer"><summary><span aria-hidden="true" class="gi gi-resposta"></span>Conferir resposta</summary><div class="answer-body"><p>Falta o policy ID de cada linha. Sem ele, <code>EAC</code> e <code>eac</code> podem ser o mesmo ativo nomeado de duas formas, dois ativos diferentes, ou o mesmo ativo em políticas diferentes. A célula vazia é um asset name de zero bytes, e só o policy ID diz de qual ativo se trata. Totalizar antes de resolver isso produz um número que não corresponde a nenhum saldo.</p></div></details>
+</div>
+<div class="closing"><h3>O que aprendemos</h3><ul>
+<li>Um ativo nativo é representado no valor da saída, sem contrato que mantenha saldos.</li>
+<li>A identidade é o par policy ID e asset name; o nome visível é convenção de interface.</li>
+<li>O policy ID é o hash da política que autoriza criar e destruir aquele ativo.</li>
+<li>Asset names são bytes de zero a 32 posições; maiúsculas, minúsculas e o nome vazio produzem identidades diferentes.</li>
+<li>A quantidade vive no valor, como inteiro; a escala é decisão da aplicação.</li>
+<li>Metadata descreve e contextualiza, e não cria unidades.</li>
+</ul><p>Se você não conseguir explicar por que dois saldos com o mesmo nome não podem ser somados, releia a seção 2 e refaça a Atividade 2.</p></div>
+<div class="bridge"><h3>Próxima aula</h3><p><a href="#aula-9-2">Aula 9.2: Emitir unidades</a>. Vamos usar o campo mint para criar as unidades que a política autoriza e separar as autorizações que a transação exige.</p></div>
