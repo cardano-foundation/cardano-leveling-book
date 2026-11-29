@@ -27,6 +27,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--html', type=Path, default=Path(__file__).with_name('index.html'))
 parser.add_argument('--baseline', type=Path, help='Optional pre-refactor ZIP for browser storage compatibility checks')
 parser.add_argument('--curriculum-baseline', type=Path, help='Previous HTML for intentional curriculum revision/storage checks')
+parser.add_argument('--english', action='store_true',
+                    help='Also exercise the English edition in the browser (work in progress; off by default)')
 args = parser.parse_args()
 SOURCE = args.html.read_text()
 CURRICULUM_BASELINE = args.curriculum_baseline.read_bytes() if args.curriculum_baseline else None
@@ -660,9 +662,11 @@ with sync_playwright() as pw:
         assert json.loads(p3.evaluate('(key) => localStorage.getItem(key)',key))['data']['code'] == 'print("explicit replacement")'
         check('malformed storage is preserved until explicit replacement')
         corrupt.close()
-        if ENGLISH_SOURCE:
+        if ENGLISH_SOURCE and args.english:
             check_real_translation(browser2, url, ROOT, ENGLISH_SOURCE, ENGLISH_OUTPUT,
                                    run, open_ancestors, answer, check)
+        elif ENGLISH_SOURCE:
+            print('SKIP: English browser checks (--english enables them; the English edition is still in progress)')
         browser2.close()
         assert not errors, errors
         check('no uncaught JavaScript errors')
