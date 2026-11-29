@@ -61,7 +61,7 @@ def check_pycardano_loading(page, root, run, open_ancestors, check):
     # Exercise unknown AND empty declarations before runtime initialization.
     declaration = 'data-python-packages="pycardano-workshop-0.19.2-pyodide-314.0.7-v1"'
     html = str(root)
-    assert html.count(declaration) == 11
+    assert html.count(declaration) == len(root.select('pre[data-python-packages]'))
     original_url = page.url
     fixture_url = original_url.split('#')[0].split('?')[0].rstrip('/') + '/package-declaration'
     for value in ('unknown-package', ''):
