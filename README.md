@@ -5,7 +5,7 @@
 
 Learn Cardano fundamentals with lessons, runnable Python examples, and exercises.
 
-[Open the booklet](https://cardano-leveling-book.vercel.app/)
+[Open the booklet](https://coursebook.practicum.academy.cardanofoundation.org/)
 
 ## Get started
 
